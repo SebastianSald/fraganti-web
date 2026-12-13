@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Search, Plus, Trash2, LogOut, Check, X as XIcon, ChevronDown, Star } from "lucide-react";
+import { Search, Plus, Trash2, LogOut, Check, X as XIcon, ChevronDown, Star, Upload, ImagePlus, ClipboardPaste, WandSparkles, Copy } from "lucide-react";
 import { supabase, supabaseConfigured } from "../lib/supabaseClient";
 import {
   loadPerfumes, actualizarPerfume, crearPerfume, eliminarPerfume, nuevoPerfumeVacio, nuevoTamanoVacio,
   variantesOfrecidas, perfumeAgotado, perfumeEnOferta, labelTamano, resolverImagen,
-  FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, FORMATO_LABELS, DECANT_KEYS,
-  type Perfume, type FormatoDecantKey, type TamanoCompleto,
+  conNotasNormalizadas, subirImagenPerfume,
+  GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, FORMATO_LABELS, DECANT_KEYS,
+  type Perfume, type Genero, type FormatoDecantKey, type TamanoCompleto, type FragranceNotes,
 } from "../data/perfumes";
+import {
+  normalizarNota, acordeDeNota, notaConocida, parsearTextoNotas, familiasDesdeNotas, NOMBRES_NOTAS,
+} from "../data/notas";
+import { AcordesPrincipales } from "./PiramideOlfativa";
 
 import { loadCupones, crearCupon, actualizarCupon, eliminarCupon, type Cupon, type TipoCupon } from "../data/cupones";
 import { loadResenas, crearResena, actualizarResena, eliminarResena, type Resena } from "../data/resenas";
@@ -94,7 +99,7 @@ function ChipList({
 }) {
   const [draft, setDraft] = useState("");
   const add = () => {
-    const v = draft.trim();
+    const v = normalizarNota(draft);
     if (!v) return;
     onAdd(v);
     setDraft("");
@@ -104,25 +109,154 @@ function ChipList({
       <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1.5">{label}</span>
       <div className="flex flex-wrap gap-1.5 mb-2">
         {values.length === 0 && <span className="text-xs text-[#C9C4B8]">Sin notas todavía</span>}
-        {values.map((v, i) => (
-          <span key={i} className="flex items-center gap-1.5 bg-[#FDFBF7] border border-[#E5E0D5] rounded-full pl-3 pr-1.5 py-1 text-xs">
-            {v}
-            <button type="button" onClick={() => onRemove(i)} className="text-[#A0A0A0] hover:text-red-600">
-              <XIcon size={12} />
-            </button>
-          </span>
-        ))}
+        {values.map((v, i) => {
+          const acorde = acordeDeNota(v);
+          return (
+            <span
+              key={i}
+              title={acorde ? `Acorde: ${acorde.nombre}` : "Nota fuera del diccionario: se muestra, pero no cuenta para la familia"}
+              className={`flex items-center gap-1.5 bg-[#FDFBF7] border rounded-full pl-2.5 pr-1.5 py-1 text-xs ${acorde ? "border-[#E5E0D5]" : "border-dashed border-amber-500"}`}
+            >
+              <span className="w-2 h-2 rounded-full" style={{ background: acorde?.color || "transparent", border: acorde ? "none" : "1px solid #d97706" }} />
+              {v}
+              <button type="button" onClick={() => onRemove(i)} className="text-[#A0A0A0] hover:text-red-600" aria-label={`Quitar ${v}`}>
+                <XIcon size={12} />
+              </button>
+            </span>
+          );
+        })}
       </div>
       <div className="flex gap-2">
         <input
           type="text"
+          list="lista-notas"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
-          placeholder="Escribe una nota y presiona Enter"
+          placeholder="Escribe una nota (ej. Bergamota) y presiona Enter"
           className="flex-1 px-3 py-2 border border-[#E0E0E0] rounded text-xs"
         />
         <button type="button" onClick={add} className="bg-[#1A1A1A] text-white px-3 py-2 rounded text-xs">Agregar</button>
+      </div>
+    </div>
+  );
+}
+
+/** Pirámide editable: pegar texto para llenarla de una vez, o agregar/quitar notas una por una. */
+function NotasEditor({ notas, onChange }: { notas: FragranceNotes; onChange: (n: FragranceNotes) => void }) {
+  const [texto, setTexto] = useState("");
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const llenar = () => {
+    const leidas = parsearTextoNotas(texto);
+    const total = leidas.salida.length + leidas.corazon.length + leidas.fondo.length;
+    if (total === 0) {
+      setAviso("No encontré notas en ese texto. Prueba pegando solo la parte de la pirámide.");
+      return;
+    }
+    onChange(leidas);
+    setTexto("");
+    setAviso(`Listo: ${leidas.salida.length} de salida, ${leidas.corazon.length} de corazón y ${leidas.fondo.length} de fondo. Revisa y corrige si hace falta.`);
+  };
+
+  const nivel = (k: keyof FragranceNotes) => ({
+    values: notas[k],
+    onAdd: (v: string) => onChange({ ...notas, [k]: notas[k].some((x) => x === v) ? notas[k] : [...notas[k], v] }),
+    onRemove: (i: number) => onChange({ ...notas, [k]: notas[k].filter((_, idx) => idx !== i) }),
+  });
+
+  const desconocidas = [...notas.salida, ...notas.corazon, ...notas.fondo].filter((n) => !notaConocida(n));
+
+  return (
+    <div>
+      <div className="mb-4 p-3 rounded border border-[#E5E0D5] bg-[#FDFBF7]">
+        <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1.5">
+          <ClipboardPaste size={13} /> Pegar notas
+        </label>
+        <textarea
+          value={texto}
+          onChange={(e) => { setTexto(e.target.value); setAviso(null); }}
+          rows={3}
+          placeholder={"Pega aquí la pirámide como la ves en Fragrantica, la caja o la web de la marca. Ej.:\nNotas de salida: bergamota, pimienta rosa; notas de corazón: lavanda; notas de fondo: vainilla, haba tonka"}
+          className="w-full px-3 py-2 border border-[#E0E0E0] rounded text-xs bg-white"
+        />
+        <div className="flex items-center gap-3 mt-2">
+          <button
+            type="button"
+            onClick={llenar}
+            disabled={!texto.trim()}
+            className="flex items-center gap-1.5 bg-[#1A1A1A] text-white px-3 py-2 rounded text-xs disabled:opacity-40"
+          >
+            <WandSparkles size={13} /> Llenar pirámide
+          </button>
+          <span className="text-[10px] text-[#A0A0A0]">Entiende español e inglés. Reemplaza las notas de abajo.</span>
+        </div>
+        {aviso && <p className="text-xs text-[#5A5A5A] mt-2">{aviso}</p>}
+      </div>
+
+      <ChipList label="Notas de Salida" {...nivel("salida")} />
+      <ChipList label="Notas de Corazón" {...nivel("corazon")} />
+      <ChipList label="Notas de Fondo" {...nivel("fondo")} />
+
+      {desconocidas.length > 0 && (
+        <p className="text-[11px] text-amber-700 mt-1">
+          No reconozco: {desconocidas.join(", ")}. Se mostrarán igual, pero no cuentan para calcular la familia.
+          Si es un error de escritura, corrígelo; si es una nota real, avísanos para sumarla al diccionario.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Campo de foto: subir desde el computador/celular, o pegar un link. */
+function CampoFoto({
+  label, ayuda, value, onChange,
+}: {
+  label: string; ayuda?: string; value: string; onChange: (v: string) => void;
+}) {
+  const [subiendo, setSubiendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const subir = async (archivo: File | undefined) => {
+    if (!archivo) return;
+    setSubiendo(true);
+    setError(null);
+    try {
+      onChange(await subirImagenPerfume(archivo));
+    } catch (e: any) {
+      setError(e.message || "No se pudo subir la foto");
+    } finally {
+      setSubiendo(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div>
+      <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">{label}</label>
+      <div className="flex gap-3 items-start">
+        <div className="w-20 h-20 rounded bg-[#F5F5DC] border border-[#E5E0D5] flex-shrink-0 overflow-hidden flex items-center justify-center">
+          {value
+            ? <img src={resolverImagen(value)} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
+            : <ImagePlus size={22} className="text-[#C9C4B8]" />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="hidden"
+            onChange={(e) => subir(e.target.files?.[0])} />
+          <button
+            type="button"
+            disabled={subiendo}
+            onClick={() => inputRef.current?.click()}
+            className="flex items-center gap-1.5 text-xs border border-[#C9A96E] text-[#B89250] rounded px-3 py-2 hover:bg-[#C9A96E] hover:text-white transition-colors disabled:opacity-50 mb-2"
+          >
+            <Upload size={13} /> {subiendo ? "Subiendo..." : value ? "Cambiar foto" : "Subir foto"}
+          </button>
+          <input className="w-full px-3 py-1.5 border border-[#E0E0E0] rounded text-[11px] text-[#5A5A5A]" value={value}
+            onChange={(e) => onChange(e.target.value)} placeholder="…o pega un link / nombre de archivo" />
+          {ayuda && <p className="text-[10px] text-[#A0A0A0] mt-1">{ayuda}</p>}
+          {error && <p className="text-[11px] text-red-600 mt-1">{error}</p>}
+        </div>
       </div>
     </div>
   );
@@ -288,72 +422,11 @@ function TamanoRow({
   );
 }
 
-function PerfumeCard({
-  perfume, isOpen, onToggle, onSaved, onDeleted,
-}: {
-  perfume: Perfume;
-  isOpen: boolean;
-  onToggle: () => void;
-  onSaved: (p: Perfume) => void;
-  onDeleted: (id: number) => void;
-}) {
-  const [draft, setDraft] = useState<Perfume>(perfume);
-  const [saving, setSaving] = useState(false);
-  const [savedFlash, setSavedFlash] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => { setDraft(perfume); }, [perfume]);
-
-  const dirty = JSON.stringify(draft) !== JSON.stringify(perfume);
-  const agotado = perfumeAgotado(draft);
-  const enOferta = perfumeEnOferta(draft);
-
-  const guardar = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      await actualizarPerfume(draft.id, draft);
-      onSaved(draft);
-      setSavedFlash(true);
-      setTimeout(() => setSavedFlash(false), 1800);
-    } catch (e: any) {
-      setError(e.message || "Error al guardar");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const borrar = async () => {
-    if (!confirm(`¿Eliminar "${draft.name || "este perfume"}"? Esta acción no se puede deshacer.`)) return;
-    try {
-      await eliminarPerfume(draft.id);
-      onDeleted(draft.id);
-    } catch (e: any) {
-      setError(e.message || "Error al eliminar");
-    }
-  };
-
+/** Todos los campos de un perfume. Lo usan tanto "editar" como "agregar nuevo". */
+function PerfumeEditor<T extends Omit<Perfume, "id">>({ draft, setDraft }: { draft: T; setDraft: (p: T) => void }) {
+  const familiasCalculadas = familiasDesdeNotas(draft.notas);
   return (
-    <div className="bg-white rounded-lg border border-[#E5E0D5] mb-4 overflow-hidden">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#FDFBF7] transition-colors"
-      >
-        <img
-          src={resolverImagen(draft.image)}
-          onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }}
-          className="w-11 h-11 rounded object-cover bg-[#F5F5DC] flex-shrink-0"
-        />
-        <span className="font-serif text-xl">{draft.name || "(Sin nombre)"}</span>
-        {agotado && <span className="text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full font-semibold">AGOTADO</span>}
-        {!agotado && enOferta && <span className="text-[10px] bg-[#C9A96E] text-[#1A1A1A] px-2 py-0.5 rounded-full font-semibold">OFERTA</span>}
-        <span className="ml-auto text-xs uppercase tracking-wide text-[#B89250]">{draft.family} · {draft.genero}{draft.concentracion ? ` · ${draft.concentracion}` : ""}</span>
-        <ChevronDown size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
-      </button>
-
-      {isOpen && (
-        <div className="px-5 pb-6 border-t border-[#F0EEE9] pt-5">
+    <>
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">Nombre</label>
@@ -367,18 +440,11 @@ function PerfumeCard({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">Familia olfativa</label>
-              <select className="w-full px-3 py-2 border border-[#E0E0E0] rounded text-sm bg-white" value={draft.family}
-                onChange={(e) => setDraft({ ...draft, family: e.target.value })}>
-                {FAMILIAS_CATALOGO.map(f => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">Género</label>
               <select className="w-full px-3 py-2 border border-[#E0E0E0] rounded text-sm bg-white" value={draft.genero}
-                onChange={(e) => setDraft({ ...draft, genero: e.target.value as Perfume["genero"] })}>
+                onChange={(e) => setDraft({ ...draft, genero: e.target.value as Genero })}>
                 {GENEROS_CATALOGO.map(g => <option key={g} value={g}>{g}</option>)}
               </select>
             </div>
@@ -393,7 +459,8 @@ function PerfumeCard({
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">Frase corta (se ve en la tarjeta)</label>
               <input className="w-full px-3 py-2 border border-[#E0E0E0] rounded text-sm" value={draft.notasCorta}
-                onChange={(e) => setDraft({ ...draft, notasCorta: e.target.value })} />
+                onChange={(e) => setDraft({ ...draft, notasCorta: e.target.value })}
+                placeholder={familiasCalculadas.length ? `Vacía = "${familiasCalculadas.slice(0, 2).join(", ").toLowerCase()}"` : "Ej. dulce, avainillada"} />
             </div>
           </div>
 
@@ -402,39 +469,15 @@ function PerfumeCard({
             Mostrar etiqueta "NUEVO"
           </label>
 
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">
-                Foto principal (nombre de archivo en public/images/, o un link de Cloudinary/URL)
-              </label>
-              <input className="w-full px-3 py-2 border border-[#E0E0E0] rounded text-sm" value={draft.image}
-                onChange={(e) => setDraft({ ...draft, image: e.target.value })} placeholder="nombre-archivo.jpg o https://..." />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">
-                Foto de la botella/decant ABIERTO (opcional)
-              </label>
-              <input className="w-full px-3 py-2 border border-[#E0E0E0] rounded text-sm" value={draft.imagenAbierta || ""}
-                onChange={(e) => setDraft({ ...draft, imagenAbierta: e.target.value })} placeholder="Link de Cloudinary o nombre de archivo" />
-              <p className="text-[10px] text-[#A0A0A0] mt-1">Se muestra en la tienda cuando el cliente elige un Decant (5ml o 10ml). Si la dejas vacía, se sigue mostrando la foto principal.</p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+            <CampoFoto label="Foto principal" value={draft.image} onChange={(v) => setDraft({ ...draft, image: v })} />
+            <CampoFoto
+              label="Foto con el frasco/decant abierto (opcional)"
+              ayuda="Se muestra cuando el cliente elige un decant. Si la dejas vacía, se usa la foto principal."
+              value={draft.imagenAbierta || ""}
+              onChange={(v) => setDraft({ ...draft, imagenAbierta: v })}
+            />
           </div>
-          {(draft.image || draft.imagenAbierta) && (
-            <div className="flex gap-3 mb-4">
-              {draft.image && (
-                <div>
-                  <img src={resolverImagen(draft.image)} className="w-16 h-16 rounded object-cover bg-[#F5F5DC] border border-[#E5E0D5]" />
-                  <span className="block text-[9px] text-[#A0A0A0] text-center mt-1">Cerrada</span>
-                </div>
-              )}
-              {draft.imagenAbierta && (
-                <div>
-                  <img src={resolverImagen(draft.imagenAbierta)} className="w-16 h-16 rounded object-cover bg-[#F5F5DC] border border-[#E5E0D5]" />
-                  <span className="block text-[9px] text-[#A0A0A0] text-center mt-1">Abierta</span>
-                </div>
-              )}
-            </div>
-          )}
 
           <div className="mb-5 pt-4 border-t border-dashed border-[#E5E0D5]">
             <h4 className="font-serif text-lg mb-1">Frasco completo — tamaños</h4>
@@ -487,24 +530,129 @@ function PerfumeCard({
           </div>
 
           <div className="mb-5 pt-4 border-t border-dashed border-[#E5E0D5]">
-            <h4 className="font-serif text-lg mb-3">Pirámide Olfativa</h4>
-            <ChipList label="Notas de Salida" values={draft.notas.salida}
-              onAdd={(v) => setDraft({ ...draft, notas: { ...draft.notas, salida: [...draft.notas.salida, v] } })}
-              onRemove={(i) => setDraft({ ...draft, notas: { ...draft.notas, salida: draft.notas.salida.filter((_, idx) => idx !== i) } })} />
-            <ChipList label="Notas de Corazón" values={draft.notas.corazon}
-              onAdd={(v) => setDraft({ ...draft, notas: { ...draft.notas, corazon: [...draft.notas.corazon, v] } })}
-              onRemove={(i) => setDraft({ ...draft, notas: { ...draft.notas, corazon: draft.notas.corazon.filter((_, idx) => idx !== i) } })} />
-            <ChipList label="Notas de Fondo" values={draft.notas.fondo}
-              onAdd={(v) => setDraft({ ...draft, notas: { ...draft.notas, fondo: [...draft.notas.fondo, v] } })}
-              onRemove={(i) => setDraft({ ...draft, notas: { ...draft.notas, fondo: draft.notas.fondo.filter((_, idx) => idx !== i) } })} />
+            <h4 className="font-serif text-lg mb-1">Pirámide olfativa</h4>
+            <p className="text-xs text-[#A0A0A0] mb-3">
+              La familia olfativa y los filtros de la tienda se calculan solos a partir de estas notas.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-6">
+              <NotasEditor notas={draft.notas} onChange={(notas) => setDraft({ ...draft, notas })} />
+              <div className="md:border-l md:border-[#F0EEE9] md:pl-6">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">Familia calculada</span>
+                <p className="text-sm mb-4">{familiasCalculadas.length > 0 ? familiasCalculadas.join(" · ") : <span className="text-[#A0A0A0]">Agrega notas para calcularla</span>}</p>
+                <AcordesPrincipales notas={draft.notas} />
+              </div>
+            </div>
           </div>
+
+    </>
+  );
+}
+
+/** Revisa lo mínimo para que un perfume se vea bien en la tienda. Devuelve el problema, o null si está todo bien. */
+function problemaParaPublicar(p: Omit<Perfume, "id">): string | null {
+  if (!p.name.trim()) return "Falta el nombre.";
+  if (!p.image.trim()) return "Falta la foto principal.";
+  const ofrecidas = variantesOfrecidas(p as Perfume);
+  if (ofrecidas.length === 0) return "Marca al menos un tamaño o decant como disponible.";
+  if (ofrecidas.some((v) => !v.info.precio.replace(/[^\d]/g, ""))) return "Hay un tamaño o decant disponible sin precio.";
+  return null;
+}
+
+/** Copia un perfume para usarlo de base de uno nuevo (mismos tamaños y notas, stock en 0). */
+function copiaParaNuevo(p: Perfume): Omit<Perfume, "id"> {
+  const { id: _id, ...resto } = JSON.parse(JSON.stringify(p)) as Perfume;
+  resto.name = `${p.name} (copia)`;
+  resto.image = "";
+  resto.imagenAbierta = "";
+  resto.isNew = true;
+  resto.formatos.completo.tamanos = resto.formatos.completo.tamanos.map((t) => ({ ...t, id: nuevoTamanoVacio().id, stock: 0 }));
+  resto.formatos.decant5.stock = 0;
+  resto.formatos.decant10.stock = 0;
+  return resto;
+}
+
+function PerfumeCard({
+  perfume, isOpen, onToggle, onSaved, onDeleted, onDuplicar,
+}: {
+  perfume: Perfume;
+  isOpen: boolean;
+  onToggle: () => void;
+  onSaved: (p: Perfume) => void;
+  onDeleted: (id: number) => void;
+  onDuplicar: (p: Perfume) => void;
+}) {
+  const [draft, setDraft] = useState<Perfume>(perfume);
+  const [saving, setSaving] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { setDraft(perfume); }, [perfume]);
+
+  const dirty = JSON.stringify(draft) !== JSON.stringify(perfume);
+  const agotado = perfumeAgotado(draft);
+  const enOferta = perfumeEnOferta(draft);
+
+  const guardar = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await actualizarPerfume(draft.id, draft);
+      onSaved(conNotasNormalizadas(draft));
+      setSavedFlash(true);
+      setTimeout(() => setSavedFlash(false), 1800);
+    } catch (e: any) {
+      setError(e.message || "Error al guardar");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const borrar = async () => {
+    if (!confirm(`¿Eliminar "${draft.name || "este perfume"}"? Esta acción no se puede deshacer.`)) return;
+    try {
+      await eliminarPerfume(draft.id);
+      onDeleted(draft.id);
+    } catch (e: any) {
+      setError(e.message || "Error al eliminar");
+    }
+  };
+
+  const familias = familiasDesdeNotas(draft.notas);
+
+  return (
+    <div className="bg-white rounded-lg border border-[#E5E0D5] mb-4 overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-[#FDFBF7] transition-colors"
+      >
+        <img
+          src={resolverImagen(draft.image)}
+          onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }}
+          className="w-11 h-11 rounded object-cover bg-[#F5F5DC] flex-shrink-0"
+        />
+        <span className="font-serif text-xl">{draft.name || "(Sin nombre)"}</span>
+        {agotado && <span className="text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full font-semibold">AGOTADO</span>}
+        {!agotado && enOferta && <span className="text-[10px] bg-[#C9A96E] text-[#1A1A1A] px-2 py-0.5 rounded-full font-semibold">OFERTA</span>}
+        <span className="ml-auto text-xs uppercase tracking-wide text-[#B89250]">{familias[0] || draft.family} · {draft.genero}{draft.concentracion ? ` · ${draft.concentracion}` : ""}</span>
+        <ChevronDown size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
+      </button>
+
+      {isOpen && (
+        <div className="px-5 pb-6 border-t border-[#F0EEE9] pt-5">
+          <PerfumeEditor draft={draft} setDraft={setDraft} />
 
           {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
 
-          <div className="flex items-center justify-between">
-            <button type="button" onClick={borrar} className="flex items-center gap-1.5 text-red-600 border border-red-600 rounded px-3 py-2 text-xs hover:bg-red-600 hover:text-white transition-colors">
-              <Trash2 size={13} /> Eliminar perfume
-            </button>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={borrar} className="flex items-center gap-1.5 text-red-600 border border-red-600 rounded px-3 py-2 text-xs hover:bg-red-600 hover:text-white transition-colors">
+                <Trash2 size={13} /> Eliminar perfume
+              </button>
+              <button type="button" onClick={() => onDuplicar(draft)} className="flex items-center gap-1.5 text-[#5A5A5A] border border-[#d1cec7] rounded px-3 py-2 text-xs hover:border-[#1A1A1A] hover:text-[#1A1A1A] transition-colors">
+                <Copy size={13} /> Usar como base para uno nuevo
+              </button>
+            </div>
             <div className="flex items-center gap-3">
               {savedFlash && <span className="text-green-700 text-xs flex items-center gap-1"><Check size={14} /> Guardado</span>}
               <button
@@ -520,6 +668,74 @@ function PerfumeCard({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Formulario de perfume nuevo. A diferencia de antes, el perfume NO se crea
+ * en la base hasta que se aprieta "Publicar", así nunca aparece en la tienda
+ * un perfume vacío o a medio llenar.
+ */
+function NuevoPerfumePanel({
+  inicial, onCreado, onCancelar,
+}: {
+  inicial: Omit<Perfume, "id">;
+  onCreado: (p: Perfume) => void;
+  onCancelar: () => void;
+}) {
+  const [draft, setDraft] = useState<Omit<Perfume, "id">>(inicial);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { setDraft(inicial); }, [inicial]);
+
+  const problema = problemaParaPublicar(draft);
+
+  const publicar = async () => {
+    if (problema) { setError(problema); return; }
+    setGuardando(true);
+    setError(null);
+    try {
+      onCreado(await crearPerfume(draft));
+    } catch (e: any) {
+      setError(e.message || "No se pudo crear el perfume");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const cancelar = () => {
+    if (JSON.stringify(draft) !== JSON.stringify(inicial) && !confirm("¿Descartar este perfume nuevo? Se pierde lo que llenaste.")) return;
+    onCancelar();
+  };
+
+  return (
+    <div className="bg-white rounded-lg border-2 border-[#C9A96E] mb-6 overflow-hidden shadow-sm">
+      <div className="flex items-center justify-between px-5 py-4 bg-[#FDFBF7] border-b border-[#F0EEE9]">
+        <div>
+          <h3 className="font-serif text-xl">Nuevo perfume</h3>
+          <p className="text-xs text-[#A0A0A0]">Llena los datos, sube la foto y pega las notas. No se publica hasta que le des a "Publicar".</p>
+        </div>
+        <button type="button" onClick={cancelar} className="text-[#A0A0A0] hover:text-[#1A1A1A]" aria-label="Cancelar"><XIcon size={18} /></button>
+      </div>
+      <div className="px-5 pb-6 pt-5">
+        <PerfumeEditor draft={draft} setDraft={setDraft} />
+        {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
+        <div className="flex items-center justify-end gap-3">
+          {problema && !error && <span className="text-xs text-[#A0A0A0]">{problema}</span>}
+          <button type="button" onClick={cancelar} className="px-4 py-2.5 rounded text-sm border border-[#d1cec7] text-[#5A5A5A]">Cancelar</button>
+          <button
+            type="button"
+            onClick={publicar}
+            disabled={guardando}
+            className="px-6 py-2.5 rounded text-sm font-medium text-[#1A1A1A] disabled:opacity-40"
+            style={{ background: "linear-gradient(135deg, #D4AF37 0%, #C9A96E 100%)" }}
+          >
+            {guardando ? "Publicando..." : "Publicar perfume"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -900,18 +1116,23 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
   const visibles = perfumes.filter(p => p.name.toLowerCase().includes(search.toLowerCase()));
 
-  const agregar = async () => {
-    try {
-      const nuevo = await crearPerfume(nuevoPerfumeVacio());
-      setPerfumes(prev => [...prev, nuevo]);
-      setSearch("");
-      setOpenId(nuevo.id);
-      setTimeout(() => {
-        document.getElementById(`card-${nuevo.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 50);
-    } catch (e: any) {
-      setError(e.message);
-    }
+  // Perfume nuevo en preparación (todavía no está en la base). null = no se está agregando ninguno.
+  const [nuevo, setNuevo] = useState<Omit<Perfume, "id"> | null>(null);
+
+  const empezarNuevo = (base?: Perfume) => {
+    setNuevo(base ? copiaParaNuevo(base) : nuevoPerfumeVacio());
+    setOpenId(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const alCrear = (creado: Perfume) => {
+    setPerfumes(prev => [...prev, creado]);
+    setNuevo(null);
+    setSearch("");
+    setOpenId(creado.id);
+    setTimeout(() => {
+      document.getElementById(`card-${creado.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
   };
 
   return (
@@ -963,6 +1184,19 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <PedidosPanel />
         ) : (
           <>
+            {nuevo ? (
+              <NuevoPerfumePanel inicial={nuevo} onCreado={alCrear} onCancelar={() => setNuevo(null)} />
+            ) : (
+              <button
+                type="button"
+                onClick={() => empezarNuevo()}
+                className="w-full py-4 mb-6 rounded-lg text-[#1A1A1A] font-medium text-sm flex items-center justify-center gap-2"
+                style={{ background: "linear-gradient(135deg, #D4AF37 0%, #C9A96E 100%)" }}
+              >
+                <Plus size={16} /> Agregar nuevo perfume
+              </button>
+            )}
+
             <div className="relative mb-6">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A0A0A0]" />
               <input
@@ -991,17 +1225,15 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
                   onToggle={() => setOpenId(openId === p.id ? null : p.id)}
                   onSaved={(updated) => setPerfumes(prev => prev.map(x => x.id === updated.id ? updated : x))}
                   onDeleted={(id) => setPerfumes(prev => prev.filter(x => x.id !== id))}
+                  onDuplicar={empezarNuevo}
                 />
               </div>
             ))}
 
-            <button
-              type="button"
-              onClick={agregar}
-              className="w-full py-4 rounded-lg border-2 border-dashed border-[#d1cec7] text-[#5A5A5A] hover:border-[#C9A96E] hover:text-[#1A1A1A] transition-colors flex items-center justify-center gap-2 text-sm font-medium"
-            >
-              <Plus size={16} /> Agregar nuevo perfume
-            </button>
+            {/* Sugerencias para el campo de notas (autocompletado del navegador) */}
+            <datalist id="lista-notas">
+              {NOMBRES_NOTAS.map((n) => <option key={n} value={n} />)}
+            </datalist>
           </>
         )}
       </div>
