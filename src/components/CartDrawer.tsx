@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X, Minus, Plus, Trash2, ShoppingBag, Tag, Copy, Check, ShieldCheck, Truck, MessageCircle, Landmark } from "lucide-react";
 import { useCart, formatearCOP } from "../context/CartContext";
 import { resolverImagen } from "../data/perfumes";
@@ -15,7 +15,10 @@ type MetodoCheckout = "whatsapp" | "transferencia";
  * cruzarlo con el comprobante, así que se deja desde ya con ese formato en mente.
  */
 function generarReferenciaPedido(): string {
-  return `FR-${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  // Tiempo + 3 caracteres aleatorios: evita que dos clientes que compran en el
+  // mismo instante reciban la misma referencia.
+  const azar = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+  return `FR-${Date.now().toString(36).toUpperCase().slice(-5)}${azar}`;
 }
 
 interface CartDrawerProps {
@@ -60,7 +63,11 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
   const [codigoInput, setCodigoInput] = useState("");
   const [metodo, setMetodo] = useState<MetodoCheckout>("whatsapp");
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
-  const [referencia] = useState(generarReferenciaPedido);
+  const [referencia, setReferencia] = useState(generarReferenciaPedido);
+  // Lo que se envió la última vez con esta referencia. Si el cliente vuelve a
+  // tocar el botón con el MISMO carrito (ej. WhatsApp no abrió), se reusa la
+  // referencia y el pedido no se duplica; si cambió el carrito, es otro pedido.
+  const ultimoEnvio = useRef<string | null>(null);
   const hayMetodosPago = METODOS_PAGO.length > 0;
 
   if (!isOpen) return null;
@@ -81,19 +88,23 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
   };
 
   const handleCheckout = () => {
-    const mensaje = construirMensajeWhatsApp(items, subtotal, cupon?.codigo, descuento, total, metodo, referencia);
+    const firma = JSON.stringify([items.map((i) => [i.perfumeId, i.formato, i.cantidad]), cupon?.codigo, metodo]);
+    let ref = referencia;
+    if (ultimoEnvio.current !== null && ultimoEnvio.current !== firma) {
+      ref = generarReferenciaPedido();
+      setReferencia(ref);
+    }
+    ultimoEnvio.current = firma;
+
+    const mensaje = construirMensajeWhatsApp(items, subtotal, cupon?.codigo, descuento, total, metodo, ref);
     const url = `https://wa.me/${numeroLimpio}?text=${encodeURIComponent(mensaje)}`;
     window.open(url, "_blank", "noopener,noreferrer");
 
     // Se guarda en segundo plano — si falla, no interrumpe el checkout (el pedido ya se envió por WhatsApp).
     crearPedido({
-      referencia,
-      items: items.map((i) => ({ nombre: i.nombre, label: i.label, cantidad: i.cantidad, precioUnitario: i.precioUnitario })),
-      subtotal,
-      descuento,
-      total,
+      referencia: ref,
+      items: items.map((i) => ({ perfumeId: i.perfumeId, formato: i.formato, cantidad: i.cantidad })),
       metodo,
-      metodoPagoNombre: metodo === "transferencia" ? "Transferencia / QR" : undefined,
       cuponCodigo: cupon?.codigo,
     });
   };

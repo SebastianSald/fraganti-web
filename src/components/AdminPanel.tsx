@@ -1011,6 +1011,10 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
 export function AdminPanel() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  // ¿La cuenta con la que se entró está en la lista de admins (tabla admins)?
+  // undefined = todavía preguntando. La seguridad real la pone Supabase (RLS):
+  // esto solo evita mostrarle el panel a quien de todas formas no podría usarlo.
+  const [esAdmin, setEsAdmin] = useState<boolean | undefined>(undefined);
 
   useEffect(() => {
     if (!supabaseConfigured || !supabase) return;
@@ -1018,6 +1022,20 @@ export function AdminPanel() {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!session || !supabase) {
+      setEsAdmin(undefined);
+      return;
+    }
+    let cancelado = false;
+    supabase.rpc("es_admin").then(({ data, error }) => {
+      if (cancelado) return;
+      if (error) console.error("[Admin] No se pudo verificar el permiso:", error.message);
+      setEsAdmin(!error && data === true);
+    });
+    return () => { cancelado = true; };
+  }, [session?.user.id]);
 
   if (!supabaseConfigured) {
     return (
@@ -1039,6 +1057,30 @@ export function AdminPanel() {
 
   if (!session) {
     return <LoginScreen onLoggedIn={() => { /* onAuthStateChange actualiza la sesión solo */ }} />;
+  }
+
+  if (esAdmin === undefined) {
+    return <div className="min-h-screen bg-[#1A1A1A] flex items-center justify-center text-[#C9A96E] font-serif text-xl">Verificando permisos...</div>;
+  }
+
+  if (!esAdmin) {
+    return (
+      <div className="min-h-screen bg-[#1A1A1A] flex items-center justify-center p-6">
+        <div className="bg-[#F8F5F2] rounded-lg p-8 max-w-md text-center">
+          <h1 className="font-serif text-2xl mb-3">Esta cuenta no tiene permiso de administrador</h1>
+          <p className="text-sm text-[#5A5A5A] mb-6">
+            Si eres el dueño de la tienda, agrega tu correo a la tabla <code>admins</code> corriendo{" "}
+            <code>supabase/seguridad.sql</code> en Supabase.
+          </p>
+          <button
+            onClick={() => supabase!.auth.signOut()}
+            className="bg-[#1A1A1A] text-white px-6 py-2 rounded text-sm hover:bg-[#C9A96E] hover:text-[#1A1A1A] transition-colors"
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return <Dashboard onLogout={() => supabase!.auth.signOut()} />;
