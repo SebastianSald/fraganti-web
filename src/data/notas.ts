@@ -16,7 +16,7 @@
 // no estén aquí igual se guardan y se muestran; solo no suman a ningún acorde.
 // ============================================================================
 
-import type { FragranceNotes } from "./perfumes";
+import type { FragranceNotes } from "../lib/catalogo.js";
 
 export type AcordeId =
   | "citrico" | "frutal" | "floral" | "especiado" | "aromatico" | "verde"

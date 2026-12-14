@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { type Perfume, type Variante } from "../data/perfumes";
+import { obtenerVariante, type Perfume, type Variante } from "../lib/catalogo";
+import { parsePrecioCOP } from "../lib/precio";
 import { buscarCuponPorCodigo, calcularDescuento, type Cupon } from "../data/cupones";
 
 export interface CartItem {
@@ -29,6 +30,12 @@ interface CartContextValue {
   removeFromCart: (perfumeId: number, formato: string) => void;
   setCantidad: (perfumeId: number, formato: string, cantidad: number) => void;
   clearCart: () => void;
+  /**
+   * Actualiza el carrito guardado con el catálogo actual: precios, stock y
+   * nombres al día, y quita lo que ya no se vende o se agotó. Así el cliente
+   * nunca ve (ni paga) un precio viejo que quedó guardado en su navegador.
+   */
+  sincronizarConCatalogo: (perfumes: Perfume[]) => void;
   aplicarCupon: (codigo: string) => Promise<void>;
   quitarCupon: () => void;
 }
@@ -40,15 +47,9 @@ const CartContext = createContext<CartContextValue | null>(null);
 // intentar leer carritos viejos con una forma incompatible.
 const STORAGE_KEY = "fraganti_cart_v2";
 
-/** Convierte "$195.000" → 195000. Robusto ante formatos con o sin "$"/puntos. */
-export function parsePrecioCOP(texto: string): number {
-  const soloDigitos = (texto || "").replace(/[^\d]/g, "");
-  return soloDigitos ? parseInt(soloDigitos, 10) : 0;
-}
-
-export function formatearCOP(valor: number): string {
-  return "$" + Math.round(valor).toLocaleString("es-CO");
-}
+// Las funciones de precio viven en src/lib/precio.ts; se re-exportan aquí
+// para no romper los imports que ya existían.
+export { parsePrecioCOP, formatearCOP } from "../lib/precio";
 
 function cargarCarritoGuardado(): CartItem[] {
   try {
@@ -126,6 +127,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCuponError(null);
   };
 
+  const sincronizarConCatalogo = (perfumes: Perfume[]) => {
+    if (perfumes.length === 0) return;
+    const porId = new Map(perfumes.map((p) => [p.id, p]));
+    setItems((prev) => {
+      const siguiente: CartItem[] = [];
+      for (const item of prev) {
+        const perfume = porId.get(item.perfumeId);
+        const variante = perfume ? obtenerVariante(perfume, item.formato) : null;
+        const stock = variante?.info.stock ?? 0;
+        const precio = parsePrecioCOP(variante?.info.precio);
+        if (!perfume || !variante || stock <= 0 || precio <= 0) continue;
+        siguiente.push({
+          ...item,
+          nombre: perfume.name,
+          imagen: perfume.image,
+          label: variante.label,
+          precioTexto: variante.info.precio,
+          precioUnitario: precio,
+          stockDisponible: stock,
+          cantidad: Math.min(item.cantidad, stock),
+        });
+      }
+      // Evita un re-render (y escribir en localStorage) si nada cambió.
+      return JSON.stringify(siguiente) === JSON.stringify(prev) ? prev : siguiente;
+    });
+  };
+
   const subtotal = useMemo(() => items.reduce((sum, i) => sum + i.precioUnitario * i.cantidad, 0), [items]);
   const cantidadTotal = useMemo(() => items.reduce((sum, i) => sum + i.cantidad, 0), [items]);
   const descuento = useMemo(() => (cupon ? calcularDescuento(cupon, subtotal) : 0), [cupon, subtotal]);
@@ -160,7 +188,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider
       value={{
         items, cantidadTotal, subtotal, cupon, descuento, total, cuponError, cuponCargando,
-        addToCart, removeFromCart, setCantidad, clearCart, aplicarCupon, quitarCupon,
+        addToCart, removeFromCart, setCantidad, clearCart, sincronizarConCatalogo, aplicarCupon, quitarCupon,
       }}
     >
       {children}

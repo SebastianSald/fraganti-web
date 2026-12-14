@@ -9,6 +9,7 @@ import {
   GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, FORMATO_LABELS, DECANT_KEYS,
   type Perfume, type Genero, type FormatoDecantKey, type TamanoCompleto, type FragranceNotes,
 } from "../data/perfumes";
+import { normalizarPrecioTexto, parsePrecioCOP } from "../lib/precio";
 import {
   normalizarNota, acordeDeNota, notaConocida, parsearTextoNotas, familiasDesdeNotas, NOMBRES_NOTAS,
 } from "../data/notas";
@@ -270,8 +271,8 @@ function FormatRow({
   info: { disponible: boolean; precio: string; precioAntes?: string; stock: number; ofertaHasta?: string };
   onChange: (next: { disponible: boolean; precio: string; precioAntes?: string; stock: number; ofertaHasta?: string }) => void;
 }) {
-  const antes = parseInt((info.precioAntes || "").replace(/[^\d]/g, ""), 10) || 0;
-  const ahora = parseInt((info.precio || "").replace(/[^\d]/g, ""), 10) || 0;
+  const antes = parsePrecioCOP(info.precioAntes);
+  const ahora = parsePrecioCOP(info.precio);
   const enOferta = antes > 0 && ahora > 0 && antes > ahora;
   const porcentaje = enOferta ? Math.round(((antes - ahora) / antes) * 100) : 0;
 
@@ -293,6 +294,8 @@ function FormatRow({
             disabled={!info.disponible}
             value={info.precio}
             onChange={(e) => onChange({ ...info, precio: e.target.value })}
+            onBlur={() => onChange({ ...info, precio: normalizarPrecioTexto(info.precio) })}
+            inputMode="numeric"
             placeholder="Ej. $195.000"
             className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white disabled:bg-[#F0EEE9] disabled:text-[#B0B0B0]"
           />
@@ -318,6 +321,8 @@ function FormatRow({
               type="text"
               value={info.precioAntes || ""}
               onChange={(e) => onChange({ ...info, precioAntes: e.target.value })}
+              onBlur={() => onChange({ ...info, precioAntes: normalizarPrecioTexto(info.precioAntes) })}
+              inputMode="numeric"
               placeholder="Ej. $250.000"
               className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
             />
@@ -351,8 +356,8 @@ function TamanoRow({
   onChange: (next: TamanoCompleto) => void;
   onEliminar: () => void;
 }) {
-  const antes = parseInt((tamano.precioAntes || "").replace(/[^\d]/g, ""), 10) || 0;
-  const ahora = parseInt((tamano.precio || "").replace(/[^\d]/g, ""), 10) || 0;
+  const antes = parsePrecioCOP(tamano.precioAntes);
+  const ahora = parsePrecioCOP(tamano.precio);
   const enOferta = antes > 0 && ahora > 0 && antes > ahora;
   const porcentaje = enOferta ? Math.round(((antes - ahora) / antes) * 100) : 0;
 
@@ -385,6 +390,8 @@ function TamanoRow({
             disabled={!tamano.disponible}
             value={tamano.precio}
             onChange={(e) => onChange({ ...tamano, precio: e.target.value })}
+            onBlur={() => onChange({ ...tamano, precio: normalizarPrecioTexto(tamano.precio) })}
+            inputMode="numeric"
             placeholder="Ej. $195.000"
             className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white disabled:bg-[#F0EEE9] disabled:text-[#B0B0B0]"
           />
@@ -418,6 +425,8 @@ function TamanoRow({
               type="text"
               value={tamano.precioAntes || ""}
               onChange={(e) => onChange({ ...tamano, precioAntes: e.target.value })}
+              onBlur={() => onChange({ ...tamano, precioAntes: normalizarPrecioTexto(tamano.precioAntes) })}
+              inputMode="numeric"
               placeholder="Ej. $250.000"
               className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
             />
@@ -491,7 +500,7 @@ function PerfumeEditor<T extends Omit<Perfume, "id">>({ draft, setDraft }: { dra
           </label>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-            <CampoFoto label="Foto principal" value={draft.image} onChange={(v) => setDraft({ ...draft, image: v })} />
+            <CampoFoto label="Foto principal" ayuda="Para que la tienda se vea pareja: foto VERTICAL en proporción 3:4 (ej. 900×1200 px), con el frasco centrado." value={draft.image} onChange={(v) => setDraft({ ...draft, image: v })} />
             <CampoFoto
               label="Foto con el frasco/decant abierto (opcional)"
               ayuda="Se muestra cuando el cliente elige un decant. Si la dejas vacía, se usa la foto principal."

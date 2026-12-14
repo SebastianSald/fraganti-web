@@ -80,6 +80,24 @@ que usan como descuento en el carrito. Tú los ves en **/admin → Clientes**.
 **Correos con descuentos:** en /admin → Clientes, el botón **CSV** descarga
 solo a quienes aceptaron recibir correos, listo para importar en Brevo.
 
+## 🔗 Link propio por perfume
+
+Cada perfume tiene su página: `tu-sitio.vercel.app/perfume/lattafa-yara-elixir-1`
+(el número final es el id, así el link sigue sirviendo aunque cambies el
+nombre). En el detalle hay un botón **Compartir**. Al pegar ese link en
+WhatsApp o Instagram se ve la foto y el nombre del perfume: eso lo arma
+`api/perfume-page.ts` en el servidor.
+
+Para que el catálogo se vea parejo, sube fotos **verticales** con el frasco
+centrado. Los precios puedes escribirlos como quieras (`195000`, `195.000`):
+al guardar quedan como `$195.000`.
+
+## 💳 Pagos en línea
+
+Hoy: WhatsApp y transferencia/QR (`src/data/pagos.ts`). El pago en línea está
+preparado pero **no activo** (falta el NIT para abrir la pasarela). Qué falta
+y cómo activarlo: [`docs/PAGOS.md`](docs/PAGOS.md).
+
 ## Correr en local
 
 ```bash
@@ -95,23 +113,30 @@ npm run dev
    `vercel.json` incluido lo deja explícito de todas formas):
    - Build Command: `npm run build`
    - Output Directory: `dist`
-4. Deploy. No se requiere ninguna variable de entorno.
-5. A partir de ahí, cada vez que actualices `perfumes.json` (paso anterior)
-   y hagas commit en GitHub, Vercel vuelve a desplegar solo.
+4. Variables de entorno: `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
+   (las de pagos solo al activarlos, ver `docs/PAGOS.md`).
+5. Cada push a GitHub vuelve a desplegar solo.
 
 ## Estructura
 
 ```
+api/                       ← funciones del servidor (Vercel)
+  perfume-page.ts            página de cada perfume con vista previa para redes
+  pagos/crear.ts, webhook.ts pasarela de pago (preparadas, no activas)
+  _lib/servidor.ts           lectura del catálogo desde el servidor
+docs/PAGOS.md              ← plan para activar el pago en línea
+supabase/                  ← SQL (migrations/ = pagos, NO aplicado todavía)
 public/
-  admin/editor.html      ← EDITOR VISUAL — abre esto para cambiar el catálogo
-  data/perfumes.json     ← el catálogo en sí (lo edita el editor visual)
-  images/                ← fotos de perfumes y secciones
+  data/perfumes.json         catálogo de respaldo
+  images/                    fotos
 src/
-  data/perfumes.ts        ← tipos + carga del JSON (no hace falta tocarlo)
+  lib/precio.ts              precios: texto ↔ número (único lugar)
+  lib/catalogo.ts            tipos, variantes, ofertas y links de perfumes
+  data/                      lectura/escritura en Supabase, notas olfativas
+  context/                   carrito y cuenta del cliente
   components/
-    Landing.tsx            ← la página completa (idéntica visualmente al original)
-    QuickViewModal.tsx      ← modal de pirámide olfativa
-  App.tsx
-  main.tsx
-  index.css
+    Landing.tsx              la tienda
+    QuickViewModal.tsx       detalle del perfume (con link propio)
+    CartDrawer.tsx           carrito y checkout
+    AdminPanel.tsx           /admin
 ```

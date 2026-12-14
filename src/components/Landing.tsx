@@ -8,7 +8,7 @@ import { useCliente } from "../context/ClienteContext";
 import {
   loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, QUIZ_QUESTIONS, calcularMatchDelQuiz,
   variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen,
-  formatoEnOferta, perfumeEnOferta, porcentajeDescuento,
+  formatoEnOferta, perfumeEnOferta, porcentajeDescuento, rutaPerfume, idPerfumeDesdeRuta, idPerfumeDesdeUbicacion,
   type Perfume, type Variante, type Genero, type QuizOption,
 } from "../data/perfumes";
 import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
@@ -170,6 +170,15 @@ function ProductCard({
   // Si el cliente elige un decant y hay foto de botella abierta cargada, se muestra esa foto.
   const mostrarAbierta = !!selected?.esDecant && !!product.imagenAbierta;
   const imagenActual = mostrarAbierta ? product.imagenAbierta! : product.image;
+  const href = rutaPerfume(product);
+
+  // La foto y el nombre son links reales (/perfume/...): sirven para abrir en otra
+  // pestaña o copiar el link, pero un clic normal abre el detalle sin recargar.
+  const abrirDetalle = (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    onQuickView();
+  };
 
   const handleAgregar = () => {
     if (!selected || agotado || selectedSinStock) return;
@@ -179,14 +188,14 @@ function ProductCard({
   };
 
   return (
-    <FadeIn delay={delay} direction="up">
+    <FadeIn delay={delay} direction="up" className="h-full">
       <div className={`product-card group flex flex-col h-full relative ${agotado ? "opacity-60" : ""}`}>
         {/* Foto 4:5 con la misma puesta en escena del feed. Toda la foto abre la vista rápida. */}
-        <button
-          type="button"
-          onClick={onQuickView}
+        <a
+          href={href}
+          onClick={abrirDetalle}
           aria-label={`Ver detalles de ${product.name}`}
-          className="product-image-container relative block w-full aspect-[4/5] mb-5 bg-[#1D1C1A] rounded-[2px] overflow-hidden"
+          className="product-image-container relative block w-full aspect-[4/5] mb-3 sm:mb-5 bg-[#1D1C1A] rounded-[2px] overflow-hidden"
         >
           <img
             src={resolverImagen(imagenActual)}
@@ -213,30 +222,32 @@ function ProductCard({
           <span className="fr-label absolute bottom-3 right-3 bg-[#121211]/85 !text-[#ECE6DA] px-2.5 py-1 rounded-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-200">
             Ver notas
           </span>
-        </button>
+        </a>
 
         <div className="flex flex-col flex-grow">
-          <div className="flex items-center gap-2 mb-2.5">
-            <span className="border border-[#9AA684] text-[#9AA684] text-[12px] leading-none px-2 py-1 rounded-[2px]" style={{ fontStretch: "85%", fontWeight: 500 }}>
+          <div className="flex items-center gap-2 mb-2 sm:mb-2.5 min-w-0">
+            <span className="border border-[#9AA684] text-[#9AA684] text-[11px] sm:text-[12px] leading-none px-2 py-1 rounded-[2px] truncate" style={{ fontStretch: "85%", fontWeight: 500 }}>
               {product.family}
             </span>
-            {product.concentracion && <span className="fr-label">{product.concentracion}</span>}
+            {product.concentracion && <span className="fr-label hidden sm:inline">{product.concentracion}</span>}
           </div>
-          <h3 className="font-serif text-[20px] text-[#ECE6DA] mb-1" style={{ fontStretch: "112%" }}>{product.name}</h3>
+          <h3 className="font-serif text-[16px] sm:text-[20px] leading-snug text-[#ECE6DA] mb-1" style={{ fontStretch: "112%" }}>
+            <a href={href} onClick={abrirDetalle} className="hover:text-[#9AA684] transition-colors duration-200">{product.name}</a>
+          </h3>
           {product.inspiradoEn && (
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onInspiradoClick(product.inspiradoEn!); }}
-              className="self-start text-left text-[#8B867C] text-xs mb-1 hover:text-[#ECE6DA] transition-colors duration-200 underline decoration-dotted underline-offset-2"
+              className="self-start text-left text-[#8B867C] text-[11px] sm:text-xs mb-1 hover:text-[#ECE6DA] transition-colors duration-200 underline decoration-dotted underline-offset-2 line-clamp-2"
             >
               Inspirado en {product.inspiradoEn}
             </button>
           )}
-          <p className="text-[#8B867C] text-[15px] mb-4 flex-grow">{product.notasCorta || product.familias.slice(0, 2).join(", ").toLowerCase()}</p>
+          <p className="text-[#8B867C] text-[13px] sm:text-[15px] mb-3 sm:mb-4 flex-grow line-clamp-2">{product.notasCorta || product.familias.slice(0, 2).join(", ").toLowerCase()}</p>
 
           {/* Selector de variante: solo se muestran las que el negocio ofrece (y, en modo Solo Decants, solo decants) */}
           {variantesVisibles.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-3 sm:mb-4">
               {variantesVisibles.map((variante) => {
                 const sinStock = variante.info.stock <= 0;
                 const isSelected = selected?.id === variante.id;
@@ -246,7 +257,7 @@ function ProductCard({
                     type="button"
                     disabled={sinStock}
                     onClick={() => setSelected(variante)}
-                    className={`px-3 py-1.5 rounded-[2px] text-xs border transition-colors duration-200 ${
+                    className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-[2px] text-[11px] sm:text-xs border transition-colors duration-200 ${
                       sinStock
                         ? "border-[#2F2E2B] text-[#5E5A53] cursor-not-allowed line-through"
                         : isSelected
@@ -264,7 +275,7 @@ function ProductCard({
           <div className="mb-4 flex items-baseline gap-2 flex-wrap">
             {!agotado && selectedInfo && !selectedSinStock ? (
               <>
-                <span className={`fr-price text-lg ${selectedEnOferta ? "text-[color:var(--fr-oferta-precio)]" : "text-[#ECE6DA]"}`}>
+                <span className={`fr-price text-base sm:text-lg ${selectedEnOferta ? "text-[color:var(--fr-oferta-precio)]" : "text-[#ECE6DA]"}`}>
                   {selectedInfo.precio}
                 </span>
                 {selectedEnOferta && (
@@ -291,7 +302,12 @@ function ProductCard({
                 : "btn-ghost"
             }`}
           >
-            {agotado || selectedSinStock ? "Agotado" : agregado ? "Agregado" : "Agregar al carrito"}
+            {agotado || selectedSinStock ? "Agotado" : agregado ? "Agregado" : (
+              <>
+                <span className="sm:hidden">Agregar</span>
+                <span className="hidden sm:inline">Agregar al carrito</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -320,29 +336,94 @@ export function Landing() {
   // De entrada solo se muestra una parte del catálogo (más rápido de cargar);
   // "Ver todo el catálogo" revela el resto sin necesidad de filtrar o buscar.
   const [mostrarTodoElCatalogo, setMostrarTodoElCatalogo] = useState(false);
-  const LIMITE_CATALOGO_INICIAL = 9;
+  // 12 porque se divide parejo en 2 columnas (celular) y en 3 (computador).
+  const LIMITE_CATALOGO_INICIAL = 12;
   
   const [quizStep, setQuizStep] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<QuizOption[]>([]);
   const [quizAnimating, setQuizAnimating] = useState(false);
 
-  const [quickViewId, setQuickViewId] = useState<number | null>(null);
+  // Perfume abierto en detalle. Se sincroniza con la URL (/perfume/<nombre>-<id>)
+  // para que cada perfume tenga un link propio que se puede compartir.
+  const [quickViewId, setQuickViewId] = useState<number | null>(() => idPerfumeDesdeUbicacion(window.location));
   const [PRODUCTS, setPRODUCTS] = useState<Perfume[]>([]);
   const quickViewProduct = PRODUCTS.find(p => p.id === quickViewId) ?? null;
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const { cantidadTotal } = useCart();
+  const { cantidadTotal, sincronizarConCatalogo } = useCart();
   const { cliente, disponible: cuentasDisponibles, abrirCuenta } = useCliente();
   const [correoNewsletter, setCorreoNewsletter] = useState("");
   const [RESENAS, setRESENAS] = useState<Resena[]>([]);
 
   useEffect(() => {
     loadPerfumes()
-      .then(setPRODUCTS)
+      .then((perfumes) => {
+        setPRODUCTS(perfumes);
+        // El carrito guardado en el navegador puede tener precios o stock viejos.
+        sincronizarConCatalogo(perfumes);
+      })
       .catch((err) => console.error("Error cargando el catálogo:", err));
     loadResenas()
       .then(setRESENAS)
       .catch((err) => console.error("Error cargando reseñas:", err));
   }, []);
+
+  // ---------------------------------------------------------------------------
+  // Detalle de perfume ↔ URL
+  // Abrir un perfume cambia la URL a /perfume/<nombre>-<id> (sin recargar), y
+  // el botón "atrás" del celular lo cierra, como en cualquier tienda.
+  // ---------------------------------------------------------------------------
+  const abrioDesdeLaTienda = useRef(false);
+
+  const abrirPerfume = (id: number) => {
+    const perfume = PRODUCTS.find((p) => p.id === id);
+    if (perfume) {
+      const ruta = rutaPerfume(perfume);
+      if (window.location.pathname !== ruta) {
+        window.history.pushState({ perfumeId: id }, "", ruta);
+        abrioDesdeLaTienda.current = true;
+      }
+    }
+    setQuickViewId(id);
+  };
+
+  const cerrarPerfume = () => {
+    setQuickViewId(null);
+    if (idPerfumeDesdeRuta(window.location.pathname) === null) return;
+    if (abrioDesdeLaTienda.current) {
+      abrioDesdeLaTienda.current = false;
+      window.history.back();
+    } else {
+      // Entró directo al link del perfume: al cerrar queda en la tienda.
+      window.history.replaceState(null, "", "/");
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      const id = idPerfumeDesdeRuta(window.location.pathname);
+      if (id === null) abrioDesdeLaTienda.current = false;
+      setQuickViewId(id);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Si el link trae un nombre viejo o mal escrito (pero el id existe), se corrige
+  // la URL al nombre actual. También convierte "/?perfume=12" en el link bonito.
+  // Si el id no existe, se vuelve a la tienda.
+  useEffect(() => {
+    if (quickViewId === null || PRODUCTS.length === 0) return;
+    const perfume = PRODUCTS.find((p) => p.id === quickViewId);
+    if (!perfume) {
+      setQuickViewId(null);
+      if (idPerfumeDesdeUbicacion(window.location) !== null) window.history.replaceState(null, "", "/");
+      return;
+    }
+    const ruta = rutaPerfume(perfume);
+    if (idPerfumeDesdeUbicacion(window.location) !== null && window.location.pathname !== ruta) {
+      window.history.replaceState(window.history.state, "", ruta);
+    }
+  }, [quickViewId, PRODUCTS]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -583,7 +664,7 @@ export function Landing() {
   const filtrarPorInspirado = (inspirado: string) => {
     limpiarFiltros();
     setFiltroInspirados([inspirado]);
-    setQuickViewId(null);
+    if (quickViewId !== null) cerrarPerfume();
     setTimeout(() => {
       document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
     }, 50);
@@ -878,7 +959,7 @@ export function Landing() {
           <figure className="md:col-span-5 lg:col-start-8">
             <button
               type="button"
-              onClick={() => fotoPortada && setQuickViewId(fotoPortada.id)}
+              onClick={() => fotoPortada && abrirPerfume(fotoPortada.id)}
               className="fr-zoom block w-full aspect-[4/5] overflow-hidden rounded-[2px] bg-[#1D1C1A]"
               aria-label={fotoPortada ? `Ver ${fotoPortada.name}` : "Cargando foto"}
             >
@@ -894,7 +975,7 @@ export function Landing() {
             <figcaption className="mt-4 flex items-baseline justify-between gap-4 min-h-[1.5rem]">
               <span className="fr-label shrink-0">Recién llegado</span>
               {fotoPortada && (
-                <button type="button" onClick={() => setQuickViewId(fotoPortada.id)} className="text-sm text-[#ECE6DA] truncate hover:text-[#9AA684] transition-colors duration-200">
+                <button type="button" onClick={() => abrirPerfume(fotoPortada.id)} className="text-sm text-[#ECE6DA] truncate hover:text-[#9AA684] transition-colors duration-200">
                   {fotoPortada.name}
                 </button>
               )}
@@ -920,7 +1001,7 @@ export function Landing() {
       </section>
 
       {/* COLECCIÓN DE PERFUMES */}
-      <section id="coleccion" className="py-20 md:py-28 px-6 lg:px-12 max-w-[1240px] mx-auto bg-[#121211] scroll-mt-16">
+      <section id="coleccion" className="py-20 md:py-28 px-4 sm:px-6 lg:px-12 max-w-[1240px] mx-auto bg-[#121211] scroll-mt-16">
         <FadeIn>
           <div className="flex flex-col items-start mb-12">
             <p className="fr-label mb-3">Catálogo</p>
@@ -1142,13 +1223,15 @@ export function Landing() {
           </div>
         </FadeIn>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-14">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-10 sm:gap-y-14">
           {productosAMostrar.map((product, index) => (
             <ProductCard
               key={product.id}
               product={product}
-              delay={index * 150}
-              onQuickView={() => setQuickViewId(product.id)}
+              // Retraso corto y por "fila" visible: antes crecía sin límite (150ms × posición)
+              // y los últimos perfumes tardaban varios segundos en aparecer.
+              delay={(index % 6) * 70}
+              onQuickView={() => abrirPerfume(product.id)}
               soloDecants={soloDecants}
               onInspiradoClick={filtrarPorInspirado}
             />
@@ -1271,7 +1354,7 @@ export function Landing() {
 
                   <div className="flex flex-col sm:flex-row gap-4 items-start">
                     <button
-                      onClick={() => setQuickViewId(quizMatch.id)}
+                      onClick={() => abrirPerfume(quizMatch.id)}
                       className="btn-primary w-full sm:w-auto"
                     >
                       Ver perfume
@@ -1325,7 +1408,7 @@ export function Landing() {
                 const info = p.formatos[key];
                 return (
                   <FadeIn key={p.id} delay={index * 40}>
-                    <button onClick={() => setQuickViewId(p.id)} className="group fr-zoom w-full text-left">
+                    <button onClick={() => abrirPerfume(p.id)} className="group fr-zoom w-full text-left">
                       <div className="relative aspect-[4/5] rounded-[2px] overflow-hidden bg-[#1D1C1A] mb-3">
                         <img
                           src={resolverImagen(p.imagenAbierta || p.image)}
@@ -1659,7 +1742,7 @@ export function Landing() {
       </a>
 
       {/* QUICK VIEW MODAL — pirámide olfativa de Fragantica */}
-      <QuickViewModal product={quickViewProduct} onClose={() => setQuickViewId(null)} onInspiradoClick={filtrarPorInspirado} />
+      <QuickViewModal product={quickViewProduct} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
 
       {/* CARRITO */}
       <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} whatsappNumber={CONTACT.whatsappNumber} />
