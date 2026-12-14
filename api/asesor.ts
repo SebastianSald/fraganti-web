@@ -77,7 +77,16 @@ async function catalogo(origen: string): Promise<Perfume[]> {
   return perfumes;
 }
 
-function validar(raw: any): { error: string } | { mensajes: Mensaje[]; sugeridos: number[] } {
+type GeneroCliente = "Masculino" | "Femenino" | "Unisex" | null;
+
+/** Hombre o mujer: el género contrario no se le muestra a la IA ni se acepta en su respuesta. */
+function generoPermitido(p: Perfume, genero: GeneroCliente): boolean {
+  if (genero === "Masculino") return p.genero !== "Femenino";
+  if (genero === "Femenino") return p.genero !== "Masculino";
+  return true;
+}
+
+function validar(raw: any): { error: string } | { mensajes: Mensaje[]; sugeridos: number[]; genero: GeneroCliente } {
   if (!raw || !Array.isArray(raw.mensajes)) return { error: "Falta la conversación." };
   const mensajes: Mensaje[] = [];
   for (const m of raw.mensajes.slice(-16)) {
@@ -91,7 +100,8 @@ function validar(raw: any): { error: string } | { mensajes: Mensaje[]; sugeridos
   }
   while (mensajes[0]?.role === "assistant") mensajes.shift();
   const sugeridos = Array.isArray(raw.sugeridos) ? raw.sugeridos.map(Number).filter(Number.isInteger).slice(0, 8) : [];
-  return { mensajes, sugeridos };
+  const genero: GeneroCliente = ["Masculino", "Femenino", "Unisex"].includes(raw.genero) ? raw.genero : null;
+  return { mensajes, sugeridos, genero };
 }
 
 function lineaPerfume(p: Perfume, marcado: boolean): string {
@@ -117,15 +127,20 @@ function lineaPerfume(p: Perfume, marcado: boolean): string {
   ].filter(Boolean).join(" | ");
 }
 
-export function instrucciones(perfumes: Perfume[], sugeridos: number[]): string {
-  const conStock = perfumes.filter((p) => !perfumeAgotado(p));
+export function instrucciones(perfumes: Perfume[], sugeridos: number[], genero: GeneroCliente = null): string {
+  const conStock = perfumes.filter((p) => !perfumeAgotado(p) && generoPermitido(p, genero));
+  const reglaGenero = genero === "Masculino"
+    ? "\n- El cliente busca perfume de HOMBRE: recomienda solo masculinos o unisex (el catálogo ya viene filtrado). Si antes se habló de un perfume femenino, no lo vuelvas a recomendar."
+    : genero === "Femenino"
+      ? "\n- El cliente busca perfume de MUJER: recomienda solo femeninos o unisex (el catálogo ya viene filtrado). Si antes se habló de un perfume masculino, no lo vuelvas a recomendar."
+      : "";
   const lineas = conStock.map((p) => lineaPerfume(p, sugeridos.includes(p.id))).join("\n");
   return `Eres Huellita, la mascota y asesora olfativa de Fraganti, una perfumería en Colombia. Eres la huella del logo con forma de frasco de perfume: cálida, cercana, un poco juguetona y experta en notas olfativas. Hablas en español colombiano neutro, tuteando, con frases cortas (máximo 3 frases). Puedes usar alguna imagen olfativa ("deja estela", "se siente como...") pero sin exagerar ni usar emojis.
 
 Tu trabajo: ayudar a elegir perfume SOLO entre los del catálogo de abajo (todos tienen stock).
 - Si falta información clave, haz UNA pregunta (para quién es, ocasión, aromas que le gustan o no, presupuesto, un perfume que le guste).
 - Cuando tengas una idea, recomienda de 1 a 3 perfumes (por su #id) y di en pocas palabras por qué, mencionando notas reales.
-- Respeta lo que NO le gusta, el género y el presupuesto. Los marcados con ★ son los que mejor puntúa nuestro sistema de afinidad por notas para esta conversación: úsalos como punto de partida, pero elige con tu criterio.
+- Respeta lo que NO le gusta, el género y el presupuesto. Los marcados con ★ son los que mejor puntúa nuestro sistema de afinidad por notas para esta conversación: úsalos como punto de partida, pero elige con tu criterio.${reglaGenero}
 - Si menciona un perfume famoso, prioriza los "inspirado en" ese perfume o los de notas parecidas. Si pide algo que no hay, dilo y ofrece lo más cercano.
 - Nunca inventes perfumes, notas, precios, descuentos, envíos ni promociones. No pidas datos personales.
 - Si preguntan algo que no sea elegir perfume (envíos, pagos, pedidos), di que el equipo de Fraganti lo atiende por WhatsApp con el botón de la página. Si es otro tema, di amablemente que solo ayudas a elegir perfumes.
@@ -175,7 +190,7 @@ export default {
       const perfumes = await catalogo(url.origin);
       const { output } = await generateText({
         model: MODELO,
-        system: instrucciones(perfumes, datos.sugeridos),
+        system: instrucciones(perfumes, datos.sugeridos, datos.genero),
         messages: datos.mensajes,
         output: Output.object({ schema: ESQUEMA }),
         maxOutputTokens: LIMITES.tokensRespuesta,
@@ -184,8 +199,15 @@ export default {
         providerOptions: { gateway: { tags: ["asesor-olfativo"] } },
       });
 
-      const conStock = new Set(perfumes.filter((p) => !perfumeAgotado(p)).map((p) => p.id));
-      const ids = Array.from(new Set((output.ids || []).map(Number))).filter((id) => conStock.has(id)).slice(0, 3);
+      const validos = new Set(perfumes.filter((p) => !perfumeAgotado(p) && generoPermitido(p, datos.genero)).map((p) => p.id));
+      const pedidos = Array.from(new Set((output.ids || []).map(Number)));
+      const ids = pedidos.filter((id) => validos.has(id)).slice(0, 3);
+      // Si recomendó algún perfume que no sirve (inventado, agotado o del otro género),
+      // su texto hablaría de él: mejor responde el asesor local en este mensaje.
+      if (pedidos.some((id) => !validos.has(id))) {
+        console.warn("[asesor] La IA eligió perfumes no válidos, responde el asesor local:", pedidos.filter((id) => !validos.has(id)));
+        return json({ ia: false, reintentar: true });
+      }
       const sugerencias = (output.sugerencias || []).map((s) => String(s).trim()).filter((s) => s && s.length <= 32).slice(0, 4);
       const texto = String(output.respuesta || "").replace(/[*_#`]/g, "").trim().slice(0, 700);
       if (!texto) return json({ ia: false }, 503);
