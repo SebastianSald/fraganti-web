@@ -347,3 +347,176 @@ export function diasParaNochebuena(hoy: string = hoyEnColombia()): number {
   const nochebuena = Date.UTC(a, 11, 24);
   return Math.round((nochebuena - hoyUtc) / 86400000);
 }
+
+// ----------------------------------------------------------------------------
+// Ilustraciones de la guía de regalos: dibujos planos en la paleta de la marca
+// (carbón, hueso, cobre, miel y pino), sin fotos para que carguen al instante.
+// ----------------------------------------------------------------------------
+
+const PAPEL = { carbon: "#232220", carbonOsc: "#1A1917", hueso: "#ECE6DA", huesoOsc: "#CFC6B5" };
+
+/** Caja de regalo envuelta, con cinta y moño. */
+function Caja({ x, y, w, h, papel, papelOsc, cinta, giro = 0, rayas = false }: {
+  x: number; y: number; w: number; h: number; papel: string; papelOsc: string; cinta: string; giro?: number; rayas?: boolean;
+}) {
+  const tapa = Math.max(7, h * 0.2);
+  const cx = x + w / 2;
+  return (
+    <g transform={`rotate(${giro} ${cx} ${y + h})`}>
+      {/* Cuerpo */}
+      <rect x={x + 2} y={y + tapa} width={w - 4} height={h - tapa} fill={papel} />
+      {rayas && Array.from({ length: Math.floor(w / 9) }, (_, i) => (
+        <rect key={i} x={x + 6 + i * 9} y={y + tapa} width="2.5" height={h - tapa} fill={papelOsc} opacity="0.55" />
+      ))}
+      <rect x={x + 2} y={y + tapa} width={w - 4} height="3" fill="#000" opacity="0.18" />
+      {/* Tapa */}
+      <rect x={x} y={y} width={w} height={tapa} rx="1" fill={papelOsc} />
+      {/* Cinta */}
+      <rect x={cx - 3.5} y={y} width="7" height={h} fill={cinta} />
+      <rect x={x + 2} y={y + tapa + (h - tapa) / 2 - 3.5} width={w - 4} height="7" fill={cinta} opacity="0.92" />
+      {/* Moño */}
+      <path d={`M${cx} ${y}C${cx - 6} ${y - 13} ${cx - 19} ${y - 12} ${cx - 15} ${y - 4}C${cx - 13} ${y} ${cx - 6} ${y + 1} ${cx} ${y}Z`} fill={cinta} />
+      <path d={`M${cx} ${y}C${cx + 6} ${y - 13} ${cx + 19} ${y - 12} ${cx + 15} ${y - 4}C${cx + 13} ${y} ${cx + 6} ${y + 1} ${cx} ${y}Z`} fill={cinta} />
+      <path d={`M${cx - 1} ${y}L${cx - 9} ${y + 9}M${cx + 1} ${y}L${cx + 9} ${y + 9}`} stroke={cinta} strokeWidth="3" strokeLinecap="round" />
+      <circle cx={cx} cy={y - 1} r="3.4" fill={NAVIDAD.miel} />
+    </g>
+  );
+}
+
+/** Ramita de pino con dos bayas, para acompañar las ilustraciones. */
+function Ramita({ x, y, escala = 1, giro = 0 }: { x: number; y: number; escala?: number; giro?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${giro}) scale(${escala})`}>
+      <path d="M0 0L30 -6" stroke={NAVIDAD.pinoOscuro} strokeWidth="1.6" strokeLinecap="round" />
+      {[4, 9, 14, 19, 24].map((t) => (
+        <g key={t}>
+          <path d={`M${t} ${-t * 0.2}l4 -7`} stroke={NAVIDAD.pino} strokeWidth="1.4" strokeLinecap="round" />
+          <path d={`M${t} ${-t * 0.2}l5 5`} stroke={NAVIDAD.pinoClaro} strokeWidth="1.4" strokeLinecap="round" />
+        </g>
+      ))}
+      <circle cx="2" cy="2" r="3" fill={NAVIDAD.baya} />
+      <circle cx="-3" cy="-1" r="2.6" fill="#8A2620" />
+    </g>
+  );
+}
+
+/** Ilustración: tres regalos apilados (para "¿No sabes cuál regalar?"). */
+export function IlustracionRegalos({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" className={className} aria-hidden="true">
+      <ellipse cx="80" cy="103" rx="66" ry="5" fill="#000" opacity="0.35" />
+      <Caja x={18} y={52} w={56} h={50} papel={PAPEL.hueso} papelOsc={PAPEL.huesoOsc} cinta={NAVIDAD.cobre} rayas />
+      <Caja x={78} y={36} w={52} h={66} papel={NAVIDAD.pino} papelOsc={NAVIDAD.pinoOscuro} cinta={NAVIDAD.miel} />
+      <Caja x={112} y={74} w={34} h={28} papel={NAVIDAD.cobre} papelOsc="#A97C54" cinta={PAPEL.hueso} giro={4} />
+      {/* Etiqueta colgando */}
+      <path d="M104 46Q100 58 92 62" stroke={PAPEL.huesoOsc} strokeWidth="0.9" fill="none" />
+      <g transform="translate(80 60) rotate(-14)">
+        <path d="M0 0h18l5 6l-5 6h-18z" fill={PAPEL.hueso} />
+        <circle cx="19" cy="6" r="1.4" fill={NAVIDAD.cobre} />
+        <path d="M3 4.5h11M3 8h8" stroke="#8B867C" strokeWidth="1" />
+      </g>
+      <Ramita x={10} y={100} escala={0.9} giro={-8} />
+    </svg>
+  );
+}
+
+/** Ilustración: un decant con moño (para "Un detalle para descubrir"). */
+export function IlustracionDecant({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="fr-decant-vidrio" x1="0" x2="1">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.16" />
+          <stop offset="0.35" stopColor="#FFFFFF" stopOpacity="0.05" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.12" />
+        </linearGradient>
+        <linearGradient id="fr-decant-jugo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={NAVIDAD.miel} />
+          <stop offset="1" stopColor={NAVIDAD.cobre} />
+        </linearGradient>
+      </defs>
+      <ellipse cx="80" cy="103" rx="58" ry="5" fill="#000" opacity="0.35" />
+      {/* Decant grande (10 ml) */}
+      <g transform="rotate(-6 70 102)">
+        <rect x="60" y="14" width="20" height="9" rx="2" fill="#3A3833" />
+        <rect x="64" y="6" width="12" height="9" rx="2" fill="#8B867C" />
+        <rect x="56" y="23" width="28" height="80" rx="6" fill="url(#fr-decant-jugo)" opacity="0.9" />
+        <rect x="56" y="23" width="28" height="22" rx="6" fill="#121211" opacity="0.55" />
+        <rect x="56" y="23" width="28" height="80" rx="6" fill="url(#fr-decant-vidrio)" stroke="#ECE6DA" strokeOpacity="0.35" />
+        <rect x="60" y="28" width="3" height="68" rx="1.5" fill="#FFFFFF" opacity="0.3" />
+        {/* Etiqueta con la huella */}
+        <rect x="60" y="58" width="20" height="26" rx="1" fill={PAPEL.hueso} />
+        <path d="M66 64c4-3 8 0 8 5M64 69c1-5 10-6 12 0M66 76c0-4 8-4 8 0M68 80c0-2 4-2 4 0" stroke="#121211" strokeWidth="1" fill="none" strokeLinecap="round" />
+        {/* Moño al cuello */}
+        <path d="M70 26C63 16 52 18 55 25C57 29 64 28 70 26Z" fill={NAVIDAD.baya} />
+        <path d="M70 26C77 16 88 18 85 25C83 29 76 28 70 26Z" fill={NAVIDAD.baya} />
+        <path d="M69 27l-6 12M71 27l5 11" stroke={NAVIDAD.baya} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="70" cy="26" r="2.6" fill="#8A2620" />
+      </g>
+      {/* Decant pequeño (5 ml) */}
+      <g transform="rotate(8 104 102)">
+        <rect x="98" y="46" width="13" height="7" rx="1.5" fill="#3A3833" />
+        <rect x="101" y="40" width="7" height="7" rx="1.5" fill="#8B867C" />
+        <rect x="95" y="53" width="19" height="50" rx="5" fill="url(#fr-decant-jugo)" opacity="0.75" />
+        <rect x="95" y="53" width="19" height="14" rx="5" fill="#121211" opacity="0.55" />
+        <rect x="95" y="53" width="19" height="50" rx="5" fill="url(#fr-decant-vidrio)" stroke="#ECE6DA" strokeOpacity="0.35" />
+        <rect x="98" y="57" width="2.4" height="42" rx="1.2" fill="#FFFFFF" opacity="0.3" />
+      </g>
+      <Ramita x={112} y={100} escala={0.85} giro={-12} />
+      <Ramita x={46} y={101} escala={0.7} giro={190} />
+    </svg>
+  );
+}
+
+/** Ilustración: frasco de perfume con etiqueta de precio (para "Precios de temporada"). */
+export function IlustracionFrasco({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="fr-frasco-vidrio" x1="0" x2="1">
+          <stop offset="0" stopColor="#5D6B52" />
+          <stop offset="0.5" stopColor={NAVIDAD.pino} />
+          <stop offset="1" stopColor={NAVIDAD.pinoOscuro} />
+        </linearGradient>
+      </defs>
+      <ellipse cx="78" cy="103" rx="58" ry="5" fill="#000" opacity="0.35" />
+      {/* Tapa */}
+      <rect x="64" y="12" width="28" height="22" rx="2" fill={NAVIDAD.cobre} />
+      <rect x="64" y="12" width="7" height="22" rx="2" fill="#E3B88E" opacity="0.6" />
+      <rect x="70" y="34" width="16" height="7" fill="#8B867C" />
+      {/* Frasco */}
+      <path d="M50 46Q50 40 56 40H100Q106 40 106 46V96Q106 102 100 102H56Q50 102 50 96Z" fill="url(#fr-frasco-vidrio)" />
+      <path d="M50 46Q50 40 56 40H100Q106 40 106 46V96Q106 102 100 102H56Q50 102 50 96Z" fill="none" stroke="#ECE6DA" strokeOpacity="0.3" />
+      <path d="M57 46V94" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="4" strokeLinecap="round" />
+      <rect x="64" y="60" width="28" height="24" rx="1" fill={PAPEL.carbonOsc} />
+      <text x="78" y="75.5" textAnchor="middle" fontSize="7.5" fill={PAPEL.hueso} style={{ fontFamily: "Archivo, sans-serif", fontWeight: 600, letterSpacing: "0.04em" }}>
+        FRAGANTI
+      </text>
+      {/* Etiqueta de precio colgando de la tapa */}
+      <path d="M90 22Q112 22 118 40" stroke={PAPEL.huesoOsc} strokeWidth="0.9" fill="none" />
+      <g transform="translate(110 38) rotate(18)">
+        <path d="M6 0h20v34h-26v-28z" fill={NAVIDAD.cobre} />
+        <circle cx="9" cy="6" r="2" fill="#121211" />
+        <path d="M5 15h16M5 21h12" stroke="#121211" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />
+        <path d="M5 27h8" stroke="#121211" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />
+      </g>
+      {/* Destellos */}
+      <path d="M36 30C37 35 38 36 43 37C38 38 37 39 36 44C35 39 34 38 29 37C34 36 35 35 36 30Z" fill={NAVIDAD.miel} />
+      <path d="M128 78C128.6 81 129 81.4 132 82C129 82.6 128.6 83 128 86C127.4 83 127 82.6 124 82C127 81.4 127.4 81 128 78Z" fill={NAVIDAD.miel} opacity="0.8" />
+      <Ramita x={22} y={101} escala={0.9} giro={-6} />
+    </svg>
+  );
+}
+
+/** Ilustración: pila de regalos para los lados de la cuenta regresiva. */
+export function IlustracionPila({ className = "", espejo = false }: { className?: string; espejo?: boolean }) {
+  return (
+    <svg viewBox="0 0 140 100" className={className} aria-hidden="true" style={espejo ? { transform: "scaleX(-1)" } : undefined}>
+      <ellipse cx="70" cy="95" rx="62" ry="4" fill="#000" opacity="0.35" />
+      <Caja x={8} y={46} w={62} h={48} papel={NAVIDAD.pino} papelOsc={NAVIDAD.pinoOscuro} cinta={NAVIDAD.cobre} />
+      <Caja x={72} y={58} w={44} h={36} papel={PAPEL.hueso} papelOsc={PAPEL.huesoOsc} cinta={NAVIDAD.baya} rayas />
+      <Caja x={22} y={20} w={36} h={26} papel={NAVIDAD.cobre} papelOsc="#A97C54" cinta={PAPEL.hueso} giro={-5} />
+      <Caja x={112} y={74} w={22} h={20} papel={PAPEL.carbon} papelOsc={PAPEL.carbonOsc} cinta={NAVIDAD.miel} giro={6} />
+    </svg>
+  );
+}

@@ -16,7 +16,7 @@ import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
 import { acordeDeNota, ACORDES } from "../data/notas";
-import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, diasParaNochebuena, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
+import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, IlustracionPila, diasParaNochebuena, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
 /** Quita tildes y pasa a minúsculas, para que buscar "yara" encuentre "Yara" o "yará". */
 function normalizarTexto(texto: string): string {
@@ -82,9 +82,10 @@ function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: 
     : dias === 1 ? <>Mañana es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
     : dias === 0 ? <>Hoy es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
     : <>Felices fiestas: aún hay tiempo para <span style={{ color: NAVIDAD.miel }}>los regalos de Reyes</span></>;
-  const ideas: { titulo: string; texto: string; accion: React.ReactNode }[] = [
+  const ideas: { titulo: string; texto: string; accion: React.ReactNode; dibujo: React.ReactNode }[] = [
     {
       titulo: "¿No sabes cuál regalar?",
+      dibujo: <IlustracionRegalos className="w-full h-full" />,
       texto: "Cuéntanos cómo es la persona, qué le gusta y tu presupuesto. Te proponemos dos o tres opciones.",
       accion: (
         <a href={linkWhatsApp("Hola Fraganti, quiero regalar un perfume y me gustaría que me ayudaran a elegir.")} target="_blank" rel="noopener noreferrer" className="fr-link text-sm">
@@ -94,17 +95,20 @@ function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: 
     },
     {
       titulo: "Un detalle para descubrir",
+      dibujo: <IlustracionDecant className="w-full h-full" />,
       texto: "Un decant de 5 o 10 ml del frasco sellado: perfecto para el amigo secreto o para acompañar otro regalo.",
       accion: <a href="#decants" className="fr-link text-sm">Ver decants</a>,
     },
     preciosDeTemporada
       ? {
           titulo: "Precios de temporada",
+          dibujo: <IlustracionFrasco className="w-full h-full" />,
           texto: "Perfumes seleccionados con precio especial hasta el 6 de enero. Después vuelven a su precio normal.",
           accion: <button type="button" onClick={onPrecios} className="fr-link text-sm">Ver los de precio especial</button>,
         }
       : {
           titulo: "Llega a tiempo",
+          dibujo: <IlustracionRegalos className="w-full h-full" />,
           texto: "Envíos a toda Colombia en 24 a 48 horas, o ven a olerlos a la tienda en Caucasia.",
           accion: <a href="#coleccion" className="fr-link text-sm">Ver catálogo</a>,
         },
@@ -118,13 +122,23 @@ function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: 
         <MonoRegalo size={92} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[45%]" />
       </div>
       <div className="max-w-[1240px] mx-auto px-6 lg:px-12 relative pt-16 pb-12 md:pt-20 md:pb-14">
-        <p className="fr-label text-center mb-2">Guía de regalos</p>
-        <p className="text-center text-[#ECE6DA] text-[19px] md:text-[22px]" style={{ fontStretch: "112%", fontWeight: 600 }}>
-          {cuenta}
-        </p>
+        <div className="flex items-end justify-center gap-6 lg:gap-10">
+          <IlustracionPila className="hidden md:block w-[140px] lg:w-[170px] shrink-0" />
+          <div className="pb-1">
+            <IlustracionPila className="md:hidden w-[120px] mx-auto mb-3" />
+            <p className="fr-label text-center mb-2">Guía de regalos</p>
+            <p className="text-center text-[#ECE6DA] text-[19px] md:text-[22px]" style={{ fontStretch: "112%", fontWeight: 600 }}>
+              {cuenta}
+            </p>
+          </div>
+          <IlustracionPila espejo className="hidden md:block w-[140px] lg:w-[170px] shrink-0" />
+        </div>
         <ul className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#2F2E2B] border border-[#2F2E2B] rounded-[2px] overflow-hidden">
           {ideas.map((idea) => (
             <li key={idea.titulo} className="bg-[#161614]/95 p-6 md:p-7 flex flex-col gap-2">
+              <div className="h-[112px] md:h-[128px] -mx-2 mb-3 rounded-[2px] bg-[#1D1C1A] flex items-end justify-center px-4 pt-3">
+                <div className="h-full aspect-[16/11]">{idea.dibujo}</div>
+              </div>
               <h3 className="text-[16px] text-[#ECE6DA]" style={{ fontStretch: "112%", fontWeight: 600 }}>{idea.titulo}</h3>
               <p className="text-[14.5px] text-[#8B867C] leading-relaxed flex-1">{idea.texto}</p>
               <div className="mt-2">{idea.accion}</div>
