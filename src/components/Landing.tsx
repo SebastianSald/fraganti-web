@@ -600,7 +600,10 @@ export function Landing() {
   // Foto de la portada: el último perfume que se haya subido con foto y que tenga stock.
   // Así la portada cambia sola cada vez que subes un perfume nuevo, con tus propias fotos.
   const fotoPortada = React.useMemo(() => {
-    const conFoto = PRODUCTS.filter((p) => p.image && !perfumeAgotado(p));
+    // Las fotos de catálogo (fondo blanco, carpeta temporada/) solo se usan si no hay ninguna foto propia.
+    const disponibles = PRODUCTS.filter((p) => p.image && !perfumeAgotado(p));
+    const propias = disponibles.filter((p) => !p.image.startsWith("temporada/"));
+    const conFoto = propias.length > 0 ? propias : disponibles;
     if (conFoto.length === 0) return null;
     return conFoto.reduce((ultimo, p) => (p.id > ultimo.id ? p : ultimo));
   }, [PRODUCTS]);
@@ -841,7 +844,7 @@ export function Landing() {
                     className="mt-6 inline-block px-3 py-1.5 rounded-[2px] text-[14px] text-[#121211]"
                     style={{ background: NAVIDAD.cobre, fontStretch: "100%", fontWeight: 500 }}
                   >
-                    Precios de temporada hasta el 31 de diciembre
+                    Precios de temporada hasta el 6 de enero
                   </p>
                 )}
                 <p className="mt-6 text-[17px] leading-relaxed text-[#D9D1C3] max-w-[30rem]">

@@ -15,8 +15,8 @@ export const TEMPORADA_NAVIDAD = {
   desde: "2026-12-01",
   /** Último día con estilo navideño (inclusive). */
   hasta: "2027-01-06",
-  /** Último día de los precios de temporada del catálogo (lo dice el PDF). */
-  preciosHasta: "2026-12-31",
+  /** Último día de los precios de temporada (inclusive): el 7 de enero vuelven los precios normales. */
+  preciosHasta: "2027-01-06",
 };
 
 function forzadoPorUrl(): boolean | null {
