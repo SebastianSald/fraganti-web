@@ -53,9 +53,9 @@ const CONTACT = {
   // El mapa busca "Fraganti" en la dirección para que muestre la ficha de la
   // tienda en Google Maps (con nombre y reseñas), no solo la dirección suelta.
   mapEmbedUrl: "https://www.google.com/maps?q=Fraganti,+Cl.+11+%23+14B-4,+Caucasia,+Antioquia,+Colombia&z=18&output=embed",
-  // Link a la ficha de Fraganti en Google Maps (el que comparte Google
-  // Business Profile). Se usa en "Cómo llegar" y en "Ver reseñas".
-  mapLinkUrl: "https://share.google/zRt3p8DpYP45ODWq0",
+  // Link directo a la ficha de Fraganti en Google Maps (botón "Compartir"
+  // de la app de Maps). Se usa en "Cómo llegar", en el mapa y en "Ver reseñas".
+  mapLinkUrl: "https://maps.app.goo.gl/gye6sFGsk9NfBafv9",
 };
 
 /**
