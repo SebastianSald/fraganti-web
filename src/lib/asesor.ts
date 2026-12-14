@@ -86,8 +86,8 @@ export function perfilVacio(): PerfilAsesor {
 
 export const SALUDO_ASESOR: { texto: string; sugerencias: string[] } = {
   texto:
-    "Hola, soy tu asesor Fraganti. Cuéntame qué buscas con tus palabras: para quién es, en qué momento lo usarías, " +
-    "aromas que te encantan o que no soportas, o un perfume que te guste. Yo te recomiendo los que tenemos disponibles.",
+    "¡Hola! Soy Huellita, la huella de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
+    "aromas que te encantan o que no soportas, o un perfume que te guste.\nYo me sé las notas de todos nuestros perfumes y te recomiendo entre los que tenemos disponibles.",
   sugerencias: ["Para mí, algo dulce", "Un regalo para él", "Fresco para el día", "Algo como Sauvage"],
 };
 
@@ -825,7 +825,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   const nuevo = entendido.length > 0;
 
   if (intencion === "reiniciar") {
-    return { texto: "Listo, empecemos de nuevo. " + SALUDO_ASESOR.texto.replace(/^Hola, soy tu asesor Fraganti\. /, ""), recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio(), control: true };
+    return { texto: "¡Listo, empecemos de nuevo! Cuéntame qué buscas: para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio(), control: true };
   }
   if (intencion === "logistica" && !nuevo) {
     return {
@@ -835,12 +835,12 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   }
   if (intencion === "gracias" && !nuevo) {
     return {
-      texto: "Con gusto. Si quieres ver más opciones o afinar la búsqueda, aquí sigo. Puedes tocar cualquier perfume para ver sus notas y agregarlo al carrito.",
+      texto: "¡Con mucho gusto! Aquí sigo si quieres ver más opciones o afinar la búsqueda. Toca cualquier perfume para ver sus notas y agregarlo al carrito.",
       recomendaciones: [], sugerencias: sugerenciasDeAjuste(perfil), perfil,
     };
   }
   if (intencion === "saludo" && !nuevo) {
-    return { texto: "¡Hola! ¿Qué estás buscando? Cuéntame para quién es, en qué momento lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil };
+    return { texto: "¡Hola! Qué bueno tenerte por aquí. ¿Qué estás buscando? Cuéntame para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil };
   }
 
   // Ajustes sobre una recomendación anterior
@@ -894,22 +894,22 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
 
   const resumen = resumenPerfil(perfil, aviso.startsWith("No tenemos") || aviso.includes("agotado"));
   const encabezado = intencion === "otra"
-    ? "Te muestro otras opciones."
+    ? "¡Claro! Aquí van otras opciones:"
     : intencion === "mas_barato"
-      ? "Estas son opciones más económicas."
-      : aviso ? "Te recomiendo:" : `Busqué ${resumen}. Te recomiendo:`;
+      ? "Busqué algo más económico para ti:"
+      : aviso ? "Estos son los que más se le parecen:" : `Pensando en ${resumen}, estos son mis favoritos para ti:`;
 
   // Una pregunta de seguimiento para afinar (si queda algo importante por saber).
   let seguimiento = "";
   let sugerencias = sugerenciasDeAjuste(perfil);
   if (pregunta && senales < 3) {
     perfil.preguntado.push(pregunta.id);
-    seguimiento = `Para afinar: ${pregunta.texto.charAt(0).toLowerCase()}${pregunta.texto.slice(1)}`;
+    seguimiento = `Y para afinar: ${pregunta.texto.charAt(0).toLowerCase()}${pregunta.texto.slice(1)}`;
     sugerencias = pregunta.sugerencias;
   } else if (perfil.decant && recs.some((r) => tieneDecant(r.perfume))) {
     seguimiento = "Los que tienen decant los puedes probar en 5 o 10 ml antes de llevar el frasco.";
   } else {
-    seguimiento = "Toca cualquiera para ver sus notas y agregarlo al carrito, o pídeme ajustes.";
+    seguimiento = "Toca el que te llame la atención para ver sus notas, o dime y lo ajusto.";
   }
 
   return { texto: `${aviso}${encabezado}`.trim() + (seguimiento ? "\n" + seguimiento : ""), recomendaciones: recs, sugerencias, perfil };
