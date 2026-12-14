@@ -420,50 +420,85 @@ export function IlustracionRegalos({ className = "" }: { className?: string }) {
   );
 }
 
-/** Ilustración: un decant con moño (para "Un detalle para descubrir"). */
+/** Huella de Fraganti (el logo real) pintada en un color, dentro de un SVG. */
+function HuellaSvg({ id, x, y, alto, color }: { id: string; x: number; y: number; alto: number; color: string }) {
+  const ancho = alto * (296 / 488);
+  return (
+    <g>
+      <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={ancho} height={alto} style={{ maskType: "alpha" }}>
+        <image href="/logo-fraganti-transparent.png" x={x} y={y} width={ancho} height={alto} preserveAspectRatio="xMidYMid meet" />
+      </mask>
+      <rect x={x} y={y} width={ancho} height={alto} fill={color} mask={`url(#${id})`} />
+    </g>
+  );
+}
+
+/** Un decant de vidrio con atomizador y la etiqueta negra de Fraganti. */
+function Vial({ cx, base, alto, ancho, ml, idLogo, conMono = false }: {
+  cx: number; base: number; alto: number; ancho: number; ml: string; idLogo: string; conMono?: boolean;
+}) {
+  const x = cx - ancho / 2;
+  const arriba = base - alto;
+  const cuelloAlto = alto * 0.1;
+  const tapaAlto = alto * 0.11;
+  const cuerpoY = arriba + cuelloAlto + tapaAlto;
+  const cuerpoAlto = base - cuerpoY;
+  const etiquetaY = cuerpoY + cuerpoAlto * 0.3;
+  const etiquetaAlto = cuerpoAlto * 0.5;
+  const logoAlto = etiquetaAlto * 0.5;
+  return (
+    <g>
+      {/* Atomizador: botón negro y collar metálico */}
+      <rect x={cx - ancho * 0.24} y={arriba} width={ancho * 0.48} height={tapaAlto} rx="1.5" fill="#2A2926" />
+      <rect x={cx - ancho * 0.24} y={arriba} width={ancho * 0.12} height={tapaAlto} rx="1.5" fill="#4A4843" />
+      <rect x={cx - ancho * 0.36} y={arriba + tapaAlto} width={ancho * 0.72} height={cuelloAlto} rx="1" fill="url(#fr-vial-metal)" />
+      {/* Vidrio con el perfume */}
+      <rect x={x} y={cuerpoY} width={ancho} height={cuerpoAlto} rx={ancho * 0.16} fill="#ECE6DA" fillOpacity="0.07" />
+      <rect x={x + 1.2} y={cuerpoY + cuerpoAlto * 0.14} width={ancho - 2.4} height={cuerpoAlto * 0.86 - 1.2} rx={ancho * 0.14} fill="url(#fr-vial-jugo)" />
+      <rect x={x} y={cuerpoY} width={ancho} height={cuerpoAlto} rx={ancho * 0.16} fill="none" stroke="#ECE6DA" strokeOpacity="0.4" strokeWidth="0.9" />
+      <rect x={x + ancho * 0.13} y={cuerpoY + 3} width={ancho * 0.1} height={cuerpoAlto - 6} rx="1" fill="#FFFFFF" opacity="0.28" />
+      {/* Etiqueta negra con la huella y la marca */}
+      <rect x={x + ancho * 0.1} y={etiquetaY} width={ancho * 0.8} height={etiquetaAlto} rx="0.8" fill="#121211" />
+      <HuellaSvg id={idLogo} x={cx - (logoAlto * (296 / 488)) / 2} y={etiquetaY + etiquetaAlto * 0.12} alto={logoAlto} color="#ECE6DA" />
+      <text x={cx} y={etiquetaY + etiquetaAlto * 0.78} textAnchor="middle" fontSize={ancho * 0.135} fill="#ECE6DA" style={{ fontFamily: "Archivo, sans-serif", fontWeight: 600, letterSpacing: "0.06em" }}>
+        FRAGANTI
+      </text>
+      <text x={cx} y={etiquetaY + etiquetaAlto * 0.93} textAnchor="middle" fontSize={ancho * 0.13} fill="#8B867C" style={{ fontFamily: "Archivo, sans-serif" }}>
+        {ml}
+      </text>
+      {conMono && (
+        <g transform={`translate(${cx} ${arriba + tapaAlto + cuelloAlto + 1})`}>
+          <path d="M0 0C-6 -9 -17 -8 -14 -1C-12 3 -5 2 0 0Z" fill={NAVIDAD.cobre} />
+          <path d="M0 0C6 -9 17 -8 14 -1C12 3 5 2 0 0Z" fill={NAVIDAD.cobre} />
+          <path d="M-1 1L-7 13M1 1L6 12" stroke="#A97C54" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="0" cy="0" r="2.6" fill={NAVIDAD.miel} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** Ilustración: dos decants con la etiqueta de Fraganti (para "Un detalle para descubrir"). */
 export function IlustracionDecant({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 160 110" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id="fr-decant-vidrio" x1="0" x2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.16" />
-          <stop offset="0.35" stopColor="#FFFFFF" stopOpacity="0.05" />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.12" />
+        <linearGradient id="fr-vial-jugo" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#B9824F" />
+          <stop offset="0.45" stopColor={NAVIDAD.miel} />
+          <stop offset="1" stopColor="#A87449" />
         </linearGradient>
-        <linearGradient id="fr-decant-jugo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={NAVIDAD.miel} />
-          <stop offset="1" stopColor={NAVIDAD.cobre} />
+        <linearGradient id="fr-vial-metal" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#8B867C" />
+          <stop offset="0.4" stopColor="#E4DED2" />
+          <stop offset="1" stopColor="#7A756C" />
         </linearGradient>
       </defs>
-      <ellipse cx="80" cy="103" rx="58" ry="5" fill="#000" opacity="0.35" />
-      {/* Decant grande (10 ml) */}
-      <g transform="rotate(-6 70 102)">
-        <rect x="60" y="14" width="20" height="9" rx="2" fill="#3A3833" />
-        <rect x="64" y="6" width="12" height="9" rx="2" fill="#8B867C" />
-        <rect x="56" y="23" width="28" height="80" rx="6" fill="url(#fr-decant-jugo)" opacity="0.9" />
-        <rect x="56" y="23" width="28" height="22" rx="6" fill="#121211" opacity="0.55" />
-        <rect x="56" y="23" width="28" height="80" rx="6" fill="url(#fr-decant-vidrio)" stroke="#ECE6DA" strokeOpacity="0.35" />
-        <rect x="60" y="28" width="3" height="68" rx="1.5" fill="#FFFFFF" opacity="0.3" />
-        {/* Etiqueta con la huella */}
-        <rect x="60" y="58" width="20" height="26" rx="1" fill={PAPEL.hueso} />
-        <path d="M66 64c4-3 8 0 8 5M64 69c1-5 10-6 12 0M66 76c0-4 8-4 8 0M68 80c0-2 4-2 4 0" stroke="#121211" strokeWidth="1" fill="none" strokeLinecap="round" />
-        {/* Moño al cuello */}
-        <path d="M70 26C63 16 52 18 55 25C57 29 64 28 70 26Z" fill={NAVIDAD.baya} />
-        <path d="M70 26C77 16 88 18 85 25C83 29 76 28 70 26Z" fill={NAVIDAD.baya} />
-        <path d="M69 27l-6 12M71 27l5 11" stroke={NAVIDAD.baya} strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="70" cy="26" r="2.6" fill="#8A2620" />
-      </g>
-      {/* Decant pequeño (5 ml) */}
-      <g transform="rotate(8 104 102)">
-        <rect x="98" y="46" width="13" height="7" rx="1.5" fill="#3A3833" />
-        <rect x="101" y="40" width="7" height="7" rx="1.5" fill="#8B867C" />
-        <rect x="95" y="53" width="19" height="50" rx="5" fill="url(#fr-decant-jugo)" opacity="0.75" />
-        <rect x="95" y="53" width="19" height="14" rx="5" fill="#121211" opacity="0.55" />
-        <rect x="95" y="53" width="19" height="50" rx="5" fill="url(#fr-decant-vidrio)" stroke="#ECE6DA" strokeOpacity="0.35" />
-        <rect x="98" y="57" width="2.4" height="42" rx="1.2" fill="#FFFFFF" opacity="0.3" />
-      </g>
+      <ellipse cx="80" cy="103" rx="56" ry="5" fill="#000" opacity="0.35" />
+      <Vial cx={68} base={102} alto={92} ancho={26} ml="10 ml" idLogo="fr-vial-logo-10" conMono />
+      <Vial cx={100} base={102} alto={64} ancho={20} ml="5 ml" idLogo="fr-vial-logo-5" />
       <Ramita x={112} y={100} escala={0.85} giro={-12} />
-      <Ramita x={46} y={101} escala={0.7} giro={190} />
+      <Ramita x={48} y={101} escala={0.7} giro={190} />
     </svg>
   );
 }
