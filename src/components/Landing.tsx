@@ -6,15 +6,16 @@ import {
 } from "lucide-react";
 import { useCliente } from "../context/ClienteContext";
 import {
-  loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, QUIZ_QUESTIONS, calcularMatchDelQuiz,
+  loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO,
   variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen,
   formatoEnOferta, perfumeEnOferta, porcentajeDescuento, rutaPerfume, idPerfumeDesdeRuta, idPerfumeDesdeUbicacion,
-  type Perfume, type Variante, type Genero, type QuizOption,
+  type Perfume, type Variante, type Genero,
 } from "../data/perfumes";
 import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
 import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
+import { AsesorChat } from "./AsesorChat";
 import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
 import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, IlustracionPila, diasParaNochebuena, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
@@ -421,9 +422,6 @@ export function Landing() {
   // 12 porque se divide parejo en 2 columnas (celular) y en 3 (computador).
   const LIMITE_CATALOGO_INICIAL = 12;
   
-  const [quizStep, setQuizStep] = useState(0);
-  const [quizAnswers, setQuizAnswers] = useState<QuizOption[]>([]);
-  const [quizAnimating, setQuizAnimating] = useState(false);
 
   // Perfume abierto en detalle. Se sincroniza con la URL (/perfume/<nombre>-<id>)
   // para que cada perfume tenga un link propio que se puede compartir.
@@ -521,25 +519,6 @@ export function Landing() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  const handleQuizAnswer = (option: QuizOption) => {
-    if (quizAnimating) return;
-    setQuizAnimating(true);
-    setTimeout(() => {
-      setQuizAnswers([...quizAnswers, option]);
-      setQuizStep(prev => prev + 1);
-      setQuizAnimating(false);
-    }, 400);
-  };
-
-  const resetQuiz = () => {
-    setQuizAnimating(true);
-    setTimeout(() => {
-      setQuizStep(0);
-      setQuizAnswers([]);
-      setQuizAnimating(false);
-    }, 400);
-  };
 
   // Todos los aromas/notas distintos que existen en el catálogo actual,
   // para armar el filtro de "Aroma" dinámicamente (no hay que mantenerlo a mano).
@@ -799,12 +778,6 @@ export function Landing() {
     }, 50);
   };
 
-  // Perfume real del catálogo que mejor encaja con las respuestas del test.
-  const quizMatch = React.useMemo(() => {
-    if (quizAnswers.length < QUIZ_QUESTIONS.length) return null;
-    return calcularMatchDelQuiz(quizAnswers, PRODUCTS);
-  }, [quizAnswers, PRODUCTS]);
-
   const resumenGoogle = React.useMemo(() => resumenResenas(RESENAS), [RESENAS]);
 
   // Foto de la portada: el último perfume que se haya subido con foto y que tenga stock.
@@ -982,7 +955,7 @@ export function Landing() {
               )}
             </a>
             <a href="#decants" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Decants</a>
-            <a href="#test" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Test olfativo</a>
+            <a href="#test" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Asesor olfativo</a>
             <a href="#contacto" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Tienda</a>
           </div>
 
@@ -1036,7 +1009,7 @@ export function Landing() {
             {[
               ["#coleccion", "Catálogo"],
               ["#decants", "Decants"],
-              ["#test", "Test olfativo"],
+              ["#test", "Asesor olfativo"],
               ["#contacto", "Tienda y contacto"],
             ].map(([href, label]) => (
               <a key={href} href={href} onClick={() => setIsMobileMenuOpen(false)} className="font-serif text-lg text-[#ECE6DA] py-3 border-b border-[#2F2E2B] last:border-b-0">
@@ -1479,107 +1452,18 @@ export function Landing() {
         )}
       </section>
 
-      {/* TEST DE PERSONALIDAD OLFATIVA */}
+      {/* ASESOR OLFATIVO (antes test de 4 preguntas). La lógica está en src/lib/asesor.ts. */}
       <section id="test" className="pt-4 pb-20 md:pb-28 px-6 lg:px-12 bg-[#121211] scroll-mt-16">
         <div className="max-w-[1240px] mx-auto">
           <FadeIn>
             <div className="mb-12">
-              <p className="fr-label mb-3">Test olfativo</p>
-              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">¿No sabes por dónde empezar?</h2>
-              <p className="text-[#8B867C] max-w-xl">Cuatro preguntas y te decimos cuál de nuestros perfumes va contigo.</p>
+              <p className="fr-label mb-3">Asesor olfativo</p>
+              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">¿No sabes por dónde empezar? Habla con Huellita</h2>
+              <p className="text-[#8B867C] max-w-xl">Nuestra huella sabe las notas de cada perfume. Cuéntale qué buscas, para quién es o un perfume que te guste, y te recomienda entre los que tenemos disponibles.</p>
             </div>
           </FadeIn>
 
-          <div className="rounded-[2px] overflow-hidden border border-[#2F2E2B] min-h-[420px] flex flex-col md:flex-row">
-            {quizStep < 4 ? (
-              <>
-                {/* Panel oscuro: número de pregunta + progreso */}
-                <div className={`bg-[#0A0A09] px-6 md:px-8 py-6 md:py-10 md:w-[38%] flex flex-row md:flex-col items-center md:items-start justify-between gap-4 transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
-                  <div className="flex items-center gap-4 md:flex-col md:items-start">
-                    <span className="fr-huella block w-5 h-8 text-[#ECE6DA] flex-shrink-0 md:mb-6" aria-hidden="true" />
-                    <div>
-                      <span className="fr-label">Pregunta</span>
-                      <div className="font-serif text-4xl md:text-6xl leading-none text-[#ECE6DA] mt-1">
-                        {String(quizStep + 1).padStart(2, "0")}
-                      </div>
-                      <div className="font-sans text-xs text-[#8B867C] mt-1">de 04</div>
-                    </div>
-                  </div>
-                  <div className="flex gap-1.5 md:flex-col md:mt-10">
-                    {[0, 1, 2, 3].map((step) => (
-                      <div key={step} className={`w-5 h-[3px] md:w-5 md:h-[3px] rounded-full ${step <= quizStep ? "bg-[#9AA684]" : "bg-[#2F2E2B]"}`}></div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Panel claro: pregunta + respuestas */}
-                <div className={`bg-[#1D1C1A] px-6 md:px-10 py-10 md:w-[62%] flex flex-col justify-center transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
-                  <h3 className="font-serif text-2xl md:text-3xl text-[#ECE6DA] mb-6 leading-snug">
-                    {QUIZ_QUESTIONS[quizStep].question}
-                  </h3>
-                  <div>
-                    {QUIZ_QUESTIONS[quizStep].options.map((option, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => handleQuizAnswer(option)}
-                        className="w-full flex items-baseline gap-4 py-4 border-b border-[#2F2E2B] last:border-b-0 text-left group hover:pl-1.5 transition-all duration-200"
-                      >
-                        <span className="font-serif text-sm text-[#9AA684] flex-shrink-0">{String.fromCharCode(65 + idx)}</span>
-                        <span className="font-medium text-[#D9D1C3] group-hover:text-[#ECE6DA] transition-colors">{option.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            ) : quizMatch ? (
-              <>
-                {/* Panel oscuro: foto del perfume recomendado */}
-                <div className={`bg-[#0A0A09] px-6 md:px-8 py-8 md:py-10 md:w-[38%] flex flex-row md:flex-col items-center justify-center gap-5 md:gap-0 text-left md:text-center transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
-                  <div className="relative flex-shrink-0">
-                    <div className="relative w-24 h-[120px] md:w-40 md:h-[200px] rounded-[2px] overflow-hidden">
-                      <img src={resolverImagen(quizMatch.image)} alt={quizMatch.name} className="w-full h-full object-cover" />
-                    </div>
-                  </div>
-                  <div className="md:mt-6">
-                    <span className="fr-label inline-flex items-center gap-1.5 !text-[#9AA684]">
-                      Tu perfume
-                    </span>
-                    <div className="font-serif text-xl md:text-2xl leading-tight text-[#ECE6DA] mt-1">Este va contigo</div>
-                  </div>
-                </div>
-
-                {/* Panel claro: detalle del perfume + CTA */}
-                <div className={`bg-[#1D1C1A] px-6 md:px-10 py-10 md:w-[62%] flex flex-col justify-center transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
-                  <h3 className="font-serif text-3xl md:text-4xl text-[#ECE6DA] mb-2">
-                    {quizMatch.name}
-                  </h3>
-                  <p className="text-[#8B867C] mb-5 text-[17px]">
-                    {quizMatch.family} · {quizMatch.notasCorta}
-                  </p>
-                  <p className="text-[#D9D1C3] text-sm leading-relaxed mb-8">
-                    Basado en tu estilo <strong>{quizAnswers[0]?.label.toLowerCase()}</strong> y tu preferencia por notas <strong>{quizAnswers[3]?.label.toLowerCase()}</strong>, esta fragancia de nuestra colección es la que mejor encaja contigo.
-                  </p>
-
-                  <div className="flex flex-col sm:flex-row gap-4 items-start">
-                    <button
-                      onClick={() => abrirPerfume(quizMatch.id)}
-                      className="btn-primary w-full sm:w-auto"
-                    >
-                      Ver perfume
-                    </button>
-                    <button onClick={resetQuiz} className="text-[#8B867C] text-sm underline hover:text-[#ECE6DA] transition-colors">
-                      Volver a empezar
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="w-full bg-[#121211] flex flex-col items-center justify-center text-center text-[#8B867C] py-20 px-8">
-                <p className="mb-4">Todavía estamos cargando el catálogo — dale un segundo e inténtalo de nuevo.</p>
-                <button onClick={resetQuiz} className="text-[#9AA684] underline text-sm">Reintentar</button>
-              </div>
-            )}
-          </div>
+          <AsesorChat productos={PRODUCTS} onAbrir={abrirPerfume} />
         </div>
       </section>
 
