@@ -5,32 +5,13 @@ import {
   type Perfume, type Variante,
 } from "../data/perfumes";
 import { useCart } from "../context/CartContext";
+import { PiramideOlfativa } from "./PiramideOlfativa";
 
 interface QuickViewModalProps {
   product: Perfume | null;
   onClose: () => void;
   /** Se llama al hacer clic en "Inspirado en X" — filtra la colección por esa inspiración. */
   onInspiradoClick: (inspirado: string) => void;
-}
-
-function NoteRow({ label, values }: { label: string; values: string[] }) {
-  return (
-    <div className="mb-5 last:mb-0">
-      <span className="text-[#C9A96E] text-xs font-semibold tracking-widest uppercase mb-2 block">
-        {label}
-      </span>
-      <div className="flex flex-wrap gap-2">
-        {values.map((v) => (
-          <span
-            key={v}
-            className="text-xs md:text-sm px-3 py-1.5 rounded-full border border-[#E5E0D5] bg-[#FDFBF7] text-[#333]"
-          >
-            {v}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export function QuickViewModal({ product, onClose, onInspiradoClick }: QuickViewModalProps) {
@@ -151,9 +132,7 @@ export function QuickViewModal({ product, onClose, onInspiradoClick }: QuickView
 
             <div className="border-t border-[#E5E0D5] pt-6 mb-6">
               <h4 className="font-serif text-lg text-[#1A1A1A] mb-4">Pirámide Olfativa</h4>
-              <NoteRow label="Notas de Salida" values={product.notas.salida} />
-              <NoteRow label="Notas de Corazón" values={product.notas.corazon} />
-              <NoteRow label="Notas de Fondo" values={product.notas.fondo} />
+              <PiramideOlfativa notas={product.notas} />
             </div>
 
             <button

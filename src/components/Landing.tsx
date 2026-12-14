@@ -14,6 +14,7 @@ import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
 import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
+import { acordeDeNota, ACORDES } from "../data/notas";
 
 /** Quita tildes y pasa a minúsculas, para que buscar "yara" encuentre "Yara" o "yará". */
 function normalizarTexto(texto: string): string {
@@ -231,7 +232,7 @@ function ProductCard({
               Inspirado en {product.inspiradoEn}
             </button>
           )}
-          <p className="text-[#5A5A5A] text-sm italic mb-4 flex-grow font-serif">{product.notasCorta}</p>
+          <p className="text-[#5A5A5A] text-sm italic mb-4 flex-grow font-serif">{product.notasCorta || product.familias.slice(0, 2).join(", ").toLowerCase()}</p>
 
           {/* Selector de variante: solo se muestran las que el negocio ofrece (y, en modo Solo Decants, solo decants) */}
           {variantesVisibles.length > 0 && (
@@ -392,13 +393,26 @@ export function Landing() {
     return mapa;
   }, [PRODUCTS]);
 
+  // Las notas ya vienen normalizadas al cargar (sin repetidos por tildes o mayúsculas),
+  // y se ordenan por acorde para que las de un mismo tipo queden juntas.
   const todosLosAromas = React.useMemo(() => {
     const set = new Set<string>();
     PRODUCTS.forEach((p) => {
       [...p.notas.salida, ...p.notas.corazon, ...p.notas.fondo].forEach((n) => set.add(n));
     });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "es"));
+    const ordenAcorde = Object.keys(ACORDES);
+    const posicion = (n: string) => {
+      const a = acordeDeNota(n);
+      return a ? ordenAcorde.indexOf(a.id) : ordenAcorde.length;
+    };
+    return Array.from(set).sort((a, b) => posicion(a) - posicion(b) || a.localeCompare(b, "es"));
   }, [PRODUCTS]);
+
+  // Solo se ofrecen en el filtro las familias que tiene al menos un perfume del catálogo.
+  const familiasDisponibles = React.useMemo(
+    () => FAMILIAS_CATALOGO.filter((f) => PRODUCTS.some((p) => p.familias.includes(f))),
+    [PRODUCTS],
+  );
 
   // Todos los "inspirado en" distintos que existen en el catálogo actual (sin vacíos), para el filtro.
   const todosLosInspirados = React.useMemo(() => {
@@ -448,21 +462,23 @@ export function Landing() {
       );
     }
 
-    // Cada filtro es una INTERSECCIÓN: si marcas varios valores en un mismo grupo,
-    // el perfume tiene que cumplirlos TODOS (no basta con cumplir uno solo). Esto
-    // hace que los filtros siempre reduzcan la búsqueda en vez de ampliarla — por
-    // ejemplo, en Notas, marcar "Vainilla" y "Bergamota" solo muestra perfumes que
-    // tengan ambas notas, no perfumes que tengan cualquiera de las dos.
+    // Entre grupos distintos los filtros se suman (Floral + Femenino = florales
+    // femeninos). Dentro de Familia, Género, Concentración e Inspirado en, marcar
+    // varias opciones AMPLÍA la búsqueda (Floral o Cítrica), porque un perfume
+    // tiene un solo género o concentración — pedir "las dos a la vez" nunca
+    // mostraría nada. En Notas sí se exige tenerlas TODAS: "Vainilla" y
+    // "Bergamota" muestra solo perfumes con ambas notas.
+    // Las familias salen de las notas de cada perfume (ver src/data/notas.ts).
     if (filtroFamilias.length > 0) {
-      lista = lista.filter((p) => filtroFamilias.every((f) => f === p.family));
+      lista = lista.filter((p) => filtroFamilias.some((f) => p.familias.includes(f)));
     }
 
     if (filtroGeneros.length > 0) {
-      lista = lista.filter((p) => filtroGeneros.every((g) => g === p.genero));
+      lista = lista.filter((p) => filtroGeneros.includes(p.genero));
     }
 
     if (filtroConcentraciones.length > 0) {
-      lista = lista.filter((p) => filtroConcentraciones.every((c) => c === p.concentracion));
+      lista = lista.filter((p) => filtroConcentraciones.includes(p.concentracion || ""));
     }
 
     if (filtroAromas.length > 0) {
@@ -473,7 +489,7 @@ export function Landing() {
     }
 
     if (filtroInspirados.length > 0) {
-      lista = lista.filter((p) => filtroInspirados.every((i) => i === (p.inspiradoEn || "").trim()));
+      lista = lista.filter((p) => filtroInspirados.includes((p.inspiradoEn || "").trim()));
     }
 
     if (soloDecants) {
@@ -930,12 +946,12 @@ export function Landing() {
             {panelFiltrosAbierto && (
               <div className="w-full max-w-3xl bg-white border border-[#E5E0D5] rounded-xl p-6 md:p-8 mt-4 text-left">
                 <p className="text-[11px] text-[#A0A0A0] mb-5 -mt-1">
-                  Los filtros se combinan entre sí: mientras más marques, más se reduce la búsqueda.
+                  La familia se calcula con las notas de cada perfume. Si marcas varias familias verás perfumes de cualquiera de ellas; si marcas varias notas, solo los que tengan todas.
                 </p>
                 <div className="mb-6">
                   <span className="block text-xs font-semibold uppercase tracking-widest text-[#B89250] mb-2.5">Familia olfativa</span>
                   <div className="flex flex-wrap gap-2">
-                    {FAMILIAS_CATALOGO.map((familia) => (
+                    {familiasDisponibles.map((familia) => (
                       <button
                         key={familia}
                         onClick={() => setFiltroFamilias((prev) => toggleEnLista(prev, familia))}
@@ -1028,12 +1044,13 @@ export function Landing() {
                       <button
                         key={aroma}
                         onClick={() => setFiltroAromas((prev) => toggleEnLista(prev, aroma))}
-                        className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
+                        className={`px-3 py-1.5 rounded-full text-xs border transition-colors flex items-center gap-1.5 ${
                           filtroAromas.includes(aroma)
                           ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
                           : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
                         }`}
                       >
+                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: acordeDeNota(aroma)?.color || "#C9C4B8" }} />
                         {aroma}
                       </button>
                     ))}
