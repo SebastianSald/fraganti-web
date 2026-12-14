@@ -35,7 +35,7 @@ let iaDisponible = true;
 interface RespuestaIA { ia: boolean; texto?: string; ids?: number[]; sugerencias?: string[] }
 
 /** Pide la respuesta a la capa de IA (api/asesor.ts). Devuelve null si no está disponible. */
-async function preguntarIA(historial: Mensaje[], sugeridos: number[]): Promise<RespuestaIA | null> {
+async function preguntarIA(historial: Mensaje[], sugeridos: number[], genero: PerfilAsesor["genero"]): Promise<RespuestaIA | null> {
   if (!iaDisponible) return null;
   const mensajes = historial.slice(-12).map((m) => ({
     role: m.de === "cliente" ? "user" : "assistant",
@@ -45,7 +45,7 @@ async function preguntarIA(historial: Mensaje[], sugeridos: number[]): Promise<R
     const res = await fetch("/api/asesor", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensajes, sugeridos }),
+      body: JSON.stringify({ mensajes, sugeridos, genero }),
       signal: AbortSignal.timeout(10000),
     });
     if (res.status === 503 || res.status === 404) iaDisponible = false;
@@ -112,7 +112,7 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
     // 2) Si la IA está disponible, redacta la respuesta usando el ranking de afinidad como guía.
     if (!local.control && productos.length) {
       const sugeridos = rankingAsesor(productos, local.perfil, [], 8).map((r) => r.perfume.id);
-      const ia = await preguntarIA(historial, sugeridos);
+      const ia = await preguntarIA(historial, sugeridos, local.perfil.genero);
       if (ia) {
         const base = { ...local.perfil, mostrados: previo.mostrados, recomendo: previo.recomendo };
         const armado = recomendacionesPara(ia.ids || [], base, productos);

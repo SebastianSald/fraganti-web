@@ -685,13 +685,23 @@ function textoMotivo(razones: string[], perfume: Perfume): string {
 }
 
 /**
+ * Si el cliente dijo para quién es (hombre o mujer), el género contrario
+ * nunca se muestra, aunque sea el perfume que mencionó. Unisex siempre sirve.
+ */
+export function generoPermitido(perfume: Perfume, genero: Genero | null): boolean {
+  if (genero === "Masculino") return perfume.genero !== "Femenino";
+  if (genero === "Femenino") return perfume.genero !== "Masculino";
+  return true;
+}
+
+/**
  * Ranking completo con diversidad (MMR): después del mejor, cada siguiente
  * perfume se elige equilibrando su puntaje con qué tan distinto es de los ya
  * elegidos. Así no salen tres versiones del mismo aroma.
  */
 export function rankingAsesor(perfumes: Perfume[], p: PerfilAsesor, excluir: number[] = [], cuantos = 3) {
   const candidatos = perfumes
-    .filter((x) => !perfumeAgotado(x) && !excluir.includes(x.id))
+    .filter((x) => !perfumeAgotado(x) && !excluir.includes(x.id) && generoPermitido(x, p.genero))
     .map((perfume) => ({ perfume, ...puntuarPerfume(perfume, p, perfumes) }))
     .sort((a, b) => b.puntos - a.puntos);
   if (!candidatos.length) return [];
@@ -784,7 +794,7 @@ function recomendar(perfumes: Perfume[], p: PerfilAsesor, excluir: number[]): Re
 export function recomendacionesPara(ids: number[], perfil: PerfilAsesor, perfumes: Perfume[]): { recomendaciones: Recomendacion[]; perfil: PerfilAsesor } {
   const recomendaciones = ids
     .map((id) => perfumes.find((p) => p.id === id))
-    .filter((p): p is Perfume => !!p && !perfumeAgotado(p))
+    .filter((p): p is Perfume => !!p && !perfumeAgotado(p) && generoPermitido(p, perfil.genero))
     .map((perfume) => {
       const r = puntuarPerfume(perfume, perfil, perfumes);
       return { perfume, motivo: textoMotivo(r.razones, perfume), precio: precioReferencia(perfume, perfil.decant), afinidad: r.afinidad };
@@ -887,6 +897,11 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   } else if (perfil.referencia && perfil.referencia.ids.length && entendido.includes("referencia")) {
     const disponibleRef = perfil.referencia.ids.some((id) => disponibles.some((d) => d.id === id));
     if (!disponibleRef) aviso += `El que mencionas está agotado en este momento, pero estos se le parecen. `;
+  }
+  // Mencionó un perfume del otro género y luego dijo para quién es.
+  const refOtroGenero = perfil.referencia && perfumes.find((x) => perfil.referencia!.ids.includes(x.id) && !generoPermitido(x, perfil.genero));
+  if (refOtroGenero && (entendido.includes("genero") || entendido.includes("referencia"))) {
+    aviso += `${perfil.referencia!.nombre} es ${refOtroGenero.genero === "Femenino" ? "femenino" : "masculino"}, así que te muestro opciones ${perfil.genero === "Masculino" ? "masculinas" : "femeninas"} o unisex con notas parecidas. `;
   }
 
   perfil.mostrados = Array.from(new Set([...perfil.mostrados, ...recs.map((r) => r.perfume.id)]));

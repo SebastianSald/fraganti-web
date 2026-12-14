@@ -43,6 +43,21 @@ const exigir = (cond: boolean, msg: string) => (cond ? "" : msg);
 
 const CASOS: Caso[] = [
   {
+    nombre: "Pide uno femenino famoso y luego dice que es de hombre",
+    mensajes: ["algo como yara", "de hombre"],
+    revisar: (r) => exigir(top(r).length > 0 && top(r).every((p) => p.genero !== "Femenino") && /femenino/.test(r.texto), "nada femenino (ni Yara) y explicar por qué"),
+  },
+  {
+    nombre: "Cambia a hombre a mitad de conversación",
+    mensajes: ["algo dulce", "de hombre", "otra opción"],
+    revisar: (r) => exigir(top(r).length > 0 && top(r).every((p) => p.genero !== "Femenino"), "tras decir hombre, nada femenino"),
+  },
+  {
+    nombre: "Pide uno masculino famoso para mujer",
+    mensajes: ["algo como sauvage", "es para mujer"],
+    revisar: (r) => exigir(top(r).length > 0 && top(r).every((p) => p.genero !== "Masculino"), "nada masculino"),
+  },
+  {
     nombre: "Dulce para la novia",
     mensajes: ["algo dulce para regalarle a mi novia"],
     revisar: (r) => exigir(top(r).length > 0 && top(r).every((p) => p.genero !== "Masculino") && prop(top(r)[0], ["gourmand"]) >= 0.15, "debería ser femenino/unisex y dulce"),
