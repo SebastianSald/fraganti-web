@@ -47,32 +47,39 @@ function filaAPedido(row: any): Pedido {
   };
 }
 
+/** Lo único que el navegador manda al registrar un pedido: qué, qué tamaño y cuántos. */
+export interface ItemPedidoNuevo {
+  perfumeId: number;
+  formato: string; // "completo:<id>", "decant5" o "decant10"
+  cantidad: number;
+}
+
 /**
  * Guarda el pedido en Supabase cuando el cliente hace clic en el botón de checkout.
- * Se llama "en segundo plano": si falla (Supabase caído, sin configurar, etc.) NO debe
- * romper el flujo de WhatsApp — el pedido igual le llega a Sebastian por el mensaje.
- * Esta tabla es un respaldo/registro adicional, no la única fuente de verdad del pedido.
+ * Usa la función crear_pedido del servidor, que recalcula precios, cupón y total
+ * con los datos reales del catálogo: lo que diga el navegador sobre precios se
+ * ignora, así que el total que ves en /admin es confiable.
+ * Se llama "en segundo plano": si falla NO debe romper el flujo de WhatsApp.
  */
-export async function crearPedido(p: Omit<Pedido, "id" | "creadoEn" | "estado">): Promise<void> {
+export async function crearPedido(p: {
+  referencia: string;
+  items: ItemPedidoNuevo[];
+  metodo: "whatsapp" | "transferencia";
+  cuponCodigo?: string;
+}): Promise<void> {
   if (!supabaseConfigured || !supabase) {
     console.error("[Pedidos] Supabase no está configurado — el pedido no se guardó como respaldo.");
     return;
   }
-  const { error } = await supabase.from("pedidos").insert({
-    referencia: p.referencia,
-    items: p.items,
-    subtotal: p.subtotal,
-    descuento: p.descuento,
-    total: p.total,
-    metodo: p.metodo,
-    metodo_pago_nombre: p.metodoPagoNombre || null,
-    cupon_codigo: p.cuponCodigo || null,
-    estado: "pendiente",
+  const { error } = await supabase.rpc("crear_pedido", {
+    p_referencia: p.referencia,
+    p_items: p.items,
+    p_metodo: p.metodo,
+    p_cupon: p.cuponCodigo || null,
   });
   if (error) {
-    // Silencioso para el cliente a propósito (no debe romper el checkout),
-    // pero SÍ queda registrado en la consola para que se pueda diagnosticar.
-    console.error("[Pedidos] No se pudo guardar el pedido de respaldo:", error.message, error);
+    // Silencioso para el cliente a propósito (no debe romper el checkout).
+    console.error("[Pedidos] No se pudo guardar el pedido de respaldo:", error.message);
   }
 }
 

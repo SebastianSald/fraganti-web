@@ -21,16 +21,19 @@ export async function loadCupones(): Promise<Cupon[]> {
   return (data || []).map(filaACupon);
 }
 
-/** Busca un cupón por código (sin distinguir mayúsculas) y valida que exista y esté activo. */
+/**
+ * Valida un código de cupón en el servidor (función validar_cupon de Supabase).
+ * El navegador nunca ve la lista de cupones: solo recibe respuesta para el
+ * código exacto que escribió el cliente, y solo si está activo.
+ */
 export async function buscarCuponPorCodigo(codigo: string): Promise<Cupon | null> {
   if (!supabaseConfigured || !supabase) return null;
-  const { data, error } = await supabase
-    .from("cupones")
-    .select("*")
-    .ilike("codigo", codigo.trim())
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data ? filaACupon(data) : null;
+  const limpio = codigo.trim();
+  if (!limpio || limpio.length > 64) return null;
+  const { data, error } = await supabase.rpc("validar_cupon", { p_codigo: limpio });
+  if (error) throw new Error("No se pudo validar el cupón.");
+  const fila = Array.isArray(data) ? data[0] : data;
+  return fila ? { id: 0, codigo: fila.codigo, tipo: fila.tipo, valor: Number(fila.valor), activo: true } : null;
 }
 
 export async function crearCupon(c: Omit<Cupon, "id">): Promise<Cupon> {
