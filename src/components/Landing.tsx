@@ -49,8 +49,12 @@ const CONTACT = {
   // (no municipios vecinos). La consulta usa el formato exacto de dirección
   // colombiana (sin "Barrio Pueblo Nuevo") porque así Google la geocodifica
   // directo al punto correcto en vez de dudar entre varios lugares.
-  mapEmbedUrl: "https://www.google.com/maps?q=Cl.+11+%23+14B-4,+Caucasia,+Antioquia,+Colombia&z=19&output=embed",
-  mapLinkUrl: "https://www.google.com/maps/search/?api=1&query=Cl.+11+%23+14B-4+Caucasia+Antioquia+Colombia",
+  // El mapa busca "Fraganti" en la dirección para que muestre la ficha de la
+  // tienda en Google Maps (con nombre y reseñas), no solo la dirección suelta.
+  mapEmbedUrl: "https://www.google.com/maps?q=Fraganti,+Cl.+11+%23+14B-4,+Caucasia,+Antioquia,+Colombia&z=18&output=embed",
+  // Link a la ficha de Fraganti en Google Maps (el que comparte Google
+  // Business Profile). Se usa en "Cómo llegar" y en "Ver reseñas".
+  mapLinkUrl: "https://share.google/zRt3p8DpYP45ODWq0",
 };
 
 /**
