@@ -4,6 +4,13 @@
 -- Córrela en Supabase (SQL Editor) solo cuando vayas a activar la pasarela.
 -- Es segura de correr más de una vez y no borra ni cambia datos existentes:
 -- solo agrega columnas, índices y una función. Ver docs/PAGOS.md.
+--
+-- ANTES de usarla: la función crear_pedido (supabase/temporada.sql) guarda en
+-- "items" solo nombre, label, cantidad y precio. Para que confirmar_pago_pedido
+-- sepa qué stock descontar, agrega en su jsonb_build_object estas dos llaves:
+--     'perfumeId', v_perfume.id,
+--     'formato',   v_formato,
+-- Las líneas que no las tengan quedan anotadas en nota_pago para revisarlas a mano.
 -- ============================================================================
 
 -- 1) Datos del pago en cada pedido.

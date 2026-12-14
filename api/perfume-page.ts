@@ -86,12 +86,13 @@ export function inyectarPerfume(html: string, p: Perfume, origen: string): strin
   out = fijar(out, /<meta property="og:type"[^>]*>/, `<meta property="og:type" content="product" />`);
   out = fijar(out, /<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${escaparHtml(url)}" />`);
   out = fijar(out, /<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${img}" />`);
-  // La foto del perfume no es 1200×630 como la portada: se quitan esas medidas.
-  out = out.replace(/\s*<meta property="og:image:(width|height)"[^>]*>/g, "");
+  // La foto del perfume no es 1200×630 JPG como la portada: se quitan esas medidas y el tipo.
+  out = out.replace(/\s*<meta property="og:image:(width|height|type)"[^>]*>/g, "");
   out = fijar(out, /<meta property="og:image:alt"[^>]*>/, `<meta property="og:image:alt" content="${alt}" />`);
   out = fijar(out, /<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${titulo}" />`);
   out = fijar(out, /<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${desc}" />`);
   out = fijar(out, /<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${img}" />`);
+  out = fijar(out, /<meta name="twitter:image:alt"[^>]*>/, `<meta name="twitter:image:alt" content="${alt}" />`);
   out = fijar(out, /<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escaparHtml(url)}" />`);
   out = out.replace(
     "</head>",

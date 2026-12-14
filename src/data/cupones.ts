@@ -1,5 +1,4 @@
 import { supabase, supabaseConfigured } from "../lib/supabaseClient";
-import { descuentoDeCupon } from "../lib/pedido";
 
 export type TipoCupon = "porcentaje" | "fijo";
 
@@ -22,16 +21,19 @@ export async function loadCupones(): Promise<Cupon[]> {
   return (data || []).map(filaACupon);
 }
 
-/** Busca un cupón por código (sin distinguir mayúsculas) y valida que exista y esté activo. */
+/**
+ * Valida un código de cupón en el servidor (función validar_cupon de Supabase).
+ * El navegador nunca ve la lista de cupones: solo recibe respuesta para el
+ * código exacto que escribió el cliente, y solo si está activo.
+ */
 export async function buscarCuponPorCodigo(codigo: string): Promise<Cupon | null> {
   if (!supabaseConfigured || !supabase) return null;
-  const { data, error } = await supabase
-    .from("cupones")
-    .select("*")
-    .ilike("codigo", codigo.trim())
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data ? filaACupon(data) : null;
+  const limpio = codigo.trim();
+  if (!limpio || limpio.length > 64) return null;
+  const { data, error } = await supabase.rpc("validar_cupon", { p_codigo: limpio });
+  if (error) throw new Error("No se pudo validar el cupón.");
+  const fila = Array.isArray(data) ? data[0] : data;
+  return fila ? { id: 0, codigo: fila.codigo, tipo: fila.tipo, valor: Number(fila.valor), activo: true } : null;
 }
 
 export async function crearCupon(c: Omit<Cupon, "id">): Promise<Cupon> {
@@ -63,8 +65,8 @@ export async function eliminarCupon(id: number): Promise<void> {
 }
 
 /** Calcula el descuento en pesos que aplica un cupón sobre un subtotal dado. */
-// La fórmula vive en src/lib/pedido.ts para que la tienda y el servidor
-// calculen exactamente el mismo descuento.
 export function calcularDescuento(cupon: Cupon, subtotal: number): number {
-  return descuentoDeCupon(cupon, subtotal);
+  if (!cupon.activo) return 0;
+  const descuento = cupon.tipo === "porcentaje" ? subtotal * (cupon.valor / 100) : cupon.valor;
+  return Math.min(Math.max(0, Math.round(descuento)), subtotal);
 }

@@ -2,15 +2,14 @@
 // Ayudas SOLO para el servidor (funciones de Vercel en /api). Los archivos de
 // /api que empiezan con "_" no se publican como rutas.
 //
-// Lee el catálogo y los cupones directo de la API REST de Supabase con la
-// llave pública (anon): solo LECTURA, igual que la tienda. Para ESCRIBIR desde
+// Lee el catálogo directo de la API REST de Supabase con la llave pública
+// (anon): solo LECTURA, igual que la tienda. Para ESCRIBIR desde
 // el servidor (marcar pedidos como pagados, descontar stock) se usará la
 // llave secreta SUPABASE_SERVICE_ROLE_KEY, que vive solo en Vercel y nunca
 // en el navegador. Ver docs/PAGOS.md.
 // ============================================================================
 
-import { filaASupaPerfume, normalizarCompleto, FORMATOS_VACIOS, type Perfume } from "../../src/lib/catalogo.js";
-import type { CuponAplicable } from "../../src/lib/pedido.js";
+import { filaASupaPerfume, jsonAPerfume, type Perfume } from "../../src/lib/catalogo.js";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -46,17 +45,7 @@ export async function cargarCatalogo(origen: string): Promise<Perfume[]> {
   const res = await fetch(new URL("/data/perfumes.json", origen));
   if (!res.ok) throw new Error(`No se pudo leer el catálogo de respaldo (${res.status})`);
   const data = (await res.json()) as any[];
-  return data.map((item) => ({
-    ...item,
-    genero: item.genero || "Unisex",
-    concentracion: item.concentracion || "",
-    imagenAbierta: item.imagenAbierta || "",
-    formatos: {
-      completo: normalizarCompleto(item.formatos?.completo),
-      decant5: item.formatos?.decant5 || FORMATOS_VACIOS.decant5,
-      decant10: item.formatos?.decant10 || FORMATOS_VACIOS.decant10,
-    },
-  }));
+  return data.map(jsonAPerfume);
 }
 
 /** Un perfume por id (o null si no existe). */
@@ -69,15 +58,6 @@ export async function cargarPerfume(origen: string, id: number): Promise<Perfume
   }
   const catalogo = await cargarCatalogo(origen);
   return catalogo.find((p) => p.id === id) ?? null;
-}
-
-/** Cupón por código (el admin los guarda en MAYÚSCULAS), o null. */
-export async function buscarCupon(codigo: string): Promise<CuponAplicable | null> {
-  const limpio = codigo.trim();
-  if (!limpio || limpio.length > 40 || !/^[\w-]+$/.test(limpio)) return null;
-  const filas = await leerSupabase<any[]>(`cupones?select=codigo,tipo,valor,activo&codigo=eq.${encodeURIComponent(limpio.toUpperCase())}&limit=1`);
-  const f = filas[0];
-  return f ? { codigo: f.codigo, tipo: f.tipo, valor: Number(f.valor), activo: !!f.activo } : null;
 }
 
 export function json(datos: unknown, status = 200, headers: Record<string, string> = {}): Response {

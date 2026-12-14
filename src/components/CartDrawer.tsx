@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { X, Minus, Plus, Trash2, ShoppingBag, Tag, Copy, Check, ShieldCheck, Truck, MessageCircle, Landmark } from "lucide-react";
+import { useRef, useState } from "react";
+import { X, Minus, Plus, Trash2, ShoppingBag, Tag, Copy, Check, ShieldCheck, Truck, MessageCircle, Landmark, Fingerprint } from "lucide-react";
 import { useCart, formatearCOP } from "../context/CartContext";
+import { useCliente } from "../context/ClienteContext";
+import { puntosPorCompra, puntosUsables } from "../data/clientes";
 import { resolverImagen } from "../data/perfumes";
 import { METODOS_PAGO } from "../data/pagos";
 import { crearPedido } from "../data/pedidos";
@@ -15,7 +17,10 @@ type MetodoCheckout = "whatsapp" | "transferencia";
  * cruzarlo con el comprobante, así que se deja desde ya con ese formato en mente.
  */
 function generarReferenciaPedido(): string {
-  return `FR-${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  // Tiempo + 3 caracteres aleatorios: evita que dos clientes que compran en el
+  // mismo instante reciban la misma referencia.
+  const azar = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+  return `FR-${Date.now().toString(36).toUpperCase().slice(-5)}${azar}`;
 }
 
 interface CartDrawerProps {
@@ -31,7 +36,8 @@ function construirMensajeWhatsApp(
   descuento: number,
   total: number,
   metodo: MetodoCheckout,
-  referencia: string
+  referencia: string,
+  puntos?: { usados: number; descuento: number; cliente?: string }
 ): string {
   const lineas = items.map(
     (i) => `*${i.nombre}*\n${i.label} — ${formatearCOP(i.precioUnitario * i.cantidad)}${i.cantidad > 1 ? ` (x${i.cantidad})` : ""}`
@@ -39,10 +45,15 @@ function construirMensajeWhatsApp(
 
   const divisor = "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄";
 
-  let mensaje = `🤍 *FRAGANTI* — Nuevo pedido\nRef. *${referencia}*\n\n${lineas.join("\n\n")}\n\n${divisor}\nSubtotal: ${formatearCOP(subtotal)}`;
+  let mensaje = `🤍 *FRAGANTI* — Nuevo pedido\nRef. *${referencia}*`;
+  if (puntos?.cliente) mensaje += `\nCliente registrado: ${puntos.cliente}`;
+  mensaje += `\n\n${lineas.join("\n\n")}\n\n${divisor}\nSubtotal: ${formatearCOP(subtotal)}`;
 
   if (cuponCodigo && descuento > 0) {
     mensaje += `\nCupón ${cuponCodigo.toUpperCase()}: -${formatearCOP(descuento)}`;
+  }
+  if (puntos && puntos.usados > 0) {
+    mensaje += `\n${puntos.usados} puntos: -${formatearCOP(puntos.descuento)}`;
   }
 
   mensaje += `\n*Total: ${formatearCOP(total)}*\n${divisor}\n\n`;
@@ -60,10 +71,23 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
   const [codigoInput, setCodigoInput] = useState("");
   const [metodo, setMetodo] = useState<MetodoCheckout>("whatsapp");
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
-  const [referencia] = useState(generarReferenciaPedido);
+  const [referencia, setReferencia] = useState(generarReferenciaPedido);
+  // Lo que se envió la última vez con esta referencia. Si el cliente vuelve a
+  // tocar el botón con el MISMO carrito (ej. WhatsApp no abrió), se reusa la
+  // referencia y el pedido no se duplica; si cambió el carrito, es otro pedido.
+  const ultimoEnvio = useRef<string | null>(null);
   const hayMetodosPago = METODOS_PAGO.length > 0;
+  const { cliente, saldo, ajustes, disponible: cuentasDisponibles, abrirCuenta, refrescar } = useCliente();
+  const [usarPuntos, setUsarPuntos] = useState(false);
 
   if (!isOpen) return null;
+
+  // Puntos: lo que se muestra aquí es una estimación; crear_pedido valida el saldo real.
+  const puntosDisponibles = cliente ? puntosUsables(saldo, total, ajustes) : 0;
+  const puntosAUsar = usarPuntos ? puntosDisponibles : 0;
+  const descuentoPuntos = puntosAUsar * ajustes.valorPunto;
+  const totalFinal = Math.max(0, total - descuentoPuntos);
+  const puntosAGanar = puntosPorCompra(totalFinal, ajustes);
 
   const numeroLimpio = whatsappNumber.replace(/[^\d]/g, "");
   const vacio = items.length === 0;
@@ -81,20 +105,35 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
   };
 
   const handleCheckout = () => {
-    const mensaje = construirMensajeWhatsApp(items, subtotal, cupon?.codigo, descuento, total, metodo, referencia);
+    const firma = JSON.stringify([items.map((i) => [i.perfumeId, i.formato, i.cantidad]), cupon?.codigo, metodo, puntosAUsar, cliente?.id]);
+    let ref = referencia;
+    if (ultimoEnvio.current !== null && ultimoEnvio.current !== firma) {
+      ref = generarReferenciaPedido();
+      setReferencia(ref);
+    }
+    ultimoEnvio.current = firma;
+
+    const mensaje = construirMensajeWhatsApp(items, subtotal, cupon?.codigo, descuento, totalFinal, metodo, ref, {
+      usados: puntosAUsar,
+      descuento: descuentoPuntos,
+      cliente: cliente ? `${cliente.nombre} (${cliente.email})` : undefined,
+    });
     const url = `https://wa.me/${numeroLimpio}?text=${encodeURIComponent(mensaje)}`;
     window.open(url, "_blank", "noopener,noreferrer");
 
     // Se guarda en segundo plano — si falla, no interrumpe el checkout (el pedido ya se envió por WhatsApp).
     crearPedido({
-      referencia,
-      items: items.map((i) => ({ perfumeId: i.perfumeId, formato: i.formato, nombre: i.nombre, label: i.label, cantidad: i.cantidad, precioUnitario: i.precioUnitario })),
-      subtotal,
-      descuento,
-      total,
+      referencia: ref,
+      items: items.map((i) => ({ perfumeId: i.perfumeId, formato: i.formato, cantidad: i.cantidad })),
       metodo,
-      metodoPagoNombre: metodo === "transferencia" ? "Transferencia / QR" : undefined,
       cuponCodigo: cupon?.codigo,
+      puntos: puntosAUsar,
+    }).then((r) => {
+      // El saldo cambió en el servidor: se vuelve a leer.
+      if (r && puntosAUsar > 0) {
+        setUsarPuntos(false);
+        refrescar();
+      }
     });
   };
 
@@ -219,6 +258,46 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
             )}
             {cuponError && <p className="text-xs text-red-600 -mt-2">{cuponError}</p>}
 
+            {/* Puntos */}
+            {cuentasDisponibles && (
+              cliente ? (
+                <div className="border border-[#D9D1C3] rounded-[2px] px-3 py-2.5 text-xs text-[#1A1A1A]">
+                  {puntosDisponibles > 0 ? (
+                    <label className="flex items-center justify-between gap-3 cursor-pointer">
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={usarPuntos}
+                          onChange={(e) => setUsarPuntos(e.target.checked)}
+                          className="w-4 h-4 accent-[#4F5A40]"
+                        />
+                        Usar {puntosDisponibles} de tus {saldo} puntos
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#4F5A40]">-{formatearCOP(puntosDisponibles * ajustes.valorPunto)}</span>
+                    </label>
+                  ) : (
+                    <p className="flex items-center gap-2">
+                      <Fingerprint size={14} className="text-[#4F5A40]" />
+                      Tienes {saldo} puntos. {saldo < ajustes.minimoCanje ? `Desde ${ajustes.minimoCanje} los puedes usar.` : ""}
+                    </p>
+                  )}
+                  {puntosAGanar > 0 && <p className="text-[#5A5A5A] mt-1">Con esta compra sumas {puntosAGanar} puntos.</p>}
+                </div>
+              ) : puntosAGanar > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => abrirCuenta("registro")}
+                  className="w-full flex items-center gap-2 text-left border border-dashed border-[#D9D1C3] rounded-[2px] px-3 py-2.5 text-xs text-[#1A1A1A] hover:border-[#4F5A40] transition-colors"
+                >
+                  <Fingerprint size={14} className="text-[#4F5A40] flex-shrink-0" />
+                  <span>
+                    Con esta compra sumarías <strong>{puntosAGanar} puntos</strong>.{" "}
+                    <span className="underline underline-offset-2">Crea tu cuenta o entra</span> antes de pedir.
+                  </span>
+                </button>
+              ) : null
+            )}
+
             {/* Totales */}
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#5A5A5A]">
@@ -231,9 +310,15 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
                   <span>-{formatearCOP(descuento)}</span>
                 </div>
               )}
+              {descuentoPuntos > 0 && (
+                <div className="flex justify-between text-[#4F5A40]">
+                  <span>{puntosAUsar} puntos</span>
+                  <span>-{formatearCOP(descuentoPuntos)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-[#1A1A1A] font-semibold text-base pt-1.5 border-t border-[#E5E0D5]">
                 <span>Total</span>
-                <span>{formatearCOP(total)}</span>
+                <span>{formatearCOP(totalFinal)}</span>
               </div>
             </div>
 
@@ -266,7 +351,7 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
                 {/* Paso 1: transferir */}
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-2">
-                    Paso 1 · Transfiere {formatearCOP(total)} a una de estas cuentas
+                    Paso 1 · Transfiere {formatearCOP(totalFinal)} a una de estas cuentas
                   </p>
                   <div className="space-y-3">
                     {METODOS_PAGO.map((m) => (

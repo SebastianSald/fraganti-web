@@ -1,6 +1,7 @@
 import { Landing } from "./components/Landing";
 import { AdminPanel } from "./components/AdminPanel";
 import { CartProvider } from "./context/CartContext";
+import { ClienteProvider } from "./context/ClienteContext";
 
 function App() {
   // Enrutamiento mínimo sin librerías: /admin muestra el panel protegido,
@@ -9,9 +10,11 @@ function App() {
   const isAdmin = window.location.pathname.startsWith("/admin");
   if (isAdmin) return <AdminPanel />;
   return (
-    <CartProvider>
-      <Landing />
-    </CartProvider>
+    <ClienteProvider>
+      <CartProvider>
+        <Landing />
+      </CartProvider>
+    </ClienteProvider>
   );
 }
 

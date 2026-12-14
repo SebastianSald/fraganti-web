@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { normalizarPrecioTexto, parsePrecioCOP } from "./precio.js";
+import { familiasDesdeNotas, normalizarPiramide } from "../data/notas.js";
 
 export interface FragranceNotes {
   salida: string[];
@@ -29,6 +30,12 @@ export interface FormatoInfo {
   precioAntes?: string;
   /** Unidades en stock. 0 = agotado (pero sigue mostrándose si disponible=true). */
   stock: number;
+  /**
+   * Último día de la oferta (AAAA-MM-DD, hora de Colombia), opcional. Pasado ese
+   * día, la tienda cobra solo el precio anterior y deja de mostrar el descuento.
+   * La base de datos hace lo mismo al crear el pedido (ver supabase/temporada.sql).
+   */
+  ofertaHasta?: string;
 }
 
 /**
@@ -60,7 +67,16 @@ export interface Perfume {
   id: number;
   name: string;
   inspiradoEn?: string;
+  /**
+   * Familia principal guardada en la base. Ya no se elige a mano: al guardar
+   * desde el admin se llena sola con la familia principal calculada de las notas.
+   */
   family: string;
+  /**
+   * Familias olfativas calculadas de las notas (la primera es la principal).
+   * No se guarda en la base: se calcula al cargar. Es lo que usan los filtros y el test.
+   */
+  familias: string[];
   genero: Genero;
   /** Concentración (ej. "Eau de Parfum"). Vacío/"" = no especificada — no aparece en el filtro. */
   concentracion?: string;
@@ -110,6 +126,22 @@ export interface Variante {
 /** Texto a mostrar para un tamaño de frasco completo, ej. "100ml" o "Frasco completo". */
 export function labelTamano(t: TamanoCompleto): string {
   return t.ml > 0 ? `${t.ml}ml` : "Frasco completo";
+}
+
+/** Fecha de hoy en Colombia, como "AAAA-MM-DD". */
+export function hoyEnColombia(ahora: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
+}
+
+/**
+ * Si la oferta de un formato ya venció (pasó `ofertaHasta`), devuelve el formato
+ * con el precio anterior como precio vigente y sin descuento. Si no, lo deja igual.
+ */
+export function aplicarVencimientoOferta<T extends FormatoInfo>(info: T, hoy: string = hoyEnColombia()): T {
+  if (!info?.ofertaHasta || hoy <= info.ofertaHasta) return info;
+  const antes = parsePrecioCOP(info.precioAntes || "");
+  if (antes <= 0) return { ...info, ofertaHasta: "" };
+  return { ...info, precio: info.precioAntes!, precioAntes: "", ofertaHasta: "" };
 }
 
 /** true si este formato/tamaño tiene un precio anterior mayor al actual (está en oferta). */
@@ -192,7 +224,7 @@ export function normalizarCompleto(raw: any): { tamanos: TamanoCompleto[] } {
     // El id de respaldo es DETERMINISTA (no aleatorio): así un tamaño sin id
     // recibe el mismo id en cada carga, en el navegador y en el servidor, y un
     // carrito guardado o un pedido siguen apuntando al tamaño correcto.
-    return { tamanos: raw.tamanos.map((t: any, i: number) => ({ ...t, id: t.id || `t${i}` })) };
+    return { tamanos: raw.tamanos.map((t: any, i: number) => aplicarVencimientoOferta({ ...t, id: t.id || `t${i}` })) };
   }
   // Forma antigua: { disponible, precio, precioAntes, stock } sin tamaños.
   if ("disponible" in raw || "precio" in raw) {
@@ -292,8 +324,22 @@ export function normalizarPreciosFormatos(formatos: Perfume["formatos"]): Perfum
   };
 }
 
+/** Familias del perfume según sus notas; si las notas no dicen nada, usa la familia guardada. */
+export function calcularFamilias(notas: FragranceNotes, familyGuardada?: string): string[] {
+  const desdeNotas = familiasDesdeNotas(notas);
+  if (desdeNotas.length > 0) return desdeNotas;
+  return familyGuardada ? [familyGuardada] : [];
+}
+
+/** Normaliza la pirámide y recalcula las familias. Se aplica a todo perfume que entra o sale de la base. */
+export function conNotasNormalizadas<T extends Pick<Perfume, "notas" | "family">>(p: T): T & { familias: string[] } {
+  const notas = normalizarPiramide(p.notas || { salida: [], corazon: [], fondo: [] });
+  const familias = calcularFamilias(notas, p.family);
+  return { ...p, notas, familias, family: familias[0] || p.family || "" };
+}
+
 export function filaASupaPerfume(row: any): Perfume {
-  return {
+  return conNotasNormalizadas({
     id: row.id,
     name: row.name,
     inspiradoEn: row.inspirado_en || "",
@@ -307,10 +353,11 @@ export function filaASupaPerfume(row: any): Perfume {
     notas: row.notas || { salida: [], corazon: [], fondo: [] },
     formatos: {
       completo: normalizarCompleto(row.formatos?.completo),
-      decant5: row.formatos?.decant5 || FORMATOS_VACIOS.decant5,
-      decant10: row.formatos?.decant10 || FORMATOS_VACIOS.decant10,
+      decant5: aplicarVencimientoOferta(row.formatos?.decant5 || FORMATOS_VACIOS.decant5),
+      decant10: aplicarVencimientoOferta(row.formatos?.decant10 || FORMATOS_VACIOS.decant10),
     },
-  };
+    familias: [],
+  });
 }
 
 export function perfumeAFila(p: Partial<Perfume>) {
@@ -331,3 +378,19 @@ export function perfumeAFila(p: Partial<Perfume>) {
   return fila;
 }
 
+
+/** Convierte un perfume del catálogo de respaldo (public/data/perfumes.json). */
+export function jsonAPerfume(item: any): Perfume {
+  return conNotasNormalizadas({
+    ...item,
+    genero: item.genero || "Unisex",
+    concentracion: item.concentracion || "",
+    imagenAbierta: item.imagenAbierta || "",
+    formatos: {
+      completo: normalizarCompleto(item.formatos?.completo),
+      decant5: aplicarVencimientoOferta(item.formatos?.decant5 || FORMATOS_VACIOS.decant5),
+      decant10: aplicarVencimientoOferta(item.formatos?.decant10 || FORMATOS_VACIOS.decant10),
+    },
+    familias: [],
+  });
+}
