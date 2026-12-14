@@ -105,18 +105,19 @@ function useIntersectionObserver(options: IntersectionObserverInit = {}) {
 function FadeIn({ children, delay = 0, className = "", direction = "up" }: { children: React.ReactNode, delay?: number, className?: string, direction?: "up" | "left" | "right" | "none" }) {
   const [ref, isVisible] = useIntersectionObserver();
   
-  let transformInit = "translate-y-10";
-  if (direction === "left") transformInit = "translate-x-10";
-  if (direction === "right") transformInit = "-translate-x-10";
+  // Aparición suave y corta (200 ms), como pide el manual: sin saltos ni deslizamientos largos.
+  let transformInit = "translate-y-2";
+  if (direction === "left") transformInit = "translate-x-2";
+  if (direction === "right") transformInit = "-translate-x-2";
   if (direction === "none") transformInit = "translate-x-0 translate-y-0";
 
   return (
     <div
       ref={ref}
-      className={`transition-all duration-1000 ease-out ${
+      className={`transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
         isVisible ? "opacity-100 translate-y-0 translate-x-0" : `opacity-0 ${transformInit}`
       } ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
+      style={{ transitionDelay: `${Math.min(delay, 240)}ms` }}
     >
       {children}
     </div>
@@ -178,66 +179,57 @@ function ProductCard({
 
   return (
     <FadeIn delay={delay} direction="up">
-      <div
-        className={`product-card group bg-white rounded-lg p-6 flex flex-col h-full relative overflow-hidden ${
-          agotado ? "grayscale opacity-70" : "cursor-pointer"
-        }`}
-      >
-        {product.isNew && !agotado && (
-          <span className="absolute top-6 left-6 z-10 bg-[#C9A96E] text-[#1A1A1A] text-[10px] font-bold px-3 py-1 tracking-widest rounded-sm">
-            NUEVO
-          </span>
-        )}
-        {!product.isNew && enOferta && !agotado && (
-          <span className="absolute top-6 left-6 z-10 bg-red-600 text-white text-[10px] font-bold px-3 py-1 tracking-widest rounded-sm">
-            OFERTA
-          </span>
-        )}
-        {agotado && (
-          <span className="absolute top-6 left-6 z-10 bg-[#5A5A5A] text-white text-[10px] font-bold px-3 py-1 tracking-widest rounded-sm">
-            AGOTADO
-          </span>
-        )}
-
-        <div className="product-image-container relative h-72 mb-8 bg-[#F5F5DC]/30 rounded-md overflow-hidden flex items-center justify-center">
+      <div className={`product-card group flex flex-col h-full relative ${agotado ? "opacity-60" : ""}`}>
+        {/* Foto 4:5 con la misma puesta en escena del feed. Toda la foto abre la vista rápida. */}
+        <button
+          type="button"
+          onClick={onQuickView}
+          aria-label={`Ver detalles de ${product.name}`}
+          className="product-image-container relative block w-full aspect-[4/5] mb-5 bg-[#1D1C1A] rounded-[2px] overflow-hidden"
+        >
           <img
             src={resolverImagen(imagenActual)}
             alt={product.name}
             loading={delay < 450 ? "eager" : "lazy"}
             decoding="async"
-            className="w-full h-full object-cover mix-blend-multiply transition-opacity duration-300"
+            className={`w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
           />
-
-          {/* Quick add overlay on hover */}
-          <div className="absolute inset-0 bg-[#1A1A1A]/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]">
-            <button
-              onClick={onQuickView}
-              className="bg-[#F8F5F2] text-[#1A1A1A] px-6 py-3 rounded-sm font-medium text-sm tracking-wide hover:bg-[#C9A96E] hover:text-white transition-colors transform translate-y-4 group-hover:translate-y-0 duration-300"
-            >
-              VISTA RÁPIDA
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col flex-grow text-center">
-          <span className="text-[#C9A96E] text-xs font-semibold tracking-widest uppercase mb-2">
-            {product.family}{product.concentracion ? ` · ${product.concentracion}` : ""}
+          {product.isNew && !agotado && (
+            <span className="fr-label absolute top-3 left-3 bg-[#4F5A40] !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">Nuevo</span>
+          )}
+          {!product.isNew && enOferta && !agotado && (
+            <span className="fr-label absolute top-3 left-3 bg-[#C7614E] !text-[#121211] px-2 py-0.5 rounded-[2px]">Oferta</span>
+          )}
+          {agotado && (
+            <span className="fr-label absolute top-3 left-3 bg-[#0A0A09] !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">Agotado</span>
+          )}
+          <span className="fr-label absolute bottom-3 right-3 bg-[#121211]/85 !text-[#ECE6DA] px-2.5 py-1 rounded-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            Ver notas
           </span>
-          <h3 className="font-serif text-2xl text-[#1A1A1A] mb-1">{product.name}</h3>
+        </button>
+
+        <div className="flex flex-col flex-grow">
+          <div className="flex items-center gap-2 mb-2.5">
+            <span className="border border-[#9AA684] text-[#9AA684] text-[12px] leading-none px-2 py-1 rounded-[2px]" style={{ fontStretch: "85%", fontWeight: 500 }}>
+              {product.family}
+            </span>
+            {product.concentracion && <span className="fr-label">{product.concentracion}</span>}
+          </div>
+          <h3 className="font-serif text-[20px] text-[#ECE6DA] mb-1" style={{ fontStretch: "112%" }}>{product.name}</h3>
           {product.inspiradoEn && (
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onInspiradoClick(product.inspiradoEn!); }}
-              className="text-[#A0A0A0] text-xs italic font-serif mb-1 hover:text-[#C9A96E] transition-colors underline decoration-dotted underline-offset-2"
+              className="self-start text-left text-[#8B867C] text-xs mb-1 hover:text-[#ECE6DA] transition-colors duration-200 underline decoration-dotted underline-offset-2"
             >
               Inspirado en {product.inspiradoEn}
             </button>
           )}
-          <p className="text-[#5A5A5A] text-sm italic mb-4 flex-grow font-serif">{product.notasCorta || product.familias.slice(0, 2).join(", ").toLowerCase()}</p>
+          <p className="text-[#8B867C] text-[15px] mb-4 flex-grow">{product.notasCorta || product.familias.slice(0, 2).join(", ").toLowerCase()}</p>
 
           {/* Selector de variante: solo se muestran las que el negocio ofrece (y, en modo Solo Decants, solo decants) */}
           {variantesVisibles.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2 mb-4">
+            <div className="flex flex-wrap gap-2 mb-4">
               {variantesVisibles.map((variante) => {
                 const sinStock = variante.info.stock <= 0;
                 const isSelected = selected?.id === variante.id;
@@ -247,12 +239,12 @@ function ProductCard({
                     type="button"
                     disabled={sinStock}
                     onClick={() => setSelected(variante)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] md:text-xs border transition-all ${
+                    className={`px-3 py-1.5 rounded-[2px] text-xs border transition-colors duration-200 ${
                       sinStock
-                        ? "border-[#E0E0E0] text-[#B0B0B0] bg-[#F5F5F5] cursor-not-allowed line-through"
+                        ? "border-[#2F2E2B] text-[#5E5A53] cursor-not-allowed line-through"
                         : isSelected
-                        ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                        : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                        ? "border-[#ECE6DA] text-[#ECE6DA]"
+                        : "border-[#2F2E2B] text-[#8B867C] hover:border-[#8B867C] hover:text-[#ECE6DA]"
                     }`}
                   >
                     {variante.label}{sinStock ? " · Agotado" : ""}
@@ -262,23 +254,21 @@ function ProductCard({
             </div>
           )}
 
-          <div className="mb-6 flex items-center justify-center gap-2 flex-wrap">
+          <div className="mb-4 flex items-baseline gap-2 flex-wrap">
             {!agotado && selectedInfo && !selectedSinStock ? (
               <>
-                {selectedEnOferta && (
-                  <span className="text-[#A0A0A0] text-sm line-through">{selectedInfo.precioAntes}</span>
-                )}
-                <span className={`font-medium tracking-wide ${selectedEnOferta ? "text-red-600" : "text-[#1A1A1A]"}`}>
+                <span className={`fr-price text-lg ${selectedEnOferta ? "text-[#C7614E]" : "text-[#ECE6DA]"}`}>
                   {selectedInfo.precio}
                 </span>
+                {selectedEnOferta && (
+                  <span className="text-[#8B867C] text-sm line-through">{selectedInfo.precioAntes}</span>
+                )}
                 {selectedEnOferta && selectedDescuento !== null && (
-                  <span className="text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full">
-                    -{selectedDescuento}%
-                  </span>
+                  <span className="fr-label !text-[#C7614E]">-{selectedDescuento}%</span>
                 )}
               </>
             ) : (
-              <span className="text-[#1A1A1A] font-medium tracking-wide">Agotado</span>
+              <span className="fr-price text-[#8B867C]">Agotado</span>
             )}
           </div>
 
@@ -286,15 +276,15 @@ function ProductCard({
             type="button"
             onClick={handleAgregar}
             disabled={agotado || selectedSinStock}
-            className={`w-full py-3 rounded-sm text-sm tracking-widest font-medium transition-colors ${
+            className={`w-full ${
               agotado || selectedSinStock
-                ? "border border-[#E0E0E0] text-[#B0B0B0] cursor-not-allowed"
+                ? "btn-ghost !border-[#2F2E2B] !text-[#5E5A53] !bg-transparent cursor-not-allowed"
                 : agregado
-                ? "bg-[#1A1A1A] text-[#F8F5F2]"
-                : "btn-outline group-hover:bg-[#1A1A1A] group-hover:text-[#F8F5F2]"
+                ? "btn-primary"
+                : "btn-ghost"
             }`}
           >
-            {agotado || selectedSinStock ? "AGOTADO" : agregado ? "✓ AGREGADO" : "AGREGAR AL CARRITO"}
+            {agotado || selectedSinStock ? "Agotado" : agregado ? "Agregado" : "Agregar al carrito"}
           </button>
         </div>
       </div>
@@ -303,7 +293,6 @@ function ProductCard({
 }
 
 export function Landing() {
-  const [isLoading, setIsLoading] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -343,14 +332,6 @@ export function Landing() {
     loadResenas()
       .then(setRESENAS)
       .catch((err) => console.error("Error cargando reseñas:", err));
-  }, []);
-
-  useEffect(() => {
-    // Simulate loading screen
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 2000);
-    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -597,199 +578,173 @@ export function Landing() {
 
   const resumenGoogle = React.useMemo(() => resumenResenas(RESENAS), [RESENAS]);
 
+  // Foto de la portada: el último perfume que se haya subido con foto y que tenga stock.
+  // Así la portada cambia sola cada vez que subes un perfume nuevo, con tus propias fotos.
+  const fotoPortada = React.useMemo(() => {
+    const conFoto = PRODUCTS.filter((p) => p.image && !perfumeAgotado(p));
+    if (conFoto.length === 0) return null;
+    return conFoto.reduce((ultimo, p) => (p.id > ultimo.id ? p : ultimo));
+  }, [PRODUCTS]);
+
   return (
-    <div className="min-h-screen bg-[#F8F5F2] text-[#1A1A1A] font-poppins selection:bg-[#C9A96E] selection:text-white">
+    <div className="fr-root min-h-screen bg-[#121211] text-[#ECE6DA]">
       <style dangerouslySetInnerHTML={{__html: `
-        /* Las fuentes (Cormorant Garamond / Poppins) se cargan como <link> no-bloqueante en index.html */
-        
-        .font-serif {
-          font-family: 'Cormorant Garamond', serif;
-        }
-        .font-poppins {
-          font-family: 'Poppins', sans-serif;
-        }
-        
-        @keyframes mist-fade {
-          0% { opacity: 0; filter: blur(10px); transform: translateY(20px) scale(0.95); }
-          50% { opacity: 1; filter: blur(0px); transform: translateY(0) scale(1.05); }
-          100% { opacity: 0; filter: blur(10px); transform: translateY(-20px) scale(1); }
-        }
-        
-        @keyframes logo-reveal {
-          0% { opacity: 0; letter-spacing: 0.5em; filter: blur(10px); }
-          100% { opacity: 1; letter-spacing: 0.2em; filter: blur(0); }
-        }
-        
-        @keyframes fade-out {
-          0% { opacity: 1; visibility: visible; }
-          100% { opacity: 0; visibility: hidden; }
+        /* Identidad Fraganti (manual de marca, dic. 2026): carbón, hueso, piedra y
+           un acento vetiver. Una sola familia tipográfica, Archivo, con eje de ancho:
+           expandida para titulares, normal para leer, condensada para etiquetas.
+           Sin dorado, sin degradados, esquinas casi rectas y animaciones de 200 ms. */
+        .fr-root {
+          --fr-carbon: #121211;
+          --fr-negro: #0A0A09;
+          --fr-grafito: #1D1C1A;
+          --fr-linea: #2F2E2B;
+          --fr-hueso: #ECE6DA;
+          --fr-hueso-2: #D9D1C3;
+          --fr-piedra: #8B867C;
+          --fr-vetiver: #4F5A40;
+          --fr-vetiver-cl: #9AA684;
+          --fr-font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+          --fr-ease: 200ms cubic-bezier(.2,.7,.2,1);
+          font-family: var(--fr-font);
+          font-size: 16px;
+          line-height: 1.6;
         }
 
+        /* Los títulos que antes usaban la serifa ahora van en Archivo expandida 600. */
+        .fr-root .font-serif {
+          font-family: var(--fr-font);
+          font-stretch: 125%;
+          font-weight: 600;
+          font-style: normal;
+          letter-spacing: -0.01em;
+          line-height: 1.1;
+        }
+        .fr-root .font-sans { font-family: var(--fr-font); }
+
+        .fr-display {
+          font-family: var(--fr-font);
+          font-stretch: 125%;
+          font-weight: 600;
+          line-height: 1.02;
+          letter-spacing: -0.015em;
+          font-size: clamp(42px, 5.6vw, 72px);
+        }
+        .fr-label {
+          font-stretch: 85%;
+          font-weight: 500;
+          font-size: 13px;
+          letter-spacing: 0.02em;
+          color: var(--fr-piedra);
+        }
+        .fr-price {
+          font-stretch: 110%;
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .btn-primary, .btn-ghost {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          min-height: 48px;
+          padding: 0 24px;
+          border-radius: 2px;
+          font: 600 15px/1 var(--fr-font);
+          font-stretch: 110%;
+          transition: background-color var(--fr-ease), color var(--fr-ease), border-color var(--fr-ease);
+        }
+        .btn-primary { background: var(--fr-hueso); color: var(--fr-carbon); }
+        .btn-primary:hover { background: var(--fr-hueso-2); }
+        .btn-ghost { background: transparent; color: var(--fr-hueso); border: 1px solid var(--fr-hueso); }
+        .btn-ghost:hover { background: var(--fr-hueso); color: var(--fr-carbon); }
+
+        .fr-link {
+          color: var(--fr-hueso);
+          font-weight: 500;
+          border-bottom: 1px solid var(--fr-linea);
+          padding-bottom: 2px;
+          transition: border-color var(--fr-ease), color var(--fr-ease);
+        }
+        .fr-link:hover { border-color: var(--fr-hueso); }
+
+        /* La huella del logo, pintada con el color que se quiera (máscara sobre el PNG). */
+        .fr-huella {
+          -webkit-mask: url('/logo-fraganti-transparent.png') center / contain no-repeat;
+          mask: url('/logo-fraganti-transparent.png') center / contain no-repeat;
+          background: currentColor;
+        }
+
+        .map-ring {
+          animation: map-ring-pulse 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+        }
+        .map-ring-delay { animation-delay: 1.1s; }
         @keyframes map-ring-pulse {
           0% { transform: scale(0.6); opacity: 0.9; }
           70% { transform: scale(1.6); opacity: 0; }
           100% { transform: scale(1.6); opacity: 0; }
         }
 
-        .map-ring {
-          animation: map-ring-pulse 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
-        }
-        .map-ring-delay {
-          animation-delay: 1.1s;
-        }
-        
-        .loader-container {
-          animation: fade-out 0.8s ease-in-out 1.5s forwards;
-        }
-        .loader-logo {
-          animation: logo-reveal 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-        }
-        .loader-mist {
-          animation: mist-fade 2s ease-in-out infinite;
-        }
+        .product-card { transition: opacity var(--fr-ease); }
+        .product-image-container img { transition: transform var(--fr-ease); }
+        .product-card:hover .product-image-container img,
+        .fr-zoom:hover img { transform: scale(1.03); }
+        .fr-zoom img { transition: transform var(--fr-ease); }
 
-        .gold-gradient {
-          background: linear-gradient(135deg, #C9A96E 0%, #E6C998 50%, #B89250 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-        
-        .btn-gold {
-          background: linear-gradient(135deg, #D4AF37 0%, #C9A96E 100%);
-          color: #1A1A1A;
-          transition: all 0.3s ease;
-        }
-        .btn-gold:hover {
-          background: linear-gradient(135deg, #E6C998 0%, #D4AF37 100%);
-          box-shadow: 0 10px 25px -5px rgba(201, 169, 110, 0.4);
-          transform: translateY(-2px);
-        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--fr-linea); border-radius: 2px; }
 
-        .btn-outline {
-          border: 1px solid #1A1A1A;
-          color: #1A1A1A;
-          transition: all 0.3s ease;
-        }
-        .btn-outline:hover {
-          background: #1A1A1A;
-          color: #F8F5F2;
-        }
+        .fr-root ::selection { background: var(--fr-vetiver); color: var(--fr-hueso); }
 
-        .btn-outline-cream {
-          border: 1px solid #F8F5F2;
-          color: #F8F5F2;
-          transition: all 0.3s ease;
-        }
-        .btn-outline-cream:hover {
-          background: #F8F5F2;
-          color: #1A1A1A;
-        }
-
-        .product-card {
-          transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-        .product-card:hover {
-          transform: translateY(-10px);
-          box-shadow: 0 20px 40px -10px rgba(0,0,0,0.08);
-        }
-        .product-image-container img {
-          transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-        .product-card:hover .product-image-container img {
-          transform: scale(1.08);
-        }
-
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
-          height: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #C9A96E;
-          border-radius: 10px;
+        @media (prefers-reduced-motion: reduce) {
+          .fr-root *, .fr-root *::before, .fr-root *::after {
+            animation: none !important;
+            transition: none !important;
+            scroll-behavior: auto !important;
+          }
+          .product-card:hover .product-image-container img, .fr-zoom:hover img { transform: none; }
         }
       `}} />
 
-      {/* LOADING SCREEN */}
-      {isLoading && (
-        <div className="loader-container fixed inset-0 z-[100] bg-[#121212] flex items-center justify-center">
-          <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-20 flex items-center justify-center">
-             <div className="w-[300px] h-[300px] bg-[#C9A96E] rounded-full blur-[100px] loader-mist"></div>
-          </div>
-          <div className="loader-logo z-10 relative flex flex-col items-center gap-5">
-            <div className="w-20 h-20 md:w-24 md:h-24 rounded-full border border-[#C9A96E]/50 flex items-center justify-center bg-[#F8F5F2]/[0.03]">
-              <img
-                src="/images/logo-fraganti.png"
-                alt="FRAGANTI"
-                className="w-10 h-10 md:w-12 md:h-12 object-contain"
-              />
-            </div>
-            <h1 className="font-serif text-4xl md:text-6xl text-[#F8F5F2] tracking-[0.2em] font-light">
-              FRAGANTI
-            </h1>
-          </div>
-        </div>
-      )}
-
-      {/* NAVIGATION */}
-      <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ${isScrolled ? "bg-[#1A1A1A]/95 backdrop-blur-md py-4 shadow-lg" : "bg-transparent py-6"}`}>
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 flex justify-between items-center">
-          {/* Mobile Menu Button */}
-          <button 
-            className="md:hidden text-[#F8F5F2]"
+      {/* NAVEGACIÓN */}
+      <nav className={`fixed top-0 w-full z-50 transition-colors duration-200 border-b ${isScrolled ? "bg-[#0A0A09] border-[#2F2E2B]" : "bg-transparent border-transparent"}`}>
+        <div className="max-w-[1240px] mx-auto px-6 lg:px-12 h-16 md:h-20 flex justify-between items-center">
+          {/* Botón del menú en celular */}
+          <button
+            className="md:hidden text-[#ECE6DA]"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label={isMobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
           >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
 
-          {/* Logo */}
-          <a href="#" className={`flex items-center gap-2 md:gap-3 font-serif text-xl md:text-3xl font-medium tracking-[0.1em] md:tracking-[0.15em] transition-colors duration-300 ${isScrolled ? "text-[#C9A96E]" : "text-[#C9A96E] md:text-[#F8F5F2]"}`}>
-            <img
-              src="/images/logo-fraganti.png"
-              alt="FRAGANTI"
-              className="h-7 md:h-10 w-auto object-contain"
-            />
-            FRAGANTI
+          {/* Logo: la huella-frasco y el nombre en Archivo expandida */}
+          <a href="#" className="flex items-center gap-2.5 text-[#ECE6DA]" aria-label="Fraganti, ir al inicio">
+            <span className="fr-huella block w-[18px] h-[30px] md:w-[22px] md:h-9" aria-hidden="true" />
+            <span className="font-serif text-lg md:text-xl">Fraganti</span>
           </a>
 
-          {/* Desktop Links */}
-          <div className="hidden md:flex items-center space-x-8">
-            <a href="#coleccion" className={`text-sm tracking-widest hover:text-[#C9A96E] transition-colors ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}>COLECCIÓN</a>
-            <a href="#decants" className={`text-sm tracking-widest hover:text-[#C9A96E] transition-colors ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}>DECANTS</a>
-            <a href="#test" className={`text-sm tracking-widest hover:text-[#C9A96E] transition-colors ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}>TEST OLFATIVO</a>
-            <a href="#contacto" className={`text-sm tracking-widest hover:text-[#C9A96E] transition-colors ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}>CONTACTO</a>
+          {/* Enlaces en escritorio */}
+          <div className="hidden md:flex items-center gap-9 text-[15px]">
+            <a href="#coleccion" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Catálogo</a>
+            <a href="#decants" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Decants</a>
+            <a href="#test" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Test olfativo</a>
+            <a href="#contacto" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Tienda</a>
           </div>
 
-          {/* Icons */}
-          <div className="flex items-center space-x-2.5 md:space-x-4">
-            {/* Redes — junto al buscador en todas las pantallas, incluido el celular */}
-            <div className="flex items-center space-x-2.5 md:space-x-3 pr-2.5 md:pr-3 mr-0.5 md:mr-1 border-r border-current/20">
-              <a
-                href={CONTACT.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram de FRAGANTI"
-                className={`hover:text-[#C9A96E] transition-colors ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}
-              >
+          {/* Íconos */}
+          <div className="flex items-center gap-3 md:gap-4 text-[#ECE6DA]">
+            {/* Redes, junto al buscador en todas las pantallas, incluido el celular */}
+            <div className="flex items-center gap-3 pr-3 md:pr-4 border-r border-[#2F2E2B]">
+              <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram de Fraganti" className="hover:text-[#9AA684] transition-colors duration-200">
                 <Instagram size={16} />
               </a>
-              <a
-                href={CONTACT.tiktokUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="TikTok de FRAGANTI"
-                className={`hover:text-[#C9A96E] transition-colors ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}
-              >
+              <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok de Fraganti" className="hover:text-[#9AA684] transition-colors duration-200">
                 <TikTokIcon size={15} />
               </a>
             </div>
-            <button
-              onClick={irABuscar}
-              aria-label="Buscar en la colección"
-              className={`hover:text-[#C9A96E] transition-colors ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}
-            >
+            <button onClick={irABuscar} aria-label="Buscar en el catálogo" className="hover:text-[#9AA684] transition-colors duration-200">
               <Search size={19} />
             </button>
             {cuentasDisponibles && (
@@ -797,20 +752,16 @@ export function Landing() {
                 onClick={() => abrirCuenta()}
                 aria-label={cliente ? `Mi cuenta (${cliente.nombre})` : "Entrar o crear cuenta"}
                 title={cliente ? "Mi cuenta" : "Entrar o crear cuenta"}
-                className="hover:text-[#C9A96E] transition-colors text-[#F8F5F2] relative"
+                className="hover:text-[#9AA684] transition-colors duration-200 relative"
               >
                 <User size={19} />
                 {cliente && <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#9AA684]" aria-hidden="true" />}
               </button>
             )}
-            <button
-              onClick={() => setIsCartOpen(true)}
-              aria-label="Ver carrito"
-              className={`hover:text-[#C9A96E] transition-colors relative ${isScrolled ? "text-[#F8F5F2]" : "text-[#F8F5F2]"}`}
-            >
+            <button onClick={() => setIsCartOpen(true)} aria-label="Ver carrito" className="hover:text-[#9AA684] transition-colors duration-200 relative">
               <ShoppingBag size={19} />
               {cantidadTotal > 0 && (
-                <span className="absolute -top-1 -right-2 bg-[#C9A96E] text-[#1A1A1A] text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                <span className="fr-price absolute -top-1.5 -right-2.5 bg-[#ECE6DA] text-[#121211] text-[10px] w-4 h-4 rounded-full flex items-center justify-center">
                   {cantidadTotal}
                 </span>
               )}
@@ -818,98 +769,118 @@ export function Landing() {
           </div>
         </div>
 
-        {/* Mobile Menu Dropdown */}
-        <div className={`md:hidden absolute top-full left-0 w-full bg-[#1A1A1A] border-t border-[#333] transition-all duration-300 overflow-hidden ${isMobileMenuOpen ? "max-h-[400px]" : "max-h-0 border-transparent"}`}>
-          <div className="flex flex-col p-6 space-y-4">
-            <a href="#coleccion" onClick={() => setIsMobileMenuOpen(false)} className="text-[#F8F5F2] text-lg font-serif tracking-wide border-b border-[#333] pb-2">Colección</a>
-            <a href="#decants" onClick={() => setIsMobileMenuOpen(false)} className="text-[#F8F5F2] text-lg font-serif tracking-wide border-b border-[#333] pb-2">Decants</a>
-            <a href="#test" onClick={() => setIsMobileMenuOpen(false)} className="text-[#F8F5F2] text-lg font-serif tracking-wide border-b border-[#333] pb-2">Test Olfativo</a>
-            <a href="#contacto" onClick={() => setIsMobileMenuOpen(false)} className="text-[#F8F5F2] text-lg font-serif tracking-wide pb-2">Contacto</a>
+        {/* Menú desplegable en celular */}
+        <div className={`md:hidden absolute top-full left-0 w-full bg-[#0A0A09] border-t transition-all duration-200 overflow-hidden ${isMobileMenuOpen ? "max-h-[400px] border-[#2F2E2B]" : "max-h-0 border-transparent"}`}>
+          <div className="flex flex-col px-6 py-4">
+            {[
+              ["#coleccion", "Catálogo"],
+              ["#decants", "Decants"],
+              ["#test", "Test olfativo"],
+              ["#contacto", "Tienda y contacto"],
+            ].map(([href, label]) => (
+              <a key={href} href={href} onClick={() => setIsMobileMenuOpen(false)} className="font-serif text-lg text-[#ECE6DA] py-3 border-b border-[#2F2E2B] last:border-b-0">
+                {label}
+              </a>
+            ))}
           </div>
         </div>
       </nav>
 
-      {/* HERO SECTION */}
-      <section className="relative h-[100dvh] w-full flex items-center justify-center overflow-hidden bg-[#0a0a0a]">
-        {/* Background Image with Dark Overlay */}
-        <div className="absolute inset-0">
-          <img 
-            src="/images/fraganti-hero.jpg" 
-            alt="Luxury perfume macro" 
-            className="w-full h-full object-cover object-center scale-105"
-            style={{ transform: "scale(1.05)", filter: "brightness(0.8)" }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#1a1a1a]/70 via-[#1a1a1a]/50 to-[#1a1a1a]/90"></div>
-          {/* Noise texture overlay */}
-          <div className="absolute inset-0 opacity-[0.03] mix-blend-overlay pointer-events-none" style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E')" }}></div>
-          {/* Transición suave hacia el tono hueso de la siguiente sección, en vez de un corte duro */}
-          <div className="absolute bottom-0 inset-x-0 h-28 md:h-40 bg-gradient-to-b from-transparent to-[#F8F5F2]/70"></div>
-        </div>
+      {/* PORTADA — una foto real de producto, el titular de la marca y un botón */}
+      <section className="relative overflow-hidden bg-[#121211]">
+        {/* La huella en grande, tono sobre tono, como los stickers negro sobre negro */}
+        <span
+          aria-hidden="true"
+          className="fr-huella pointer-events-none absolute -left-32 md:-left-36 top-24 w-[300px] h-[495px] md:w-[440px] md:h-[725px] text-[#171716]"
+        />
 
-        <div className="relative z-10 flex flex-col items-center text-center px-6 max-w-4xl mx-auto mt-20">
-          <FadeIn delay={300} className="mb-6">
-            <span className="inline-block py-1.5 px-4 border border-[#C9A96E]/50 rounded-full text-xs md:text-sm tracking-widest text-[#F8F5F2] bg-[#1A1A1A]/30 backdrop-blur-sm">
-              <span className="text-[#C9A96E]">✦</span> 100% ORIGINALES • ENVÍOS A TODO COLOMBIA
-            </span>
-          </FadeIn>
-          
-          <FadeIn delay={500}>
-            <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl text-[#F8F5F2] font-light leading-tight mb-2 drop-shadow-lg">
-              Descubre tu <i className="font-serif italic text-[#F8F5F2]">esencia.</i>
+        <div className="relative max-w-[1240px] mx-auto px-6 lg:px-12 pt-28 md:pt-32 pb-16 md:pb-20 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-8 items-center md:min-h-[88dvh]">
+          <div className="md:col-span-7">
+            <p className="fr-label mb-6">Caucasia · Originales árabes y de diseñador</p>
+            <h1 className="fr-display text-[#ECE6DA]">
+              Perfumes que <br className="hidden sm:block" />dejan huella.
             </h1>
-          </FadeIn>
-          
-          <FadeIn delay={700}>
-            <h2 className="font-serif text-4xl md:text-6xl lg:text-7xl gold-gradient font-medium mb-8 drop-shadow-md">
-              Vive el lujo.
-            </h2>
-          </FadeIn>
-          
-          <FadeIn delay={900}>
-            <p className="text-[#F8F5F2]/80 text-lg md:text-xl font-light mb-12 max-w-2xl mx-auto">
-              Perfumes originales que cuentan tu historia. De los exóticos aromas árabes a la precisión de las casas de diseño.
+            <p className="mt-7 text-[17px] leading-relaxed text-[#D9D1C3] max-w-[30rem]">
+              Originales y sellados, elegidos por alguien que sabe de esto. Cuéntanos para qué, cuándo y cómo eres, y te ayudamos a encontrar tu firma.
             </p>
-          </FadeIn>
-          
-          <FadeIn delay={1100} className="flex flex-col sm:flex-row items-center gap-4 w-full justify-center">
-            <a href="#coleccion" className="btn-gold px-8 py-4 rounded-sm font-medium tracking-wide w-full sm:w-auto text-sm flex items-center justify-center gap-2">
-              EXPLORAR LA COLECCIÓN <ChevronRight size={16} />
-            </a>
-            <a href="#test" className="btn-outline-cream px-8 py-4 rounded-sm font-medium tracking-wide w-full sm:w-auto text-sm backdrop-blur-sm">
-              ENCUENTRA TU AROMA
-            </a>
-          </FadeIn>
+            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
+              <a href="#coleccion" className="btn-primary">Ver catálogo</a>
+              <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="fr-link text-[15px]">
+                Hablar con un asesor
+              </a>
+            </div>
+          </div>
+
+          {/* La foto sale del catálogo: el último perfume que subas con foto y en stock */}
+          <figure className="md:col-span-5 lg:col-start-8">
+            <button
+              type="button"
+              onClick={() => fotoPortada && setQuickViewId(fotoPortada.id)}
+              className="fr-zoom block w-full aspect-[4/5] overflow-hidden rounded-[2px] bg-[#1D1C1A]"
+              aria-label={fotoPortada ? `Ver ${fotoPortada.name}` : "Cargando foto"}
+            >
+              {fotoPortada && (
+                <img
+                  src={resolverImagen(fotoPortada.image)}
+                  alt={fotoPortada.name}
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </button>
+            <figcaption className="mt-4 flex items-baseline justify-between gap-4 min-h-[1.5rem]">
+              <span className="fr-label shrink-0">Recién llegado</span>
+              {fotoPortada && (
+                <button type="button" onClick={() => setQuickViewId(fotoPortada.id)} className="text-sm text-[#ECE6DA] truncate hover:text-[#9AA684] transition-colors duration-200">
+                  {fotoPortada.name}
+                </button>
+              )}
+            </figcaption>
+          </figure>
         </div>
 
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce z-10 text-[#F8F5F2]/50">
-          <ArrowDown size={24} strokeWidth={1} />
+        {/* Por qué nos eligen — tres razones, sin adornos */}
+        <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
+          <ul className="max-w-[1240px] mx-auto px-6 lg:px-12 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-14">
+            {[
+              ["Original, siempre", "Sellados y con origen claro. Nunca réplicas."],
+              ["Asesoría de verdad", "Te preguntamos antes de recomendarte, y te dejamos probar con calma."],
+              ["Se siente distinto", "Empaque negro con la huella. Desde Caucasia, con envíos a toda Colombia."],
+            ].map(([titulo, texto]) => (
+              <li key={titulo}>
+                <h2 className="text-[17px] text-[#ECE6DA] mb-1.5" style={{ fontStretch: "112%", fontWeight: 600 }}>{titulo}</h2>
+                <p className="text-[15px] text-[#8B867C] leading-relaxed">{texto}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       {/* COLECCIÓN DE PERFUMES */}
-      <section id="coleccion" className="py-24 px-6 lg:px-12 max-w-7xl mx-auto bg-[#F8F5F2]">
+      <section id="coleccion" className="py-20 md:py-28 px-6 lg:px-12 max-w-[1240px] mx-auto bg-[#121211] scroll-mt-16">
         <FadeIn>
-          <div className="flex flex-col items-center mb-12">
-            <h2 className="font-serif text-4xl md:text-5xl text-[#1A1A1A] mb-4 text-center">Nuestra Colección</h2>
-            <div className="h-[1px] w-24 bg-[#C9A96E] mb-10"></div>
+          <div className="flex flex-col items-start mb-12">
+            <p className="fr-label mb-3">Catálogo</p>
+            <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-3">Encuentra tu firma</h2>
+            <p className="text-[#8B867C] max-w-xl mb-10">Árabes primero, porque son nuestro fuerte, y de diseñador. Todos originales y sellados.</p>
 
             {/* Búsqueda + Orden */}
             <div className="flex flex-col sm:flex-row gap-3 w-full max-w-2xl mb-5">
               <div className="relative flex-1">
-                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A0A0A0]" />
+                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8B867C]" />
                 <input
                   ref={searchInputRef}
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Buscar por nombre o por a qué está inspirado..."
-                  className="w-full pl-11 pr-4 py-3 rounded-full border border-[#d1cec7] bg-white text-sm outline-none focus:border-[#C9A96E] transition-colors"
+                  placeholder="Buscar un perfume"
+                  className="w-full pl-11 pr-4 py-3 rounded-[2px] border border-[#2F2E2B] bg-[#1D1C1A] text-sm outline-none focus:border-[#9AA684] transition-colors"
                 />
               </div>
               <select
                 value={orden}
                 onChange={(e) => setOrden(e.target.value as OrdenCatalogo)}
-                className="px-4 py-3 rounded-full border border-[#d1cec7] bg-white text-sm outline-none focus:border-[#C9A96E] cursor-pointer"
+                className="px-4 py-3 rounded-[2px] border border-[#2F2E2B] bg-[#1D1C1A] text-sm outline-none focus:border-[#9AA684] cursor-pointer"
                 aria-label="Ordenar por"
               >
                 {OPCIONES_ORDEN.map((op) => (
@@ -920,20 +891,20 @@ export function Landing() {
 
             {/* Resumen de filtros activos — se ve de un vistazo qué está aplicado y se puede quitar uno por uno */}
             {chipsActivos.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-2 w-full max-w-2xl mb-6">
+              <div className="flex flex-wrap items-center gap-2 w-full max-w-2xl mb-6">
                 {chipsActivos.map((chip) => (
                   <button
                     key={chip.key}
                     onClick={chip.onQuitar}
-                    className="flex items-center gap-1.5 bg-[#1A1A1A] text-[#F8F5F2] text-xs font-medium pl-3 pr-2 py-1.5 rounded-full hover:bg-[#333] transition-colors"
+                    className="flex items-center gap-1.5 bg-[#1D1C1A] border border-[#2F2E2B] text-[#ECE6DA] text-xs font-medium pl-3 pr-2 py-1.5 rounded-[2px] hover:border-[#ECE6DA] transition-colors duration-200"
                   >
                     {chip.label}
-                    <X size={12} className="text-[#C9A96E]" />
+                    <X size={12} className="text-[#9AA684]" />
                   </button>
                 ))}
                 <button
                   onClick={limpiarFiltros}
-                  className="text-xs text-[#A0A0A0] underline hover:text-red-600 transition-colors ml-1"
+                  className="text-xs text-[#8B867C] underline hover:text-[#C7614E] transition-colors ml-1"
                 >
                   Limpiar todo
                 </button>
@@ -943,36 +914,36 @@ export function Landing() {
             {/* Un solo botón de entrada a todos los filtros — familia, género, presentación y notas */}
             <button
               onClick={() => setPanelFiltrosAbierto((v) => !v)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm border transition-all duration-300 ${
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-[2px] text-sm border transition-colors duration-200 ${
                 panelFiltrosAbierto || filtroFamilias.length > 0 || filtroGeneros.length > 0 || filtroConcentraciones.length > 0 || filtroAromas.length > 0 || filtroInspirados.length > 0 || soloDecants || soloOfertas
-                ? "bg-[#C9A96E] text-[#1A1A1A] border-[#C9A96E]"
-                : "bg-transparent text-[#5A5A5A] border-[#d1cec7] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
+                : "bg-transparent text-[#8B867C] border-[#2F2E2B] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
               }`}
             >
               <SlidersHorizontal size={14} />
               Filtros
               {(filtroFamilias.length + filtroGeneros.length + filtroConcentraciones.length + filtroAromas.length + filtroInspirados.length + Number(soloDecants) + Number(soloOfertas)) > 0 &&
                 ` (${filtroFamilias.length + filtroGeneros.length + filtroConcentraciones.length + filtroAromas.length + filtroInspirados.length + Number(soloDecants) + Number(soloOfertas)})`}
-              <ChevronRight size={14} className={`transition-transform duration-300 ${panelFiltrosAbierto ? "rotate-90" : ""}`} />
+              <ChevronRight size={14} className={`transition-transform duration-200 ${panelFiltrosAbierto ? "rotate-90" : ""}`} />
             </button>
 
             {/* Panel de filtros: familia, género, presentación y notas — agrupados y rotulados, no palabras sueltas */}
             {panelFiltrosAbierto && (
-              <div className="w-full max-w-3xl bg-white border border-[#E5E0D5] rounded-xl p-6 md:p-8 mt-4 text-left">
-                <p className="text-[11px] text-[#A0A0A0] mb-5 -mt-1">
+              <div className="w-full max-w-3xl bg-[#1D1C1A] border border-[#2F2E2B] rounded-[2px] p-6 md:p-8 mt-4 text-left">
+                <p className="text-[11px] text-[#8B867C] mb-5 -mt-1">
                   La familia se calcula con las notas de cada perfume. Si marcas varias familias verás perfumes de cualquiera de ellas; si marcas varias notas, solo los que tengan todas.
                 </p>
                 <div className="mb-6">
-                  <span className="block text-xs font-semibold uppercase tracking-widest text-[#B89250] mb-2.5">Familia olfativa</span>
+                  <span className="fr-label block !text-[#9AA684] mb-2.5">Familia olfativa</span>
                   <div className="flex flex-wrap gap-2">
                     {familiasDisponibles.map((familia) => (
                       <button
                         key={familia}
                         onClick={() => setFiltroFamilias((prev) => toggleEnLista(prev, familia))}
-                        className={`px-4 py-1.5 rounded-full text-xs border transition-colors ${
+                        className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors ${
                           filtroFamilias.includes(familia)
-                          ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                          : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                          ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
+                          : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
                         }`}
                       >
                         {familia}
@@ -981,20 +952,20 @@ export function Landing() {
                   </div>
                 </div>
 
-                <div className="h-px bg-[#F0EEE9] mb-6"></div>
+                <div className="h-px bg-[#2F2E2B] mb-6"></div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                   <div>
-                    <span className="block text-xs font-semibold uppercase tracking-widest text-[#B89250] mb-2.5">Género</span>
+                    <span className="fr-label block !text-[#9AA684] mb-2.5">Género</span>
                     <div className="flex flex-wrap gap-2">
                       {GENEROS_CATALOGO.map((genero) => (
                         <button
                           key={genero}
                           onClick={() => setFiltroGeneros((prev) => toggleEnLista(prev, genero))}
-                          className={`px-4 py-1.5 rounded-full text-xs border transition-colors ${
+                          className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors ${
                             filtroGeneros.includes(genero)
-                            ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                            : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                            ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
+                            : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
                           }`}
                         >
                           {genero}
@@ -1004,16 +975,16 @@ export function Landing() {
                   </div>
 
                   <div>
-                    <span className="block text-xs font-semibold uppercase tracking-widest text-[#B89250] mb-2.5">Concentración</span>
+                    <span className="fr-label block !text-[#9AA684] mb-2.5">Concentración</span>
                     <div className="flex flex-wrap gap-2">
                       {CONCENTRACIONES_CATALOGO.map((c) => (
                         <button
                           key={c}
                           onClick={() => setFiltroConcentraciones((prev) => toggleEnLista(prev, c))}
-                          className={`px-4 py-1.5 rounded-full text-xs border transition-colors ${
+                          className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors ${
                             filtroConcentraciones.includes(c)
-                            ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                            : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                            ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
+                            : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
                           }`}
                         >
                           {c}
@@ -1023,24 +994,24 @@ export function Landing() {
                   </div>
 
                   <div>
-                    <span className="block text-xs font-semibold uppercase tracking-widest text-[#B89250] mb-2.5">Presentación</span>
+                    <span className="fr-label block !text-[#9AA684] mb-2.5">Presentación</span>
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => setSoloDecants((v) => !v)}
-                        className={`px-4 py-1.5 rounded-full text-xs border transition-colors flex items-center gap-1.5 ${
+                        className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors flex items-center gap-1.5 ${
                           soloDecants
-                          ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                          : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                          ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
+                          : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
                         }`}
                       >
                         <Droplets size={12} /> Solo Decants
                       </button>
                       <button
                         onClick={() => setSoloOfertas((v) => !v)}
-                        className={`px-4 py-1.5 rounded-full text-xs border transition-colors flex items-center gap-1.5 ${
+                        className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors flex items-center gap-1.5 ${
                           soloOfertas
-                          ? "bg-red-600 text-white border-red-600"
-                          : "border-[#d1cec7] text-[#5A5A5A] hover:border-red-600 hover:text-red-600"
+                          ? "bg-[#C7614E] text-[#ECE6DA] border-[#C7614E]"
+                          : "border-[#2F2E2B] text-[#8B867C] hover:border-[#C7614E] hover:text-[#C7614E]"
                         }`}
                       >
                         <Tag size={12} /> En Oferta
@@ -1049,19 +1020,19 @@ export function Landing() {
                   </div>
                 </div>
 
-                <div className="h-px bg-[#F0EEE9] mb-6"></div>
+                <div className="h-px bg-[#2F2E2B] mb-6"></div>
 
                 <div>
-                  <span className="block text-xs font-semibold uppercase tracking-widest text-[#B89250] mb-2.5">Notas y aromas</span>
+                  <span className="fr-label block !text-[#9AA684] mb-2.5">Notas y aromas</span>
                   <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto custom-scrollbar pr-1">
                     {todosLosAromas.map((aroma) => (
                       <button
                         key={aroma}
                         onClick={() => setFiltroAromas((prev) => toggleEnLista(prev, aroma))}
-                        className={`px-3 py-1.5 rounded-full text-xs border transition-colors flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-[2px] text-xs border transition-colors flex items-center gap-1.5 ${
                           filtroAromas.includes(aroma)
-                          ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                          : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                          ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
+                          : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
                         }`}
                       >
                         <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: acordeDeNota(aroma)?.color || "#C9C4B8" }} />
@@ -1073,18 +1044,18 @@ export function Landing() {
 
                 {todosLosInspirados.length > 0 && (
                   <>
-                    <div className="h-px bg-[#F0EEE9] my-6"></div>
+                    <div className="h-px bg-[#2F2E2B] my-6"></div>
                     <div>
-                      <span className="block text-xs font-semibold uppercase tracking-widest text-[#B89250] mb-2.5">Inspirado en</span>
+                      <span className="fr-label block !text-[#9AA684] mb-2.5">Inspirado en</span>
                       <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto custom-scrollbar pr-1">
                         {todosLosInspirados.map((insp) => (
                           <button
                             key={insp}
                             onClick={() => setFiltroInspirados((prev) => toggleEnLista(prev, insp))}
-                            className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
+                            className={`px-3 py-1.5 rounded-[2px] text-xs border transition-colors ${
                               filtroInspirados.includes(insp)
-                              ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                              : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                              ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
+                              : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
                             }`}
                           >
                             {insp}
@@ -1096,9 +1067,9 @@ export function Landing() {
                 )}
 
                 {hayFiltrosActivos && (
-                  <div className="mt-6 pt-5 border-t border-[#F0EEE9] flex items-center justify-between flex-wrap gap-3">
-                    <span className="text-xs text-[#A0A0A0]">{filteredProducts.length} resultado{filteredProducts.length === 1 ? "" : "s"}</span>
-                    <button onClick={limpiarFiltros} className="text-sm text-[#C9A96E] underline hover:text-[#1A1A1A] transition-colors">
+                  <div className="mt-6 pt-5 border-t border-[#2F2E2B] flex items-center justify-between flex-wrap gap-3">
+                    <span className="text-xs text-[#8B867C]">{filteredProducts.length} resultado{filteredProducts.length === 1 ? "" : "s"}</span>
+                    <button onClick={limpiarFiltros} className="text-sm text-[#9AA684] underline hover:text-[#ECE6DA] transition-colors">
                       Limpiar todos los filtros
                     </button>
                   </div>
@@ -1108,7 +1079,7 @@ export function Landing() {
           </div>
         </FadeIn>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-14">
           {productosAMostrar.map((product, index) => (
             <ProductCard
               key={product.id}
@@ -1125,9 +1096,9 @@ export function Landing() {
           <div className="text-center mt-14">
             <button
               onClick={() => setMostrarTodoElCatalogo(true)}
-              className="border border-[#1A1A1A] text-[#1A1A1A] px-10 py-4 rounded-sm font-medium tracking-wide text-sm hover:bg-[#1A1A1A] hover:text-[#F8F5F2] transition-colors"
+              className="btn-ghost"
             >
-              VER TODO EL CATÁLOGO ({filteredProducts.length})
+              Ver todo el catálogo ({filteredProducts.length})
             </button>
           </div>
         )}
@@ -1139,7 +1110,7 @@ export function Landing() {
                 setMostrarTodoElCatalogo(false);
                 document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="text-sm text-[#C9A96E] underline hover:text-[#1A1A1A] transition-colors"
+              className="text-sm text-[#9AA684] underline hover:text-[#ECE6DA] transition-colors"
             >
               Mostrar menos
             </button>
@@ -1147,51 +1118,49 @@ export function Landing() {
         )}
 
         {filteredProducts.length === 0 && (
-          <div className="text-center py-20 text-[#5A5A5A]">
+          <div className="text-center py-20 text-[#8B867C]">
             <p>No se encontraron perfumes con esos filtros.</p>
-            <button onClick={limpiarFiltros} className="mt-4 text-[#C9A96E] underline">Ver todos</button>
+            <button onClick={limpiarFiltros} className="mt-4 text-[#9AA684] underline">Ver todos</button>
           </div>
         )}
       </section>
 
       {/* TEST DE PERSONALIDAD OLFATIVA */}
-      <section id="test" className="py-24 px-6 bg-[#F8F5F2]">
-        <div className="max-w-4xl mx-auto">
+      <section id="test" className="pt-4 pb-20 md:pb-28 px-6 lg:px-12 bg-[#121211] scroll-mt-16">
+        <div className="max-w-[1240px] mx-auto">
           <FadeIn>
-            <div className="text-center mb-12">
-              <span className="text-[#C9A96E] text-sm font-semibold tracking-widest uppercase mb-3 block">Test Interactivo</span>
-              <h2 className="font-serif text-4xl md:text-5xl text-[#1A1A1A] mb-4">¿Cuál es tu aroma ideal?</h2>
-              <p className="text-[#5A5A5A] max-w-xl mx-auto">Responde 4 preguntas y encuentra la fragancia perfecta que hable por ti.</p>
+            <div className="mb-12">
+              <p className="fr-label mb-3">Test olfativo</p>
+              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">¿No sabes por dónde empezar?</h2>
+              <p className="text-[#8B867C] max-w-xl">Cuatro preguntas y te decimos cuál de nuestros perfumes va contigo.</p>
             </div>
           </FadeIn>
 
-          <div className="rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.08)] overflow-hidden border border-[#E8E8E8] min-h-[420px] flex flex-col md:flex-row">
+          <div className="rounded-[2px] overflow-hidden border border-[#2F2E2B] min-h-[420px] flex flex-col md:flex-row">
             {quizStep < 4 ? (
               <>
                 {/* Panel oscuro: número de pregunta + progreso */}
-                <div className={`bg-[#1A1A1A] px-6 md:px-8 py-6 md:py-10 md:w-[38%] flex flex-row md:flex-col items-center md:items-start justify-between gap-4 transition-opacity duration-300 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
+                <div className={`bg-[#0A0A09] px-6 md:px-8 py-6 md:py-10 md:w-[38%] flex flex-row md:flex-col items-center md:items-start justify-between gap-4 transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
                   <div className="flex items-center gap-4 md:flex-col md:items-start">
-                    <div className="w-11 h-11 rounded-full border border-[#C9A96E]/50 flex items-center justify-center flex-shrink-0 md:mb-6">
-                      <img src="/images/logo-fraganti.png" alt="" className="w-6 h-6 object-contain opacity-80" />
-                    </div>
+                    <span className="fr-huella block w-5 h-8 text-[#ECE6DA] flex-shrink-0 md:mb-6" aria-hidden="true" />
                     <div>
-                      <span className="font-sans text-[10px] tracking-[0.14em] uppercase text-[#C9A96E]">Pregunta</span>
-                      <div className="font-serif text-4xl md:text-6xl leading-none text-[#F8F5F2] mt-1">
+                      <span className="fr-label">Pregunta</span>
+                      <div className="font-serif text-4xl md:text-6xl leading-none text-[#ECE6DA] mt-1">
                         {String(quizStep + 1).padStart(2, "0")}
                       </div>
-                      <div className="font-sans text-xs text-[#8A8A8A] mt-1">de 04</div>
+                      <div className="font-sans text-xs text-[#8B867C] mt-1">de 04</div>
                     </div>
                   </div>
                   <div className="flex gap-1.5 md:flex-col md:mt-10">
                     {[0, 1, 2, 3].map((step) => (
-                      <div key={step} className={`w-5 h-[3px] md:w-5 md:h-[3px] rounded-full ${step <= quizStep ? "bg-[#C9A96E]" : "bg-[#444]"}`}></div>
+                      <div key={step} className={`w-5 h-[3px] md:w-5 md:h-[3px] rounded-full ${step <= quizStep ? "bg-[#9AA684]" : "bg-[#2F2E2B]"}`}></div>
                     ))}
                   </div>
                 </div>
 
                 {/* Panel claro: pregunta + respuestas */}
-                <div className={`bg-[#F8F5F2] px-6 md:px-8 py-10 md:w-[62%] flex flex-col justify-center transition-opacity duration-300 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
-                  <h3 className="font-serif text-2xl md:text-3xl text-[#1A1A1A] mb-6 leading-snug">
+                <div className={`bg-[#1D1C1A] px-6 md:px-10 py-10 md:w-[62%] flex flex-col justify-center transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
+                  <h3 className="font-serif text-2xl md:text-3xl text-[#ECE6DA] mb-6 leading-snug">
                     {QUIZ_QUESTIONS[quizStep].question}
                   </h3>
                   <div>
@@ -1199,10 +1168,10 @@ export function Landing() {
                       <button
                         key={idx}
                         onClick={() => handleQuizAnswer(option)}
-                        className="w-full flex items-baseline gap-4 py-4 border-b border-[#E5E0D5] last:border-b-0 text-left group hover:pl-1.5 transition-all duration-200"
+                        className="w-full flex items-baseline gap-4 py-4 border-b border-[#2F2E2B] last:border-b-0 text-left group hover:pl-1.5 transition-all duration-200"
                       >
-                        <span className="font-serif text-sm text-[#C9A96E] flex-shrink-0">{String.fromCharCode(65 + idx)}</span>
-                        <span className="font-medium text-[#333] group-hover:text-[#1A1A1A] transition-colors">{option.label}</span>
+                        <span className="font-serif text-sm text-[#9AA684] flex-shrink-0">{String.fromCharCode(65 + idx)}</span>
+                        <span className="font-medium text-[#D9D1C3] group-hover:text-[#ECE6DA] transition-colors">{option.label}</span>
                       </button>
                     ))}
                   </div>
@@ -1210,219 +1179,180 @@ export function Landing() {
               </>
             ) : quizMatch ? (
               <>
-                {/* Panel oscuro: foto del match, más grande y centrada, con halo dorado */}
-                <div className={`bg-[#1A1A1A] px-6 md:px-8 py-8 md:py-10 md:w-[38%] flex flex-row md:flex-col items-center justify-center gap-5 md:gap-0 text-left md:text-center transition-all duration-700 ease-out ${quizAnimating ? "opacity-0 scale-95" : "opacity-100 scale-100"}`}>
+                {/* Panel oscuro: foto del perfume recomendado */}
+                <div className={`bg-[#0A0A09] px-6 md:px-8 py-8 md:py-10 md:w-[38%] flex flex-row md:flex-col items-center justify-center gap-5 md:gap-0 text-left md:text-center transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
                   <div className="relative flex-shrink-0">
-                    <div className="absolute inset-0 bg-[#C9A96E] rounded-full blur-2xl opacity-30"></div>
-                    <div className="relative w-24 h-24 md:w-40 md:h-40 rounded-full border-2 border-[#C9A96E] overflow-hidden">
+                    <div className="relative w-24 h-[120px] md:w-40 md:h-[200px] rounded-[2px] overflow-hidden">
                       <img src={resolverImagen(quizMatch.image)} alt={quizMatch.name} className="w-full h-full object-cover" />
                     </div>
                   </div>
                   <div className="md:mt-6">
-                    <span className="inline-flex items-center gap-1.5 font-sans text-[10px] tracking-[0.14em] uppercase text-[#C9A96E]">
-                      <Star size={11} fill="currentColor" /> Tu Match
+                    <span className="fr-label inline-flex items-center gap-1.5 !text-[#9AA684]">
+                      Tu perfume
                     </span>
-                    <div className="font-serif text-xl md:text-2xl leading-tight text-[#F8F5F2] mt-1">Perfecto</div>
+                    <div className="font-serif text-xl md:text-2xl leading-tight text-[#ECE6DA] mt-1">Este va contigo</div>
                   </div>
                 </div>
 
                 {/* Panel claro: detalle del perfume + CTA */}
-                <div className={`bg-[#F8F5F2] px-6 md:px-8 py-10 md:w-[62%] flex flex-col justify-center transition-all duration-700 ease-out ${quizAnimating ? "opacity-0 scale-95" : "opacity-100 scale-100"}`}>
-                  <h3 className="font-serif text-3xl md:text-4xl text-[#1A1A1A] mb-2">
+                <div className={`bg-[#1D1C1A] px-6 md:px-10 py-10 md:w-[62%] flex flex-col justify-center transition-opacity duration-200 ${quizAnimating ? "opacity-0" : "opacity-100"}`}>
+                  <h3 className="font-serif text-3xl md:text-4xl text-[#ECE6DA] mb-2">
                     {quizMatch.name}
                   </h3>
-                  <p className="font-serif italic text-[#5A5A5A] mb-5 text-lg">
+                  <p className="text-[#8B867C] mb-5 text-[17px]">
                     {quizMatch.family} · {quizMatch.notasCorta}
                   </p>
-                  <p className="text-[#333] text-sm leading-relaxed mb-8">
+                  <p className="text-[#D9D1C3] text-sm leading-relaxed mb-8">
                     Basado en tu estilo <strong>{quizAnswers[0]?.label.toLowerCase()}</strong> y tu preferencia por notas <strong>{quizAnswers[3]?.label.toLowerCase()}</strong>, esta fragancia de nuestra colección es la que mejor encaja contigo.
                   </p>
 
                   <div className="flex flex-col sm:flex-row gap-4 items-start">
                     <button
                       onClick={() => setQuickViewId(quizMatch.id)}
-                      className="btn-gold px-8 py-4 rounded-sm font-medium tracking-wide text-sm w-full sm:w-auto"
+                      className="btn-primary w-full sm:w-auto"
                     >
-                      VER PERFUME
+                      Ver perfume
                     </button>
-                    <button onClick={resetQuiz} className="text-[#A0A0A0] text-sm underline hover:text-[#1A1A1A] transition-colors">
+                    <button onClick={resetQuiz} className="text-[#8B867C] text-sm underline hover:text-[#ECE6DA] transition-colors">
                       Volver a empezar
                     </button>
                   </div>
                 </div>
               </>
             ) : (
-              <div className="w-full bg-[#F8F5F2] flex flex-col items-center justify-center text-center text-[#5A5A5A] py-20 px-8">
+              <div className="w-full bg-[#121211] flex flex-col items-center justify-center text-center text-[#8B867C] py-20 px-8">
                 <p className="mb-4">Todavía estamos cargando el catálogo — dale un segundo e inténtalo de nuevo.</p>
-                <button onClick={resetQuiz} className="text-[#C9A96E] underline text-sm">Reintentar</button>
+                <button onClick={resetQuiz} className="text-[#9AA684] underline text-sm">Reintentar</button>
               </div>
             )}
           </div>
         </div>
       </section>
 
-      {/* DECANTS SECTION — ahora con más protagonismo gráfico, ya que absorbe el espacio que dejó "Experiencia Sensorial" */}
-      <section id="decants" className="relative py-28 md:py-36 overflow-hidden bg-[#1A1A1A]">
-        <div className="absolute inset-0">
-          <img
-            src="/images/fraganti-decants.jpg"
-            alt="Perfume Decants"
-            className="w-full h-full object-cover opacity-45"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1A1A1A] via-[#1A1A1A]/70 to-[#1A1A1A]/40"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1A1A1A]/60 via-transparent to-[#1A1A1A]/60"></div>
-          {/* Transiciones suaves hacia el hueso de Test olfativo (arriba) y Contacto (abajo) */}
-          <div className="absolute top-0 inset-x-0 h-24 md:h-32 bg-gradient-to-b from-[#F8F5F2]/60 to-transparent"></div>
-          <div className="absolute bottom-0 inset-x-0 h-24 md:h-32 bg-gradient-to-t from-[#F8F5F2]/60 to-transparent"></div>
-        </div>
-
-        <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-12 text-center">
-          <FadeIn>
-            <span className="text-[#C9A96E] text-sm font-semibold tracking-widest uppercase mb-4 block">Prueba antes de comprar</span>
-            <h2 className="font-serif text-4xl md:text-6xl lg:text-7xl text-[#F8F5F2] font-light mb-6 leading-tight">
-              Decants — <i className="italic text-[#C9A96E]">tu portal</i> al lujo.
-            </h2>
-            <p className="text-[#D9D5CC] text-lg md:text-xl mb-12 font-light max-w-2xl mx-auto">
-              Prueba cualquier fragancia premium en presentaciones de <strong className="text-[#F8F5F2] font-medium">5ml y 10ml</strong> antes de invertir en el frasco completo. Portabilidad, exclusividad y la libertad de descubrir nuevos aromas.
-            </p>
-          </FadeIn>
-
-          <FadeIn delay={150}>
-            <div className="flex flex-wrap justify-center gap-4 md:gap-6 mb-16">
-              <div className="flex items-center gap-2.5 bg-[#1C1C1C]/60 backdrop-blur-md border border-[#333] px-5 py-3 rounded-full">
-                <Check size={16} className="text-[#C9A96E] shrink-0" />
-                <span className="text-[#F8F5F2] text-sm font-light">100% originales garantizados</span>
-              </div>
-              <div className="flex items-center gap-2.5 bg-[#1C1C1C]/60 backdrop-blur-md border border-[#333] px-5 py-3 rounded-full">
-                <Check size={16} className="text-[#C9A96E] shrink-0" />
-                <span className="text-[#F8F5F2] text-sm font-light">
+      {/* DECANTS — banda negra, sin foto de fondo ni degradados: los protagonistas son los frascos reales */}
+      <section id="decants" className="relative py-20 md:py-28 bg-[#0A0A09] border-y border-[#2F2E2B] scroll-mt-16">
+        <div className="max-w-[1240px] mx-auto px-6 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 mb-12 md:mb-14 items-end">
+            <FadeIn className="lg:col-span-7">
+              <p className="fr-label mb-3">Prueba antes de comprar</p>
+              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-5">Decants de 5 y 10 ml</h2>
+              <p className="text-[#D9D1C3] text-[17px] leading-relaxed max-w-xl">
+                Llévate el perfume en pequeño, úsalo unos días y decide con calma. Si te enamora, vas por el frasco completo.
+              </p>
+            </FadeIn>
+            <FadeIn delay={100} className="lg:col-span-5">
+              <ul className="space-y-3 text-[15px] text-[#D9D1C3] border-l border-[#2F2E2B] pl-6">
+                <li className="flex items-center gap-3"><Check size={16} className="text-[#9AA684] shrink-0" /> Del mismo frasco original y sellado</li>
+                <li className="flex items-center gap-3">
+                  <Check size={16} className="text-[#9AA684] shrink-0" />
                   {precioDecantMinimo
-                    ? <>Desde <strong className="text-[#C9A96E] font-medium">{formatearCOP(precioDecantMinimo)}</strong></>
-                    : "Precios accesibles"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5 bg-[#1C1C1C]/60 backdrop-blur-md border border-[#333] px-5 py-3 rounded-full">
-                <Check size={16} className="text-[#C9A96E] shrink-0" />
-                <span className="text-[#F8F5F2] text-sm font-light">Envíos en 24/48h a toda Colombia</span>
-              </div>
-            </div>
-          </FadeIn>
+                    ? <span>Desde <span className="fr-price text-[#ECE6DA]">{formatearCOP(precioDecantMinimo)}</span></span>
+                    : "Precios para probar sin miedo"}
+                </li>
+                <li className="flex items-center gap-3"><Check size={16} className="text-[#9AA684] shrink-0" /> Envíos en 24 a 48 horas a toda Colombia</li>
+              </ul>
+            </FadeIn>
+          </div>
 
-          {/* Vitrina real de perfumes disponibles en decant — protagonista visual de la sección */}
+          {/* Vitrina real de perfumes disponibles en decant */}
           {productosConDecants.length > 0 ? (
-            <FadeIn delay={250}>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 md:gap-7 mb-14 max-w-5xl mx-auto">
-                {productosConDecants.slice(0, 8).map((p, index) => {
-                  const key = (["decant5", "decant10"] as const).find((k) => p.formatos[k].disponible)!;
-                  const info = p.formatos[key];
-                  return (
-                    <FadeIn key={p.id} delay={300 + index * 80}>
-                      <button
-                        onClick={() => setQuickViewId(p.id)}
-                        className="group w-full text-left"
-                      >
-                        <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F5DC]/10 mb-3 border border-[#333] group-hover:border-[#C9A96E]/70 transition-all duration-300 group-hover:-translate-y-1 shadow-lg shadow-black/20">
-                          <img
-                            src={resolverImagen(p.imagenAbierta || p.image)}
-                            alt={p.name}
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-cover mix-blend-luminosity opacity-90 group-hover:opacity-100 group-hover:mix-blend-normal transition-all duration-300"
-                          />
-                          <span className="absolute top-2.5 right-2.5 bg-[#C9A96E] text-[#1A1A1A] text-[10px] font-bold px-2.5 py-1 rounded-full tracking-wide">
-                            {key === "decant5" ? "5ML" : "10ML"}
-                          </span>
-                        </div>
-                        <p className="text-[#F8F5F2] text-sm font-medium truncate group-hover:text-[#C9A96E] transition-colors">{p.name}</p>
-                        <p className="text-[#A0A0A0] text-xs">{info.precio}</p>
-                      </button>
-                    </FadeIn>
-                  );
-                })}
-              </div>
-            </FadeIn>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8 md:gap-x-6 mb-12">
+              {productosConDecants.slice(0, 8).map((p, index) => {
+                const key = (["decant5", "decant10"] as const).find((k) => p.formatos[k].disponible)!;
+                const info = p.formatos[key];
+                return (
+                  <FadeIn key={p.id} delay={index * 40}>
+                    <button onClick={() => setQuickViewId(p.id)} className="group fr-zoom w-full text-left">
+                      <div className="relative aspect-[4/5] rounded-[2px] overflow-hidden bg-[#1D1C1A] mb-3">
+                        <img
+                          src={resolverImagen(p.imagenAbierta || p.image)}
+                          alt={p.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="fr-label absolute top-2.5 left-2.5 bg-[#121211]/85 !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">
+                          {key === "decant5" ? "5 ml" : "10 ml"}
+                        </span>
+                      </div>
+                      <p className="text-[#ECE6DA] text-[15px] truncate group-hover:text-[#9AA684] transition-colors duration-200">{p.name}</p>
+                      <p className="fr-price text-[#8B867C] text-sm">{info.precio}</p>
+                    </button>
+                  </FadeIn>
+                );
+              })}
+            </div>
           ) : (
-            <FadeIn delay={250}>
-              <p className="text-[#A0A0A0] text-sm mb-14 italic">Muy pronto verás aquí nuestra selección de decants disponibles.</p>
-            </FadeIn>
+            <p className="text-[#8B867C] text-[15px] mb-12">Muy pronto verás aquí los decants disponibles.</p>
           )}
 
-          <FadeIn delay={400}>
-            <button onClick={irADecants} className="btn-gold px-10 py-4 rounded-sm font-medium tracking-wide text-sm inline-block">
-              EXPLORAR TODOS LOS DECANTS
-            </button>
-          </FadeIn>
-
-          <FadeIn delay={480}>
-            <p className="mt-8 text-[#8A8A8A] text-xs tracking-wide">
-              Comparte tu decant y etiquétanos —{" "}
-              <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" className="text-[#C9A96E] hover:text-[#F8F5F2] transition-colors inline-flex items-center gap-1 align-middle">
-                <Instagram size={13} />
-              </a>
-              {" / "}
-              <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" className="text-[#C9A96E] hover:text-[#F8F5F2] transition-colors inline-flex items-center gap-1 align-middle">
-                <TikTokIcon size={12} />
-              </a>
-              {" "}@fraganti.co
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+            <button onClick={irADecants} className="btn-primary">Ver todos los decants</button>
+            <p className="text-[#8B867C] text-sm flex items-center gap-2">
+              Comparte tu decant y etiquétanos
+              <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-[#ECE6DA] hover:text-[#9AA684] transition-colors duration-200"><Instagram size={14} /></a>
+              <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="text-[#ECE6DA] hover:text-[#9AA684] transition-colors duration-200"><TikTokIcon size={13} /></a>
+              @fraganti.co
             </p>
-          </FadeIn>
+          </div>
         </div>
       </section>
 
       {/* CONTACTO Y UBICACIÓN */}
-      <section id="contacto" className="py-24 px-6 lg:px-12 max-w-7xl mx-auto bg-[#F8F5F2]">
+      <section id="contacto" className="py-20 md:py-28 px-6 lg:px-12 max-w-[1240px] mx-auto bg-[#121211] scroll-mt-16">
         <FadeIn>
-          <div className="text-center mb-16">
-            <h2 className="font-serif text-4xl md:text-5xl text-[#1A1A1A] mb-4">Estamos para asesorarte</h2>
-            <div className="h-[1px] w-24 bg-[#C9A96E] mx-auto"></div>
+          <div className="mb-12">
+            <p className="fr-label mb-3">La tienda</p>
+            <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">Ven a probarlos con calma</h2>
+            <p className="text-[#8B867C] max-w-xl">Luz cálida, buena música y nadie encima. Si no puedes venir, te asesoramos por WhatsApp.</p>
           </div>
         </FadeIn>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           <FadeIn direction="right">
-            <div className="bg-white p-8 md:p-12 rounded-lg shadow-sm border border-[#E8E8E8] h-full">
-              <h3 className="font-serif text-2xl text-[#1A1A1A] mb-8 border-b border-[#F0F0F0] pb-4">Estamos ubicados en:</h3>
+            <div className="bg-[#1D1C1A] p-8 md:p-12 rounded-[2px] border border-[#2F2E2B] h-full">
+              <h3 className="font-serif text-xl text-[#ECE6DA] mb-8 border-b border-[#2F2E2B] pb-4" style={{ fontStretch: "112%" }}>Dónde estamos</h3>
               
               <div className="space-y-8">
                 <div className="flex items-start">
-                  <MapPin className="text-[#C9A96E] mt-1 mr-4 shrink-0" size={20} />
+                  <MapPin className="text-[#9AA684] mt-1 mr-4 shrink-0" size={20} />
                   <div>
-                    <h4 className="font-medium text-[#1A1A1A] mb-1">Caucasia, Antioquia</h4>
-                    <p className="text-[#5A5A5A] text-sm mb-1">{CONTACT.storeAddress}</p>
+                    <h4 className="font-medium text-[#ECE6DA] mb-1">Caucasia, Antioquia</h4>
+                    <p className="text-[#8B867C] text-sm mb-1">{CONTACT.storeAddress}</p>
                   </div>
                 </div>
 
                 <div className="flex items-start">
-                  <MapPin className="text-[#C9A96E] mt-1 mr-4 shrink-0" size={20} />
+                  <MapPin className="text-[#9AA684] mt-1 mr-4 shrink-0" size={20} />
                   <div>
-                    <h4 className="font-medium text-[#1A1A1A] mb-1">Medellín, Colombia</h4>
-                    <p className="text-[#5A5A5A] text-sm mb-1">Domicilios en Medellín</p>
+                    <h4 className="font-medium text-[#ECE6DA] mb-1">Medellín, Colombia</h4>
+                    <p className="text-[#8B867C] text-sm mb-1">Domicilios en Medellín</p>
                   </div>
                 </div>
 
                 <div className="flex items-start">
-                  <MapPin className="text-[#C9A96E] mt-1 mr-4 shrink-0" size={20} />
+                  <MapPin className="text-[#9AA684] mt-1 mr-4 shrink-0" size={20} />
                   <div>
-                    <h4 className="font-medium text-[#1A1A1A] mb-1">Resto del país</h4>
-                    <p className="text-[#5A5A5A] text-sm mb-1">Envíos a toda Colombia</p>
+                    <h4 className="font-medium text-[#ECE6DA] mb-1">Resto del país</h4>
+                    <p className="text-[#8B867C] text-sm mb-1">Envíos a toda Colombia</p>
                   </div>
                 </div>
 
-                <div className="h-px bg-[#F0F0F0] my-2"></div>
+                <div className="h-px bg-[#2F2E2B] my-2"></div>
 
                 <div className="flex items-start">
-                  <Clock className="text-[#C9A96E] mt-1 mr-4 shrink-0" size={20} />
+                  <Clock className="text-[#9AA684] mt-1 mr-4 shrink-0" size={20} />
                   <div>
-                    <h4 className="font-medium text-[#1A1A1A] mb-1">Horarios de Atención</h4>
-                    <p className="text-[#5A5A5A] text-sm mb-1">Lunes a Sábado: 9:00 am - 7:00 pm</p>
+                    <h4 className="font-medium text-[#ECE6DA] mb-1">Horario</h4>
+                    <p className="text-[#8B867C] text-sm mb-1">Lunes a Sábado: 9:00 am - 7:00 pm</p>
                   </div>
                 </div>
 
                 <div className="flex items-start">
-                  <Phone className="text-[#C9A96E] mt-1 mr-4 shrink-0" size={20} />
+                  <Phone className="text-[#9AA684] mt-1 mr-4 shrink-0" size={20} />
                   <div>
-                    <h4 className="font-medium text-[#1A1A1A] mb-1">Línea de Atención</h4>
-                    <a href={`tel:${CONTACT.whatsappNumber}`} className="text-[#5A5A5A] text-sm hover:text-[#C9A96E] transition-colors">+57 324 269 5225</a>
+                    <h4 className="font-medium text-[#ECE6DA] mb-1">Teléfono y WhatsApp</h4>
+                    <a href={`tel:${CONTACT.whatsappNumber}`} className="text-[#8B867C] text-sm hover:text-[#9AA684] transition-colors">+57 324 269 5225</a>
                   </div>
                 </div>
               </div>
@@ -1430,14 +1360,11 @@ export function Landing() {
           </FadeIn>
 
           <FadeIn direction="left">
-            <div className="bg-[#1C1C1C] text-[#F8F5F2] p-8 md:p-12 rounded-lg h-full relative overflow-hidden flex flex-col">
-              {/* Decorative corner element */}
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#C9A96E] opacity-10 rounded-bl-full pointer-events-none"></div>
+            <div className="bg-[#0A0A09] border border-[#2F2E2B] text-[#ECE6DA] p-8 md:p-12 rounded-[2px] h-full relative overflow-hidden flex flex-col">
+              <h3 className="font-serif text-xl mb-2 text-[#ECE6DA]" style={{ fontStretch: "112%" }}>Barrio Pueblo Nuevo, Caucasia</h3>
+              <p className="text-[#8B867C] text-sm mb-6">{CONTACT.storeAddress}</p>
 
-              <h3 className="font-serif text-2xl mb-2 text-[#C9A96E]">Nuestra tienda</h3>
-              <p className="text-[#A0A0A0] text-sm mb-6 font-light">{CONTACT.storeAddress}</p>
-
-              <div className="relative flex-grow min-h-[280px] rounded-lg overflow-hidden border border-[#333]">
+              <div className="relative flex-grow min-h-[280px] rounded-[2px] overflow-hidden border border-[#2F2E2B]">
                 <iframe
                   title="Ubicación de FRAGANTI en Caucasia"
                   src={CONTACT.mapEmbedUrl}
@@ -1448,26 +1375,22 @@ export function Landing() {
                   referrerPolicy="no-referrer-when-downgrade"
                 ></iframe>
 
-                {/* Anillo dorado decorativo centrado sobre el pin del mapa,
+                {/* Anillo decorativo centrado sobre el pin del mapa,
                     para resaltar visualmente la tienda dentro del barrio. */}
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="map-ring w-20 h-20 rounded-full border-2 border-[#C9A96E]"></span>
-                  <span className="map-ring map-ring-delay w-20 h-20 rounded-full border border-[#C9A96E]/60 absolute"></span>
+                  <span className="map-ring w-20 h-20 rounded-full border-2 border-[#9AA684]"></span>
+                  <span className="map-ring map-ring-delay w-20 h-20 rounded-full border border-[#9AA684]/60 absolute"></span>
                 </div>
               </div>
-
-              <p className="text-[#5A5A5A] text-xs mt-3 text-center">
-                📍 Barrio Pueblo Nuevo, Caucasia
-              </p>
 
               <a
                 href={CONTACT.mapLinkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full btn-gold py-4 rounded-sm font-medium tracking-wide text-sm mt-4 flex items-center justify-center gap-2"
+                className="btn-primary w-full mt-6"
               >
                 <MapPin size={16} />
-                CÓMO LLEGAR
+                Cómo llegar
               </a>
             </div>
           </FadeIn>
@@ -1476,26 +1399,28 @@ export function Landing() {
 
       {/* RESEÑAS DE GOOGLE */}
       {RESENAS.length > 0 && (
-        <section className="py-24 px-6 lg:px-12 max-w-7xl mx-auto bg-[#F8F5F2]">
+        <section className="pb-20 md:pb-28 px-6 lg:px-12 max-w-[1240px] mx-auto bg-[#121211]">
           <FadeIn>
-            <div className="text-center mb-12">
-              <span className="text-[#C9A96E] text-sm font-semibold tracking-widest uppercase mb-3 block">Lo que dicen de nosotros</span>
-              <h2 className="font-serif text-4xl md:text-5xl text-[#1A1A1A] mb-6">Reseñas en Google</h2>
+            <div className="mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+              <div>
+                <p className="fr-label mb-3">Clientes</p>
+                <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA]">Lo que dicen en Google</h2>
+              </div>
 
-              <div className="inline-flex items-center gap-3 bg-white border border-[#E8E8E8] rounded-full px-6 py-3 shadow-sm">
+              <div className="inline-flex self-start md:self-auto items-center gap-3 border border-[#2F2E2B] rounded-[2px] px-5 py-3">
                 <div className="flex items-center gap-0.5">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star
                       key={n}
                       size={18}
-                      className="text-[#C9A96E]"
+                      className="text-[#ECE6DA]"
                       fill={n <= Math.round(resumenGoogle.promedio) ? "currentColor" : "none"}
                       strokeWidth={1.5}
                     />
                   ))}
                 </div>
-                <span className="font-serif text-xl text-[#1A1A1A]">{resumenGoogle.promedio}</span>
-                <span className="text-[#5A5A5A] text-sm">
+                <span className="fr-price text-lg text-[#ECE6DA]">{resumenGoogle.promedio}</span>
+                <span className="text-[#8B867C] text-sm">
                   ({resumenGoogle.total} {resumenGoogle.total === 1 ? "reseña" : "reseñas"})
                 </span>
               </div>
@@ -1505,16 +1430,16 @@ export function Landing() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {RESENAS.slice(0, 6).map((r, index) => (
               <FadeIn key={r.id} delay={index * 100}>
-                <div className="bg-white p-6 rounded-lg border border-[#E8E8E8] h-full flex flex-col shadow-sm">
+                <div className="bg-[#1D1C1A] p-6 rounded-[2px] border border-[#2F2E2B] h-full flex flex-col">
                   <div className="flex items-center gap-0.5 mb-3">
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <Star key={n} size={14} className="text-[#C9A96E]" fill={n <= r.calificacion ? "currentColor" : "none"} strokeWidth={1.5} />
+                      <Star key={n} size={14} className="text-[#ECE6DA]" fill={n <= r.calificacion ? "currentColor" : "none"} strokeWidth={1.5} />
                     ))}
                   </div>
-                  <p className="text-[#333] text-sm leading-relaxed mb-4 flex-grow">"{r.texto}"</p>
-                  <div className="flex items-center justify-between pt-3 border-t border-[#F0F0F0]">
-                    <span className="font-medium text-[#1A1A1A] text-sm">{r.autor}</span>
-                    {r.fechaTexto && <span className="text-[#A0A0A0] text-xs">{r.fechaTexto}</span>}
+                  <p className="text-[#D9D1C3] text-sm leading-relaxed mb-4 flex-grow">"{r.texto}"</p>
+                  <div className="flex items-center justify-between pt-3 border-t border-[#2F2E2B]">
+                    <span className="font-medium text-[#ECE6DA] text-sm">{r.autor}</span>
+                    {r.fechaTexto && <span className="text-[#8B867C] text-xs">{r.fechaTexto}</span>}
                   </div>
                 </div>
               </FadeIn>
@@ -1522,12 +1447,12 @@ export function Landing() {
           </div>
 
           <FadeIn delay={300}>
-            <div className="text-center mt-10">
+            <div className="mt-10">
               <a
                 href={CONTACT.mapLinkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-outline px-8 py-3 rounded-sm font-medium tracking-wide text-sm inline-flex items-center gap-2"
+                className="btn-ghost"
               >
                 Ver todas las reseñas en Google <ChevronRight size={16} />
               </a>
@@ -1535,22 +1460,25 @@ export function Landing() {
           </FadeIn>
         </section>
       )}
-      <footer className="bg-[#1A1A1A] border-t border-[#333] pt-20 pb-10 px-6 lg:px-12 text-[#A0A0A0] font-light">
-        <div className="max-w-7xl mx-auto">
+      <footer className="bg-[#0A0A09] border-t border-[#2F2E2B] pt-20 pb-10 px-6 lg:px-12 text-[#8B867C]">
+        <div className="max-w-[1240px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
             
             {/* Col 1: Brand */}
             <div>
-              <h2 className="font-serif text-2xl text-[#C9A96E] tracking-[0.15em] mb-4">FRAGANTI</h2>
-              <p className="text-[#F8F5F2] font-medium mb-1">Tu esencia, nuestro arte.</p>
-              <p className="text-sm mb-6 italic font-serif">Auténtica perfumería de lujo en Colombia.</p>
+              <div className="flex items-center gap-2.5 text-[#ECE6DA] mb-5">
+                <span className="fr-huella block w-[22px] h-9" aria-hidden="true" />
+                <span className="font-serif text-xl">Fraganti</span>
+              </div>
+              <p className="text-[#ECE6DA] font-medium mb-1">Perfumes que dejan huella.</p>
+              <p className="text-sm mb-6">Originales árabes y de diseñador. Desde Caucasia para Colombia.</p>
               
-              <span className="block text-[11px] font-semibold uppercase tracking-widest text-[#5A5A5A] mb-3">Síguenos</span>
+              <span className="fr-label block mb-3">Síguenos</span>
               <div className="flex space-x-4">
-                <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-10 h-10 rounded-full border border-[#333] flex items-center justify-center hover:bg-[#C9A96E] hover:text-[#1A1A1A] hover:border-[#C9A96E] transition-all">
+                <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-10 h-10 rounded-full border border-[#2F2E2B] flex items-center justify-center hover:bg-[#ECE6DA] hover:text-[#121211] hover:border-[#ECE6DA] transition-all">
                   <Instagram size={18} />
                 </a>
-                <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="w-10 h-10 rounded-full border border-[#333] flex items-center justify-center hover:bg-[#C9A96E] hover:text-[#1A1A1A] hover:border-[#C9A96E] transition-all">
+                <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="w-10 h-10 rounded-full border border-[#2F2E2B] flex items-center justify-center hover:bg-[#ECE6DA] hover:text-[#121211] hover:border-[#ECE6DA] transition-all">
                   <TikTokIcon size={18} />
                 </a>
               </div>
@@ -1558,35 +1486,35 @@ export function Landing() {
 
             {/* Col 2: Links */}
             <div>
-              <h3 className="text-[#F8F5F2] font-medium tracking-widest text-sm uppercase mb-6">Enlaces Rápidos</h3>
+              <h3 className="text-[#ECE6DA] font-semibold text-[15px] mb-5" style={{ fontStretch: "112%" }}>Explora</h3>
               <ul className="space-y-3 text-sm">
-                <li><a href="#coleccion" className="hover:text-[#C9A96E] transition-colors">Colección Completa</a></li>
-                <li><a href="#decants" className="hover:text-[#C9A96E] transition-colors">Descubre los Decants</a></li>
-                <li><a href="#test" className="hover:text-[#C9A96E] transition-colors">Test Olfativo</a></li>
-                <li><a href="#" className="hover:text-[#C9A96E] transition-colors">Sobre Nosotros</a></li>
-                <li><a href="#contacto" className="hover:text-[#C9A96E] transition-colors">Contacto</a></li>
+                <li><a href="#coleccion" className="hover:text-[#9AA684] transition-colors">Catálogo</a></li>
+                <li><a href="#decants" className="hover:text-[#9AA684] transition-colors">Decants</a></li>
+                <li><a href="#test" className="hover:text-[#9AA684] transition-colors">Test Olfativo</a></li>
+                <li><a href="#" className="hover:text-[#9AA684] transition-colors">Nosotros</a></li>
+                <li><a href="#contacto" className="hover:text-[#9AA684] transition-colors">Contacto</a></li>
               </ul>
             </div>
 
             {/* Col 3: Contact */}
             <div>
-              <h3 className="text-[#F8F5F2] font-medium tracking-widest text-sm uppercase mb-6">Atención al Cliente</h3>
+              <h3 className="text-[#ECE6DA] font-semibold text-[15px] mb-5" style={{ fontStretch: "112%" }}>Atención</h3>
               <ul className="space-y-3 text-sm">
                 <li className="flex items-center gap-2">
-                  <Phone size={14} className="text-[#C9A96E]" />
-                  <a href={`tel:${CONTACT.whatsappNumber}`} className="hover:text-[#C9A96E] transition-colors">+57 324 269 5225</a>
+                  <Phone size={14} className="text-[#9AA684]" />
+                  <a href={`tel:${CONTACT.whatsappNumber}`} className="hover:text-[#9AA684] transition-colors">+57 324 269 5225</a>
                 </li>
                 <li className="flex items-center gap-2">
-                  <MessageCircle size={14} className="text-[#C9A96E]" />
-                  <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="hover:text-[#C9A96E] transition-colors">WhatsApp Disponible</a>
+                  <MessageCircle size={14} className="text-[#9AA684]" />
+                  <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="hover:text-[#9AA684] transition-colors">Escríbenos por WhatsApp</a>
                 </li>
-                <li className="mt-4 text-[#F8F5F2]">Caucasia · Domicilios en Medellín · Envíos a toda Colombia</li>
+                <li className="mt-4 text-[#ECE6DA]">Caucasia · Domicilios en Medellín · Envíos a toda Colombia</li>
               </ul>
             </div>
 
             {/* Col 4: Newsletter */}
             <div>
-              <h3 className="text-[#F8F5F2] font-medium tracking-widest text-sm uppercase mb-6">Newsletter</h3>
+              <h3 className="text-[#ECE6DA] font-semibold text-[15px] mb-5" style={{ fontStretch: "112%" }}>Novedades</h3>
               <p className="text-sm mb-4">Únete a la comunidad Fraganti y recibe novedades y ofertas exclusivas.</p>
               <form
                 className="flex"
@@ -1602,27 +1530,27 @@ export function Landing() {
                   value={correoNewsletter}
                   onChange={(e) => setCorreoNewsletter(e.target.value)}
                   placeholder="Tu correo" 
-                  className="bg-[#2A2A2A] text-white px-4 py-2 w-full text-sm outline-none border border-[#333] focus:border-[#C9A96E] rounded-l-sm"
+                  className="bg-[#1D1C1A] text-[#ECE6DA] px-4 py-2 w-full text-sm outline-none border border-[#2F2E2B] focus:border-[#9AA684] rounded-[2px]"
                 />
-                <button type="submit" className="bg-[#C9A96E] text-[#1A1A1A] px-4 py-2 text-sm font-medium hover:bg-[#D4AF37] transition-colors rounded-r-sm">
-                  SUSCRIBIR
+                <button type="submit" className="bg-[#ECE6DA] text-[#121211] px-4 py-2 text-sm font-semibold hover:bg-[#D9D1C3] transition-colors duration-200 rounded-[2px]">
+                  Suscribirme
                 </button>
               </form>
             </div>
           </div>
 
-          <div className="border-t border-[#333] pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-xs">© 2026 FRAGANTI. Todos los derechos reservados.</p>
+          <div className="border-t border-[#2F2E2B] pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="text-xs">© 2026 Fraganti. Todos los derechos reservados.</p>
             
-            <div className="flex gap-4 md:gap-6 text-[10px] md:text-xs font-medium uppercase tracking-widest text-[#F8F5F2]">
-              <span className="flex items-center gap-1"><Check size={12} className="text-[#C9A96E]" /> 100% Autenticidad</span>
-              <span className="flex items-center gap-1"><Check size={12} className="text-[#C9A96E]" /> Pago Seguro</span>
-              <span className="flex items-center gap-1"><Check size={12} className="text-[#C9A96E]" /> Envíos a toda Colombia</span>
+            <div className="flex flex-wrap justify-center gap-4 md:gap-6 text-xs text-[#D9D1C3]">
+              <span className="flex items-center gap-1"><Check size={12} className="text-[#9AA684]" /> Originales y sellados</span>
+              <span className="flex items-center gap-1"><Check size={12} className="text-[#9AA684]" /> Pago Seguro</span>
+              <span className="flex items-center gap-1"><Check size={12} className="text-[#9AA684]" /> Envíos a toda Colombia</span>
             </div>
 
             <div className="flex gap-4 text-xs">
-              <a href="#" onClick={(e) => { e.preventDefault(); abrirCuenta("politica"); }} className="hover:text-[#F8F5F2]">Privacidad</a>
-              <a href="#" className="hover:text-[#F8F5F2]">Términos</a>
+              <a href="#" onClick={(e) => { e.preventDefault(); abrirCuenta("politica"); }} className="hover:text-[#ECE6DA]">Privacidad</a>
+              <a href="#" className="hover:text-[#ECE6DA]">Términos</a>
             </div>
           </div>
         </div>
@@ -1631,12 +1559,12 @@ export function Landing() {
       {/* FLOATING ELEMENTS */}
       
       {/* Mobile Sticky CTA - Appears when scrolled down */}
-      <div className={`md:hidden fixed bottom-0 left-0 w-full bg-[#1A1A1A] p-4 border-t border-[#333] z-40 transition-transform duration-300 ${isScrolled ? 'translate-y-0' : 'translate-y-full'}`}>
+      <div className={`md:hidden fixed bottom-0 left-0 w-full bg-[#0A0A09] p-4 border-t border-[#2F2E2B] z-40 transition-transform duration-200 ${isScrolled ? 'translate-y-0' : 'translate-y-full'}`}>
         <a
           href="#coleccion"
-          className="w-full btn-gold py-3 rounded-sm font-medium text-sm shadow-[0_0_15px_rgba(201,169,110,0.3)] flex items-center justify-center"
+          className="btn-primary w-full"
         >
-          VER CATÁLOGO COMPLETO
+          Ver catálogo
         </a>
       </div>
 
@@ -1645,11 +1573,12 @@ export function Landing() {
         href={CONTACT.whatsappAutoReplyLink} 
         target="_blank" 
         rel="noopener noreferrer"
-        className="fixed bottom-24 md:bottom-8 right-6 z-50 bg-[#25D366] text-white p-4 rounded-full shadow-lg hover:scale-110 transition-transform duration-300 flex items-center justify-center group"
+        aria-label="Asesoría por WhatsApp"
+        className="fixed bottom-24 md:bottom-8 right-6 z-50 bg-[#121211] text-[#ECE6DA] border border-[#ECE6DA] p-4 rounded-full hover:bg-[#ECE6DA] hover:text-[#121211] transition-colors duration-200 flex items-center justify-center group"
       >
         <MessageCircle size={28} />
         {/* Tooltip */}
-        <span className="absolute right-full mr-4 bg-[#1A1A1A] text-white text-xs py-2 px-3 rounded shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+        <span className="absolute right-full mr-4 bg-[#0A0A09] text-[#ECE6DA] text-xs py-2 px-3 rounded shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
           Asesoría por WhatsApp
         </span>
       </a>
@@ -1657,11 +1586,12 @@ export function Landing() {
       {/* Phone Call Floating Button (Desktop only, stacked above WA) */}
       <a 
         href={`tel:${CONTACT.whatsappNumber}`}
-        className="hidden md:flex fixed bottom-24 right-6 z-50 bg-[#1A1A1A] text-[#F8F5F2] border border-[#333] p-3 rounded-full shadow-lg hover:border-[#C9A96E] hover:text-[#C9A96E] transition-all duration-300 items-center justify-center group"
+        aria-label="Llámanos"
+        className="hidden md:flex fixed bottom-24 right-6 z-50 bg-[#0A0A09] text-[#ECE6DA] border border-[#2F2E2B] p-3 rounded-full hover:border-[#ECE6DA] transition-colors duration-200 items-center justify-center group"
       >
         <Phone size={20} />
         {/* Tooltip */}
-        <span className="absolute right-full mr-4 bg-[#1A1A1A] text-white text-xs py-2 px-3 rounded shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+        <span className="absolute right-full mr-4 bg-[#0A0A09] text-[#ECE6DA] text-xs py-2 px-3 rounded shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
           Llámanos
         </span>
       </a>
