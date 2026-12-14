@@ -7,7 +7,7 @@ import {
 import {
   loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, QUIZ_QUESTIONS, calcularMatchDelQuiz,
   variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen,
-  formatoEnOferta, perfumeEnOferta, porcentajeDescuento,
+  formatoEnOferta, perfumeEnOferta, porcentajeDescuento, rutaPerfume, idPerfumeDesdeRuta, idPerfumeDesdeUbicacion,
   type Perfume, type Variante, type Genero, type QuizOption,
 } from "../data/perfumes";
 import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
@@ -123,6 +123,8 @@ function FadeIn({ children, delay = 0, className = "", direction = "up" }: { chi
 
 // Tarjeta de producto individual — maneja su propia variante seleccionada
 // (un tamaño de frasco completo, o un decant) y refleja el stock de cada una.
+// Toda la tarjeta (foto y nombre) abre el detalle del perfume, también en
+// celulares, donde no existe el "pasar el mouse por encima".
 function ProductCard({
   product,
   delay,
@@ -166,6 +168,7 @@ function ProductCard({
   // Si el cliente elige un decant y hay foto de botella abierta cargada, se muestra esa foto.
   const mostrarAbierta = !!selected?.esDecant && !!product.imagenAbierta;
   const imagenActual = mostrarAbierta ? product.imagenAbierta! : product.image;
+  const href = rutaPerfume(product);
 
   const handleAgregar = () => {
     if (!selected || agotado || selectedSinStock) return;
@@ -174,134 +177,161 @@ function ProductCard({
     setTimeout(() => setAgregado(false), 1500);
   };
 
+  // El link es un <a> real (sirve para abrir en otra pestaña, copiar el link o
+  // que Google lo siga), pero un clic normal abre el detalle sin recargar.
+  const abrirDetalle = (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    onQuickView();
+  };
+
   return (
-    <FadeIn delay={delay} direction="up">
-      <div
-        className={`product-card group bg-white rounded-lg p-6 flex flex-col h-full relative overflow-hidden ${
-          agotado ? "grayscale opacity-70" : "cursor-pointer"
+    <FadeIn delay={delay} direction="up" className="h-full">
+      <article
+        className={`product-card group bg-white rounded-lg p-2.5 sm:p-4 lg:p-5 flex flex-col h-full relative overflow-hidden ${
+          agotado ? "opacity-75" : ""
         }`}
       >
-        {product.isNew && !agotado && (
-          <span className="absolute top-6 left-6 z-10 bg-[#C9A96E] text-[#1A1A1A] text-[10px] font-bold px-3 py-1 tracking-widest rounded-sm">
-            NUEVO
-          </span>
-        )}
-        {!product.isNew && enOferta && !agotado && (
-          <span className="absolute top-6 left-6 z-10 bg-red-600 text-white text-[10px] font-bold px-3 py-1 tracking-widest rounded-sm">
-            OFERTA
-          </span>
-        )}
-        {agotado && (
-          <span className="absolute top-6 left-6 z-10 bg-[#5A5A5A] text-white text-[10px] font-bold px-3 py-1 tracking-widest rounded-sm">
-            AGOTADO
-          </span>
-        )}
-
-        <div className="product-image-container relative h-72 mb-8 bg-[#F5F5DC]/30 rounded-md overflow-hidden flex items-center justify-center">
+        <a
+          href={href}
+          onClick={abrirDetalle}
+          aria-label={`Ver detalle de ${product.name}`}
+          className="product-image-container relative block aspect-[3/4] mb-3 sm:mb-5 bg-[#EFEAE3] rounded-md overflow-hidden"
+        >
+          {product.isNew && !agotado && (
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 bg-[#C9A96E] text-[#1A1A1A] text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-1 tracking-widest rounded-sm">
+              NUEVO
+            </span>
+          )}
+          {!product.isNew && enOferta && !agotado && (
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 bg-red-600 text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-1 tracking-widest rounded-sm">
+              OFERTA
+            </span>
+          )}
+          {agotado && (
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 bg-[#5A5A5A] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-1 tracking-widest rounded-sm">
+              AGOTADO
+            </span>
+          )}
           <img
             src={resolverImagen(imagenActual)}
             alt={product.name}
-            loading={delay < 450 ? "eager" : "lazy"}
+            loading={delay < 300 ? "eager" : "lazy"}
             decoding="async"
-            className="w-full h-full object-cover mix-blend-multiply transition-opacity duration-300"
+            className={`absolute inset-0 w-full h-full object-cover object-center ${agotado ? "grayscale" : ""}`}
           />
 
-          {/* Quick add overlay on hover */}
-          <div className="absolute inset-0 bg-[#1A1A1A]/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]">
-            <button
-              onClick={onQuickView}
-              className="bg-[#F8F5F2] text-[#1A1A1A] px-6 py-3 rounded-sm font-medium text-sm tracking-wide hover:bg-[#C9A96E] hover:text-white transition-colors transform translate-y-4 group-hover:translate-y-0 duration-300"
-            >
-              VISTA RÁPIDA
-            </button>
-          </div>
-        </div>
+          {/* En computador: aviso al pasar el mouse. En celular, tocar la foto ya abre el detalle. */}
+          <span className="hidden md:flex absolute inset-x-0 bottom-0 justify-center pb-4 pt-10 bg-gradient-to-t from-[#1A1A1A]/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+            <span className="bg-[#F8F5F2] text-[#1A1A1A] px-5 py-2 rounded-sm font-medium text-xs tracking-widest">
+              VER DETALLE
+            </span>
+          </span>
+        </a>
 
         <div className="flex flex-col flex-grow text-center">
-          <span className="text-[#C9A96E] text-xs font-semibold tracking-widest uppercase mb-2">
+          <span className="text-[#B89250] text-[9px] sm:text-[11px] font-semibold tracking-[0.15em] uppercase mb-1 line-clamp-1">
             {product.family}{product.concentracion ? ` · ${product.concentracion}` : ""}
           </span>
-          <h3 className="font-serif text-2xl text-[#1A1A1A] mb-1">{product.name}</h3>
+          <h3 className="font-serif text-base sm:text-xl lg:text-2xl leading-tight text-[#1A1A1A] mb-1">
+            <a href={href} onClick={abrirDetalle} className="hover:text-[#B89250] transition-colors">
+              {product.name}
+            </a>
+          </h3>
           {product.inspiradoEn && (
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onInspiradoClick(product.inspiradoEn!); }}
-              className="text-[#A0A0A0] text-xs italic font-serif mb-1 hover:text-[#C9A96E] transition-colors underline decoration-dotted underline-offset-2"
+              className="text-[#8A8A8A] text-[10px] sm:text-xs italic font-serif mb-1 hover:text-[#C9A96E] transition-colors underline decoration-dotted underline-offset-2 line-clamp-1"
             >
               Inspirado en {product.inspiradoEn}
             </button>
           )}
-          <p className="text-[#5A5A5A] text-sm italic mb-4 flex-grow font-serif">{product.notasCorta}</p>
+          <p className="hidden sm:block text-[#5A5A5A] text-sm italic mb-3 font-serif line-clamp-2">{product.notasCorta}</p>
 
-          {/* Selector de variante: solo se muestran las que el negocio ofrece (y, en modo Solo Decants, solo decants) */}
-          {variantesVisibles.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2 mb-4">
-              {variantesVisibles.map((variante) => {
-                const sinStock = variante.info.stock <= 0;
-                const isSelected = selected?.id === variante.id;
-                return (
-                  <button
-                    key={variante.id}
-                    type="button"
-                    disabled={sinStock}
-                    onClick={() => setSelected(variante)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] md:text-xs border transition-all ${
-                      sinStock
-                        ? "border-[#E0E0E0] text-[#B0B0B0] bg-[#F5F5F5] cursor-not-allowed line-through"
-                        : isSelected
-                        ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
-                        : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
-                    }`}
-                  >
-                    {variante.label}{sinStock ? " · Agotado" : ""}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mb-6 flex items-center justify-center gap-2 flex-wrap">
-            {!agotado && selectedInfo && !selectedSinStock ? (
-              <>
-                {selectedEnOferta && (
-                  <span className="text-[#A0A0A0] text-sm line-through">{selectedInfo.precioAntes}</span>
-                )}
-                <span className={`font-medium tracking-wide ${selectedEnOferta ? "text-red-600" : "text-[#1A1A1A]"}`}>
-                  {selectedInfo.precio}
-                </span>
-                {selectedEnOferta && selectedDescuento !== null && (
-                  <span className="text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full">
-                    -{selectedDescuento}%
-                  </span>
-                )}
-              </>
-            ) : (
-              <span className="text-[#1A1A1A] font-medium tracking-wide">Agotado</span>
+          <div className="mt-auto">
+            {/* Selector de variante: solo se muestran las que el negocio ofrece (y, en modo Solo Decants, solo decants) */}
+            {variantesVisibles.length > 1 && (
+              <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5 mb-2 sm:mb-3">
+                {variantesVisibles.map((variante) => {
+                  const sinStock = variante.info.stock <= 0;
+                  const isSelected = selected?.id === variante.id;
+                  return (
+                    <button
+                      key={variante.id}
+                      type="button"
+                      disabled={sinStock}
+                      onClick={() => setSelected(variante)}
+                      aria-pressed={isSelected}
+                      title={sinStock ? `${variante.label} · Agotado` : variante.label}
+                      className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs border transition-all ${
+                        sinStock
+                          ? "border-[#E0E0E0] text-[#B0B0B0] bg-[#F5F5F5] cursor-not-allowed line-through"
+                          : isSelected
+                          ? "bg-[#1A1A1A] text-[#F8F5F2] border-[#1A1A1A]"
+                          : "border-[#d1cec7] text-[#5A5A5A] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                      }`}
+                    >
+                      {variante.label.replace("Decant ", "Decant ")}
+                    </button>
+                  );
+                })}
+              </div>
             )}
-          </div>
+            {variantesVisibles.length === 1 && selected && (
+              <p className="text-[10px] sm:text-xs text-[#8A8A8A] mb-1">{selected.label}</p>
+            )}
 
-          <button
-            type="button"
-            onClick={handleAgregar}
-            disabled={agotado || selectedSinStock}
-            className={`w-full py-3 rounded-sm text-sm tracking-widest font-medium transition-colors ${
-              agotado || selectedSinStock
-                ? "border border-[#E0E0E0] text-[#B0B0B0] cursor-not-allowed"
-                : agregado
-                ? "bg-[#1A1A1A] text-[#F8F5F2]"
-                : "btn-outline group-hover:bg-[#1A1A1A] group-hover:text-[#F8F5F2]"
-            }`}
-          >
-            {agotado || selectedSinStock ? "AGOTADO" : agregado ? "✓ AGREGADO" : "AGREGAR AL CARRITO"}
-          </button>
+            <div className="mb-2 sm:mb-4 flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap min-h-[1.5rem]">
+              {!agotado && selectedInfo && !selectedSinStock ? (
+                <>
+                  {selectedEnOferta && (
+                    <span className="text-[#A0A0A0] text-[11px] sm:text-sm line-through">{selectedInfo.precioAntes}</span>
+                  )}
+                  <span className={`text-sm sm:text-base font-medium tracking-wide ${selectedEnOferta ? "text-red-600" : "text-[#1A1A1A]"}`}>
+                    {selectedInfo.precio}
+                  </span>
+                  {selectedEnOferta && selectedDescuento !== null && (
+                    <span className="text-[9px] sm:text-[10px] bg-red-600 text-white font-bold px-1.5 sm:px-2 py-0.5 rounded-full">
+                      -{selectedDescuento}%
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="text-sm text-[#5A5A5A] tracking-wide">Agotado</span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAgregar}
+              disabled={agotado || selectedSinStock}
+              className={`w-full py-2.5 sm:py-3 rounded-sm text-[10px] sm:text-xs tracking-[0.15em] font-medium transition-colors ${
+                agotado || selectedSinStock
+                  ? "border border-[#E0E0E0] text-[#B0B0B0] cursor-not-allowed"
+                  : agregado
+                  ? "bg-[#1A1A1A] text-[#F8F5F2]"
+                  : "btn-outline md:group-hover:bg-[#1A1A1A] md:group-hover:text-[#F8F5F2]"
+              }`}
+            >
+              {agotado || selectedSinStock ? "AGOTADO" : agregado ? "✓ AGREGADO" : (
+                <>
+                  <span className="sm:hidden">AGREGAR</span>
+                  <span className="hidden sm:inline">AGREGAR AL CARRITO</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      </article>
     </FadeIn>
   );
 }
 
 export function Landing() {
-  const [isLoading, setIsLoading] = useState(true);
+  // Si el cliente entra directo al link de un perfume (/perfume/...), no se
+  // muestra la animación de bienvenida: va directo al perfume que buscaba.
+  const [isLoading, setIsLoading] = useState(() => idPerfumeDesdeUbicacion(window.location) === null);
   const [isScrolled, setIsScrolled] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -319,22 +349,29 @@ export function Landing() {
   // De entrada solo se muestra una parte del catálogo (más rápido de cargar);
   // "Ver todo el catálogo" revela el resto sin necesidad de filtrar o buscar.
   const [mostrarTodoElCatalogo, setMostrarTodoElCatalogo] = useState(false);
-  const LIMITE_CATALOGO_INICIAL = 9;
+  // 12 porque se divide parejo en 2 columnas (celular) y en 3 (computador).
+  const LIMITE_CATALOGO_INICIAL = 12;
   
   const [quizStep, setQuizStep] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<QuizOption[]>([]);
   const [quizAnimating, setQuizAnimating] = useState(false);
 
-  const [quickViewId, setQuickViewId] = useState<number | null>(null);
+  // Perfume abierto en detalle. Se sincroniza con la URL (/perfume/<nombre>-<id>)
+  // para que cada perfume tenga un link propio que se puede compartir.
+  const [quickViewId, setQuickViewId] = useState<number | null>(() => idPerfumeDesdeUbicacion(window.location));
   const [PRODUCTS, setPRODUCTS] = useState<Perfume[]>([]);
   const quickViewProduct = PRODUCTS.find(p => p.id === quickViewId) ?? null;
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const { cantidadTotal } = useCart();
+  const { cantidadTotal, sincronizarConCatalogo } = useCart();
   const [RESENAS, setRESENAS] = useState<Resena[]>([]);
 
   useEffect(() => {
     loadPerfumes()
-      .then(setPRODUCTS)
+      .then((perfumes) => {
+        setPRODUCTS(perfumes);
+        // El carrito guardado en el navegador puede tener precios o stock viejos.
+        sincronizarConCatalogo(perfumes);
+      })
       .catch((err) => console.error("Error cargando el catálogo:", err));
     loadResenas()
       .then(setRESENAS)
@@ -342,12 +379,72 @@ export function Landing() {
   }, []);
 
   useEffect(() => {
-    // Simulate loading screen
+    if (!isLoading) return;
+    // Animación de bienvenida
     const timer = setTimeout(() => {
       setIsLoading(false);
     }, 2000);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ---------------------------------------------------------------------------
+  // Detalle de perfume ↔ URL
+  // Abrir un perfume cambia la URL a /perfume/<nombre>-<id> (sin recargar), y
+  // el botón "atrás" del celular lo cierra, como en cualquier tienda.
+  // ---------------------------------------------------------------------------
+  const abrioDesdeLaTienda = useRef(false);
+
+  const abrirPerfume = (id: number) => {
+    const perfume = PRODUCTS.find((p) => p.id === id);
+    if (perfume) {
+      const ruta = rutaPerfume(perfume);
+      if (window.location.pathname !== ruta) {
+        window.history.pushState({ perfumeId: id }, "", ruta);
+        abrioDesdeLaTienda.current = true;
+      }
+    }
+    setQuickViewId(id);
+  };
+
+  const cerrarPerfume = () => {
+    setQuickViewId(null);
+    if (idPerfumeDesdeRuta(window.location.pathname) === null) return;
+    if (abrioDesdeLaTienda.current) {
+      abrioDesdeLaTienda.current = false;
+      window.history.back();
+    } else {
+      // Entró directo al link del perfume: al cerrar queda en la tienda.
+      window.history.replaceState(null, "", "/");
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      const id = idPerfumeDesdeRuta(window.location.pathname);
+      if (id === null) abrioDesdeLaTienda.current = false;
+      setQuickViewId(id);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Si el link trae un nombre viejo o mal escrito (pero el id existe), se corrige
+  // la URL al nombre actual. Si el id no existe, se vuelve a la tienda.
+  useEffect(() => {
+    if (quickViewId === null || PRODUCTS.length === 0) return;
+    const perfume = PRODUCTS.find((p) => p.id === quickViewId);
+    if (!perfume) {
+      setQuickViewId(null);
+      if (idPerfumeDesdeRuta(window.location.pathname) !== null) window.history.replaceState(null, "", "/");
+      return;
+    }
+    // También convierte el formato de respaldo "/?perfume=12" en el link bonito.
+    const ruta = rutaPerfume(perfume);
+    if (idPerfumeDesdeUbicacion(window.location) !== null && window.location.pathname !== ruta) {
+      window.history.replaceState(window.history.state, "", ruta);
+    }
+  }, [quickViewId, PRODUCTS]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -448,21 +545,25 @@ export function Landing() {
       );
     }
 
-    // Cada filtro es una INTERSECCIÓN: si marcas varios valores en un mismo grupo,
-    // el perfume tiene que cumplirlos TODOS (no basta con cumplir uno solo). Esto
-    // hace que los filtros siempre reduzcan la búsqueda en vez de ampliarla — por
-    // ejemplo, en Notas, marcar "Vainilla" y "Bergamota" solo muestra perfumes que
-    // tengan ambas notas, no perfumes que tengan cualquiera de las dos.
+    // Cómo se combinan los filtros:
+    // - ENTRE grupos distintos siempre se exigen todos (familia Y género Y ...).
+    // - DENTRO de un grupo donde el perfume tiene UN solo valor (familia, género,
+    //   concentración, inspirado en), marcar varios significa "cualquiera de
+    //   estos": "Oriental" + "Fresca" muestra los orientales y los frescos.
+    //   (Antes se exigían todos a la vez, y como un perfume tiene una sola
+    //   familia, marcar dos dejaba la tienda vacía.)
+    // - En Notas, como un perfume tiene muchas, marcar varias sí exige todas:
+    //   "Vainilla" + "Bergamota" muestra solo los que tienen ambas.
     if (filtroFamilias.length > 0) {
-      lista = lista.filter((p) => filtroFamilias.every((f) => f === p.family));
+      lista = lista.filter((p) => filtroFamilias.includes(p.family));
     }
 
     if (filtroGeneros.length > 0) {
-      lista = lista.filter((p) => filtroGeneros.every((g) => g === p.genero));
+      lista = lista.filter((p) => filtroGeneros.includes(p.genero));
     }
 
     if (filtroConcentraciones.length > 0) {
-      lista = lista.filter((p) => filtroConcentraciones.every((c) => c === p.concentracion));
+      lista = lista.filter((p) => filtroConcentraciones.includes(p.concentracion || ""));
     }
 
     if (filtroAromas.length > 0) {
@@ -473,7 +574,7 @@ export function Landing() {
     }
 
     if (filtroInspirados.length > 0) {
-      lista = lista.filter((p) => filtroInspirados.every((i) => i === (p.inspiradoEn || "").trim()));
+      lista = lista.filter((p) => filtroInspirados.includes((p.inspiradoEn || "").trim()));
     }
 
     if (soloDecants) {
@@ -564,7 +665,7 @@ export function Landing() {
   const filtrarPorInspirado = (inspirado: string) => {
     limpiarFiltros();
     setFiltroInspirados([inspirado]);
-    setQuickViewId(null);
+    if (quickViewId !== null) cerrarPerfume();
     setTimeout(() => {
       document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
     }, 50);
@@ -667,17 +768,20 @@ export function Landing() {
         }
 
         .product-card {
-          transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-        .product-card:hover {
-          transform: translateY(-10px);
-          box-shadow: 0 20px 40px -10px rgba(0,0,0,0.08);
+          transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
         .product-image-container img {
           transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
-        .product-card:hover .product-image-container img {
-          transform: scale(1.08);
+        /* Solo en pantallas con mouse: en celular el "hover" se queda pegado al tocar. */
+        @media (hover: hover) {
+          .product-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.08);
+          }
+          .product-card:hover .product-image-container img {
+            transform: scale(1.05);
+          }
         }
 
         .custom-scrollbar::-webkit-scrollbar {
@@ -857,7 +961,7 @@ export function Landing() {
       </section>
 
       {/* COLECCIÓN DE PERFUMES */}
-      <section id="coleccion" className="py-24 px-6 lg:px-12 max-w-7xl mx-auto bg-[#F8F5F2]">
+      <section id="coleccion" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-12 max-w-7xl mx-auto bg-[#F8F5F2]">
         <FadeIn>
           <div className="flex flex-col items-center mb-12">
             <h2 className="font-serif text-4xl md:text-5xl text-[#1A1A1A] mb-4 text-center">Nuestra Colección</h2>
@@ -1077,13 +1181,15 @@ export function Landing() {
           </div>
         </FadeIn>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
           {productosAMostrar.map((product, index) => (
             <ProductCard
               key={product.id}
               product={product}
-              delay={index * 150}
-              onQuickView={() => setQuickViewId(product.id)}
+              // Retraso corto y por "fila" visible: antes crecía sin límite (150ms × posición)
+              // y los últimos perfumes tardaban varios segundos en aparecer.
+              delay={(index % 6) * 70}
+              onQuickView={() => abrirPerfume(product.id)}
               soloDecants={soloDecants}
               onInspiradoClick={filtrarPorInspirado}
             />
@@ -1209,7 +1315,7 @@ export function Landing() {
 
                   <div className="flex flex-col sm:flex-row gap-4 items-start">
                     <button
-                      onClick={() => setQuickViewId(quizMatch.id)}
+                      onClick={() => abrirPerfume(quizMatch.id)}
                       className="btn-gold px-8 py-4 rounded-sm font-medium tracking-wide text-sm w-full sm:w-auto"
                     >
                       VER PERFUME
@@ -1287,7 +1393,7 @@ export function Landing() {
                   return (
                     <FadeIn key={p.id} delay={300 + index * 80}>
                       <button
-                        onClick={() => setQuickViewId(p.id)}
+                        onClick={() => abrirPerfume(p.id)}
                         className="group w-full text-left"
                       >
                         <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F5DC]/10 mb-3 border border-[#333] group-hover:border-[#C9A96E]/70 transition-all duration-300 group-hover:-translate-y-1 shadow-lg shadow-black/20">
@@ -1626,7 +1732,7 @@ export function Landing() {
       </a>
 
       {/* QUICK VIEW MODAL — pirámide olfativa de Fragantica */}
-      <QuickViewModal product={quickViewProduct} onClose={() => setQuickViewId(null)} onInspiradoClick={filtrarPorInspirado} />
+      <QuickViewModal product={quickViewProduct} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
 
       {/* CARRITO */}
       <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} whatsappNumber={CONTACT.whatsappNumber} />

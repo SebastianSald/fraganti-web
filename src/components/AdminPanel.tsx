@@ -8,6 +8,7 @@ import {
   FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, FORMATO_LABELS, DECANT_KEYS,
   type Perfume, type FormatoDecantKey, type TamanoCompleto,
 } from "../data/perfumes";
+import { normalizarPrecioTexto, parsePrecioCOP } from "../lib/precio";
 
 import { loadCupones, crearCupon, actualizarCupon, eliminarCupon, type Cupon, type TipoCupon } from "../data/cupones";
 import { loadResenas, crearResena, actualizarResena, eliminarResena, type Resena } from "../data/resenas";
@@ -135,8 +136,8 @@ function FormatRow({
   info: { disponible: boolean; precio: string; precioAntes?: string; stock: number };
   onChange: (next: { disponible: boolean; precio: string; precioAntes?: string; stock: number }) => void;
 }) {
-  const antes = parseInt((info.precioAntes || "").replace(/[^\d]/g, ""), 10) || 0;
-  const ahora = parseInt((info.precio || "").replace(/[^\d]/g, ""), 10) || 0;
+  const antes = parsePrecioCOP(info.precioAntes);
+  const ahora = parsePrecioCOP(info.precio);
   const enOferta = antes > 0 && ahora > 0 && antes > ahora;
   const porcentaje = enOferta ? Math.round(((antes - ahora) / antes) * 100) : 0;
 
@@ -158,6 +159,8 @@ function FormatRow({
             disabled={!info.disponible}
             value={info.precio}
             onChange={(e) => onChange({ ...info, precio: e.target.value })}
+            onBlur={() => onChange({ ...info, precio: normalizarPrecioTexto(info.precio) })}
+            inputMode="numeric"
             placeholder="Ej. $195.000"
             className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white disabled:bg-[#F0EEE9] disabled:text-[#B0B0B0]"
           />
@@ -183,6 +186,8 @@ function FormatRow({
               type="text"
               value={info.precioAntes || ""}
               onChange={(e) => onChange({ ...info, precioAntes: e.target.value })}
+              onBlur={() => onChange({ ...info, precioAntes: normalizarPrecioTexto(info.precioAntes) })}
+              inputMode="numeric"
               placeholder="Ej. $250.000"
               className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
             />
@@ -206,8 +211,8 @@ function TamanoRow({
   onChange: (next: TamanoCompleto) => void;
   onEliminar: () => void;
 }) {
-  const antes = parseInt((tamano.precioAntes || "").replace(/[^\d]/g, ""), 10) || 0;
-  const ahora = parseInt((tamano.precio || "").replace(/[^\d]/g, ""), 10) || 0;
+  const antes = parsePrecioCOP(tamano.precioAntes);
+  const ahora = parsePrecioCOP(tamano.precio);
   const enOferta = antes > 0 && ahora > 0 && antes > ahora;
   const porcentaje = enOferta ? Math.round(((antes - ahora) / antes) * 100) : 0;
 
@@ -240,6 +245,8 @@ function TamanoRow({
             disabled={!tamano.disponible}
             value={tamano.precio}
             onChange={(e) => onChange({ ...tamano, precio: e.target.value })}
+            onBlur={() => onChange({ ...tamano, precio: normalizarPrecioTexto(tamano.precio) })}
+            inputMode="numeric"
             placeholder="Ej. $195.000"
             className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white disabled:bg-[#F0EEE9] disabled:text-[#B0B0B0]"
           />
@@ -273,6 +280,8 @@ function TamanoRow({
               type="text"
               value={tamano.precioAntes || ""}
               onChange={(e) => onChange({ ...tamano, precioAntes: e.target.value })}
+              onBlur={() => onChange({ ...tamano, precioAntes: normalizarPrecioTexto(tamano.precioAntes) })}
+              inputMode="numeric"
               placeholder="Ej. $250.000"
               className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
             />
@@ -409,6 +418,7 @@ function PerfumeCard({
               </label>
               <input className="w-full px-3 py-2 border border-[#E0E0E0] rounded text-sm" value={draft.image}
                 onChange={(e) => setDraft({ ...draft, image: e.target.value })} placeholder="nombre-archivo.jpg o https://..." />
+              <p className="text-[10px] text-[#A0A0A0] mt-1">Para que la tienda se vea pareja: foto VERTICAL en proporción 3:4 (ej. 900×1200 px), con el frasco centrado. La tienda muestra todas las fotos en ese formato.</p>
             </div>
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">
@@ -423,13 +433,13 @@ function PerfumeCard({
             <div className="flex gap-3 mb-4">
               {draft.image && (
                 <div>
-                  <img src={resolverImagen(draft.image)} className="w-16 h-16 rounded object-cover bg-[#F5F5DC] border border-[#E5E0D5]" />
+                  <img src={resolverImagen(draft.image)} className="w-12 h-16 rounded object-cover bg-[#F5F5DC] border border-[#E5E0D5]" />
                   <span className="block text-[9px] text-[#A0A0A0] text-center mt-1">Cerrada</span>
                 </div>
               )}
               {draft.imagenAbierta && (
                 <div>
-                  <img src={resolverImagen(draft.imagenAbierta)} className="w-16 h-16 rounded object-cover bg-[#F5F5DC] border border-[#E5E0D5]" />
+                  <img src={resolverImagen(draft.imagenAbierta)} className="w-12 h-16 rounded object-cover bg-[#F5F5DC] border border-[#E5E0D5]" />
                   <span className="block text-[9px] text-[#A0A0A0] text-center mt-1">Abierta</span>
                 </div>
               )}

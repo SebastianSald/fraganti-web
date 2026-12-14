@@ -11,6 +11,10 @@ export const ESTADO_LABELS: Record<EstadoPedido, string> = {
 };
 
 export interface ItemPedido {
+  /** Id del perfume y de la variante: con esto el servidor puede recalcular el
+   *  precio y descontar stock cuando se active la pasarela de pago. */
+  perfumeId?: number;
+  formato?: string;
   nombre: string;
   label: string;
   cantidad: number;

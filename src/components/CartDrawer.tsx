@@ -88,7 +88,7 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
     // Se guarda en segundo plano — si falla, no interrumpe el checkout (el pedido ya se envió por WhatsApp).
     crearPedido({
       referencia,
-      items: items.map((i) => ({ nombre: i.nombre, label: i.label, cantidad: i.cantidad, precioUnitario: i.precioUnitario })),
+      items: items.map((i) => ({ perfumeId: i.perfumeId, formato: i.formato, nombre: i.nombre, label: i.label, cantidad: i.cantidad, precioUnitario: i.precioUnitario })),
       subtotal,
       descuento,
       total,

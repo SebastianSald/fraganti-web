@@ -1,4 +1,5 @@
 import { supabase, supabaseConfigured } from "../lib/supabaseClient";
+import { descuentoDeCupon } from "../lib/pedido";
 
 export type TipoCupon = "porcentaje" | "fijo";
 
@@ -62,8 +63,8 @@ export async function eliminarCupon(id: number): Promise<void> {
 }
 
 /** Calcula el descuento en pesos que aplica un cupón sobre un subtotal dado. */
+// La fórmula vive en src/lib/pedido.ts para que la tienda y el servidor
+// calculen exactamente el mismo descuento.
 export function calcularDescuento(cupon: Cupon, subtotal: number): number {
-  if (!cupon.activo) return 0;
-  const descuento = cupon.tipo === "porcentaje" ? subtotal * (cupon.valor / 100) : cupon.valor;
-  return Math.min(Math.max(0, Math.round(descuento)), subtotal);
+  return descuentoDeCupon(cupon, subtotal);
 }

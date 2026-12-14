@@ -1,96 +1,81 @@
 # FRAGANTI — Perfumes Originales y Decants en Colombia
 
-Sitio reconstruido como proyecto **Vite + React + TypeScript** estándar,
-100% compatible con Vercel (sin las dependencias de Replit del proyecto
-original: sin `PORT`/`BASE_PATH` obligatorios, sin monorepo pnpm, sin
-plugins de preview).
+Tienda en **Vite + React + TypeScript + Tailwind**, desplegada en **Vercel**,
+con el catálogo, los cupones, las reseñas y los pedidos en **Supabase**.
 
 ## ✏️ Cómo editar el catálogo — SIN TOCAR CÓDIGO
 
-Hay un **editor visual** pensado para que cualquiera en el equipo pueda
-actualizar perfumes sin abrir una línea de código.
+Entra a **`tu-sitio.vercel.app/admin`** e inicia sesión. Desde ahí cambias
+perfumes (nombre, familia, fotos, notas, tamaños, precios, ofertas y stock),
+cupones, reseñas y el estado de los pedidos. Los cambios se ven en la tienda
+de inmediato, sin pasar por GitHub.
 
-### Opción A — Editor visual (recomendado)
+Consejos para que el catálogo se vea parejo:
 
-1. Abre el archivo `public/admin/editor.html` haciendo **doble clic** (se abre
-   en tu navegador, no necesita internet ni instalar nada). También puedes
-   visitarlo en `tu-sitio.vercel.app/admin/editor.html` una vez desplegado.
-2. Dale clic a **"Cargar perfumes.json existente"** y selecciona el archivo
-   que está en `public/data/perfumes.json` — así ves todos tus perfumes
-   actuales listos para editar.
-3. Cambia lo que necesites con los formularios: nombre, precio, familia,
-   fotos, notas de salida/corazón/fondo (con botón "Agregar" para cada nota).
-4. Dale clic a **"Descargar catálogo actualizado"** — se descarga un nuevo
-   `perfumes.json`.
-5. Sube ese archivo a GitHub (sin usar la terminal):
-   - Entra a tu repositorio en github.com
-   - Abre la carpeta `public/data/`
-   - Haz clic en `perfumes.json` → ícono de lápiz (editar) → borra todo y
-     pega el contenido del archivo descargado → o simplemente arrastra el
-     archivo nuevo sobre la carpeta para reemplazarlo
-   - Dale a "Commit changes"
-6. Si agregaste **fotos nuevas**: en GitHub entra a `public/images/` → botón
-   "Add file" → "Upload files" → arrastra las fotos (deben llamarse igual a
-   como las escribiste en el editor) → "Commit changes".
-7. Vercel detecta el cambio automáticamente y actualiza tu página en menos
-   de un minuto. No necesitas hacer nada más.
+- **Fotos verticales 3:4** (ej. 900×1200 px), con el frasco centrado. La
+  tienda muestra todas las fotos en ese formato.
+- **Precios**: escríbelos como quieras (`195000`, `195.000`, `$195.000`); al
+  salir del campo y al guardar quedan como `$195.000`.
 
-### Opción B — Editar el JSON a mano
+Si Supabase no responde, la tienda muestra el catálogo de respaldo de
+`public/data/perfumes.json` para no quedar en blanco.
 
-Si prefieres, `public/data/perfumes.json` es un archivo de texto simple que
-también puedes editar directamente en GitHub (botón de lápiz) sin el editor
-visual. La estructura de cada perfume es:
+## 🔗 Link propio por perfume
 
-```json
-{
-  "id": 1,
-  "name": "Oud Noir",
-  "inspiradoEn": "",
-  "family": "Oriental",
-  "price": "$85.000",
-  "image": "fraganti-prod1.jpg",
-  "isNew": true,
-  "notasCorta": "ámbar, oud, sándalo",
-  "notas": {
-    "salida": ["Ámbar", "Bergamota", "Pimienta rosa"],
-    "corazon": ["Oud", "Rosa", "Azafrán"],
-    "fondo": ["Sándalo", "Almizcle", "Vainilla"]
-  }
-}
-```
+Cada perfume tiene su página: `tu-sitio.vercel.app/perfume/lattafa-yara-elixir-1`
+(el número final es el id, así el link sigue sirviendo aunque cambies el
+nombre). En el detalle hay un botón **Compartir**. Al pegar ese link en
+WhatsApp o Instagram se ve la foto y el nombre del perfume: eso lo arma
+`api/perfume-page.ts` en el servidor.
+
+## 💳 Pagos
+
+Hoy: WhatsApp y transferencia/QR (`src/data/pagos.ts`). El pago en línea está
+preparado pero **no activo** (falta el NIT para abrir la pasarela). Todo lo que
+falta y cómo activarlo está en [`docs/PAGOS.md`](docs/PAGOS.md).
 
 ## Correr en local
 
 ```bash
+cp .env.local.example .env.local   # y llena VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY
 npm install
 npm run dev
 ```
 
-## Desplegar en Vercel vía GitHub
+Las funciones de `/api` (link por perfume, cotización) solo corren en Vercel o
+con `vercel dev`.
 
-1. Sube esta carpeta completa a un repositorio de GitHub.
-2. En Vercel: **Add New Project** → importa el repositorio.
-3. Vercel detecta automáticamente que es un proyecto Vite (el archivo
-   `vercel.json` incluido lo deja explícito de todas formas):
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-4. Deploy. No se requiere ninguna variable de entorno.
-5. A partir de ahí, cada vez que actualices `perfumes.json` (paso anterior)
-   y hagas commit en GitHub, Vercel vuelve a desplegar solo.
+## Desplegar en Vercel
+
+1. En Vercel: **Add New Project** → importa el repositorio. `vercel.json` ya
+   trae la configuración (Vite, `dist`, rutas `/perfume/...` y `/admin`).
+2. **Variables de entorno** (Settings → Environment Variables):
+   - `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (llave pública *anon*).
+   - Las de pagos se agregan solo al activarlos (ver `docs/PAGOS.md`).
+3. Cada push a GitHub vuelve a desplegar solo.
 
 ## Estructura
 
 ```
+api/                       ← funciones del servidor (Vercel)
+  perfume-page.ts            página de cada perfume con vista previa para redes
+  cotizar.ts                 total del pedido calculado en el servidor
+  pagos/crear.ts, webhook.ts pasarela de pago (preparadas, no activas)
+  _lib/servidor.ts           lectura de Supabase desde el servidor
+docs/PAGOS.md              ← plan para activar el pago en línea
+supabase/migrations/       ← SQL para pagos (NO aplicado todavía)
 public/
-  admin/editor.html      ← EDITOR VISUAL — abre esto para cambiar el catálogo
-  data/perfumes.json     ← el catálogo en sí (lo edita el editor visual)
-  images/                ← fotos de perfumes y secciones
+  data/perfumes.json         catálogo de respaldo
+  images/                    fotos
 src/
-  data/perfumes.ts        ← tipos + carga del JSON (no hace falta tocarlo)
+  lib/precio.ts              precios: texto ↔ número (único lugar)
+  lib/catalogo.ts            tipos, variantes, ofertas y links de perfumes
+  lib/pedido.ts              cálculo del pedido (tienda y servidor)
+  data/                      lectura/escritura en Supabase
+  context/CartContext.tsx    carrito
   components/
-    Landing.tsx            ← la página completa (idéntica visualmente al original)
-    QuickViewModal.tsx      ← modal de pirámide olfativa
-  App.tsx
-  main.tsx
-  index.css
+    Landing.tsx              la tienda
+    QuickViewModal.tsx       detalle del perfume (con link propio)
+    CartDrawer.tsx           carrito y checkout
+    AdminPanel.tsx           /admin
 ```

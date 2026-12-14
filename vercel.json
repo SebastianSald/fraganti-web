@@ -3,7 +3,12 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm install",
+  "functions": {
+    "api/perfume-page.ts": { "includeFiles": "dist/index.html" }
+  },
   "rewrites": [
-    { "source": "/admin", "destination": "/index.html" }
+    { "source": "/perfume/:slug", "destination": "/api/perfume-page?slug=:slug" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin/:path*", "destination": "/index.html" }
   ]
 }
