@@ -30,6 +30,12 @@ export interface FormatoInfo {
   precioAntes?: string;
   /** Unidades en stock. 0 = agotado (pero sigue mostrándose si disponible=true). */
   stock: number;
+  /**
+   * Último día de la oferta (AAAA-MM-DD, hora de Colombia), opcional. Pasado ese
+   * día, la tienda cobra solo el precio anterior y deja de mostrar el descuento.
+   * La base de datos hace lo mismo al crear el pedido (ver supabase/temporada.sql).
+   */
+  ofertaHasta?: string;
 }
 
 /**
@@ -122,6 +128,22 @@ export function labelTamano(t: TamanoCompleto): string {
   return t.ml > 0 ? `${t.ml}ml` : "Frasco completo";
 }
 
+/** Fecha de hoy en Colombia, como "AAAA-MM-DD". */
+export function hoyEnColombia(ahora: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
+}
+
+/**
+ * Si la oferta de un formato ya venció (pasó `ofertaHasta`), devuelve el formato
+ * con el precio anterior como precio vigente y sin descuento. Si no, lo deja igual.
+ */
+export function aplicarVencimientoOferta<T extends FormatoInfo>(info: T, hoy: string = hoyEnColombia()): T {
+  if (!info?.ofertaHasta || hoy <= info.ofertaHasta) return info;
+  const antes = parsePrecioCOPLocal(info.precioAntes || "");
+  if (antes <= 0) return { ...info, ofertaHasta: "" };
+  return { ...info, precio: info.precioAntes!, precioAntes: "", ofertaHasta: "" };
+}
+
 /** true si este formato/tamaño tiene un precio anterior mayor al actual (está en oferta). */
 export function formatoEnOferta(info: FormatoInfo): boolean {
   if (!info.precioAntes) return false;
@@ -206,7 +228,7 @@ export function primeraVarianteDisponible(p: Perfume): Variante | null {
 function normalizarCompleto(raw: any): { tamanos: TamanoCompleto[] } {
   if (!raw) return { tamanos: [] };
   if (Array.isArray(raw.tamanos)) {
-    return { tamanos: raw.tamanos.map((t: any) => ({ ...t, id: t.id || generarIdTamano() })) };
+    return { tamanos: raw.tamanos.map((t: any) => aplicarVencimientoOferta({ ...t, id: t.id || generarIdTamano() })) };
   }
   // Forma antigua: { disponible, precio, precioAntes, stock } sin tamaños.
   if ("disponible" in raw || "precio" in raw) {
@@ -262,8 +284,8 @@ function filaASupaPerfume(row: any): Perfume {
     notas: row.notas || { salida: [], corazon: [], fondo: [] },
     formatos: {
       completo: normalizarCompleto(row.formatos?.completo),
-      decant5: row.formatos?.decant5 || FORMATOS_VACIOS.decant5,
-      decant10: row.formatos?.decant10 || FORMATOS_VACIOS.decant10,
+      decant5: aplicarVencimientoOferta(row.formatos?.decant5 || FORMATOS_VACIOS.decant5),
+      decant10: aplicarVencimientoOferta(row.formatos?.decant10 || FORMATOS_VACIOS.decant10),
     },
     familias: [],
   });
@@ -297,8 +319,8 @@ async function cargarDesdeRespaldo(): Promise<Perfume[]> {
     imagenAbierta: item.imagenAbierta || "",
     formatos: {
       completo: normalizarCompleto(item.formatos?.completo),
-      decant5: item.formatos?.decant5 || FORMATOS_VACIOS.decant5,
-      decant10: item.formatos?.decant10 || FORMATOS_VACIOS.decant10,
+      decant5: aplicarVencimientoOferta(item.formatos?.decant5 || FORMATOS_VACIOS.decant5),
+      decant10: aplicarVencimientoOferta(item.formatos?.decant10 || FORMATOS_VACIOS.decant10),
     },
     familias: [],
   }));

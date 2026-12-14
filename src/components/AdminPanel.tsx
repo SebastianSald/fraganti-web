@@ -267,8 +267,8 @@ function FormatRow({
   formatKey, info, onChange,
 }: {
   formatKey: FormatoDecantKey;
-  info: { disponible: boolean; precio: string; precioAntes?: string; stock: number };
-  onChange: (next: { disponible: boolean; precio: string; precioAntes?: string; stock: number }) => void;
+  info: { disponible: boolean; precio: string; precioAntes?: string; stock: number; ofertaHasta?: string };
+  onChange: (next: { disponible: boolean; precio: string; precioAntes?: string; stock: number; ofertaHasta?: string }) => void;
 }) {
   const antes = parseInt((info.precioAntes || "").replace(/[^\d]/g, ""), 10) || 0;
   const ahora = parseInt((info.precio || "").replace(/[^\d]/g, ""), 10) || 0;
@@ -320,6 +320,16 @@ function FormatRow({
               onChange={(e) => onChange({ ...info, precioAntes: e.target.value })}
               placeholder="Ej. $250.000"
               className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
+            />
+          </div>
+          <div>
+            <span className="block text-[10px] text-[#A0A0A0]">Oferta hasta (opcional)</span>
+            <input
+              type="date"
+              value={info.ofertaHasta || ""}
+              onChange={(e) => onChange({ ...info, ofertaHasta: e.target.value })}
+              title="Pasado este día, la tienda vuelve sola al precio antes"
+              className="px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
             />
           </div>
           {enOferta && (
@@ -410,6 +420,16 @@ function TamanoRow({
               onChange={(e) => onChange({ ...tamano, precioAntes: e.target.value })}
               placeholder="Ej. $250.000"
               className="w-full px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
+            />
+          </div>
+          <div>
+            <span className="block text-[10px] text-[#A0A0A0]">Oferta hasta (opcional)</span>
+            <input
+              type="date"
+              value={tamano.ofertaHasta || ""}
+              onChange={(e) => onChange({ ...tamano, ofertaHasta: e.target.value })}
+              title="Pasado este día, la tienda vuelve sola al precio antes"
+              className="px-2 py-1.5 border border-[#E0E0E0] rounded text-xs bg-white"
             />
           </div>
           {enOferta && (
