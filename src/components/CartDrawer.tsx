@@ -119,7 +119,11 @@ export function CartDrawer({ isOpen, onClose, whatsappNumber }: CartDrawerProps)
       cliente: cliente ? `${cliente.nombre} (${cliente.email})` : undefined,
     });
     const url = `https://wa.me/${numeroLimpio}?text=${encodeURIComponent(mensaje)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+    // Si el navegador bloquea la ventana nueva (pasa en algunos navegadores
+    // dentro de Instagram o Facebook), se abre WhatsApp en la misma pestaña.
+    const ventana = window.open(url, "_blank");
+    if (ventana) ventana.opener = null;
+    else window.location.href = url;
 
     // Se guarda en segundo plano — si falla, no interrumpe el checkout (el pedido ya se envió por WhatsApp).
     crearPedido({
