@@ -15,16 +15,9 @@ import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
 import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
+import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
 import { GuirnaldaNavidad, LucesNavidad, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
-
-/** Quita tildes y pasa a minúsculas, para que buscar "yara" encuentre "Yara" o "yará". */
-function normalizarTexto(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
 
 /** Precio de referencia para ordenar por precio: el más bajo entre todas las variantes que el perfume ofrezca. */
 function precioReferencia(p: Perfume): number {
@@ -379,8 +372,15 @@ export function Landing() {
     if (perfume) {
       const ruta = rutaPerfume(perfume);
       if (window.location.pathname !== ruta) {
-        window.history.pushState({ perfumeId: id }, "", ruta);
-        abrioDesdeLaTienda.current = true;
+        if (idPerfumeDesdeRuta(window.location.pathname) !== null) {
+          // Ya hay un perfume abierto (se tocó uno de los "parecidos"): se cambia
+          // la URL sin sumar otro paso al historial, así "atrás" o la X cierran
+          // el detalle de una vez en vez de volver al perfume anterior.
+          window.history.replaceState({ perfumeId: id }, "", ruta);
+        } else {
+          window.history.pushState({ perfumeId: id }, "", ruta);
+          abrioDesdeLaTienda.current = true;
+        }
       }
     }
     setQuickViewId(id);
@@ -527,14 +527,18 @@ export function Landing() {
     setOrden("relevancia");
   };
 
+  // Búsqueda tolerante a errores (ver src/lib/busqueda.ts): si está mal escrito
+  // muestra lo más parecido, y si es un perfume que no tenemos, los nuestros con
+  // notas parecidas. El resultado trae su propio orden (lo más parecido primero).
+  const resultadoBusqueda = React.useMemo(() => buscarPerfumes(searchTerm, PRODUCTS), [searchTerm, PRODUCTS]);
+
   const filteredProducts = React.useMemo(() => {
     let lista = PRODUCTS;
+    const buscando = resultadoBusqueda.tipo !== "vacia";
+    const posicionEnBusqueda = new Map(resultadoBusqueda.perfumes.map((p, i) => [p.id, i]));
 
-    if (searchTerm.trim()) {
-      const termino = normalizarTexto(searchTerm.trim());
-      lista = lista.filter((p) =>
-        normalizarTexto(p.name).includes(termino) || normalizarTexto(p.inspiradoEn || "").includes(termino)
-      );
+    if (buscando) {
+      lista = resultadoBusqueda.perfumes;
     }
 
     // Entre grupos distintos los filtros se suman (Floral + Femenino = florales
@@ -598,8 +602,10 @@ export function Landing() {
         });
         break;
       default:
-        // "relevancia" = orden aleatorio, estable mientras no se recargue el catálogo
-        ordenada.sort((a, b) => (ordenAleatorioIndex.get(a.id) ?? 0) - (ordenAleatorioIndex.get(b.id) ?? 0));
+        // Buscando: lo más parecido a lo que escribió va primero.
+        if (buscando) ordenada.sort((a, b) => (posicionEnBusqueda.get(a.id) ?? 0) - (posicionEnBusqueda.get(b.id) ?? 0));
+        // Sin búsqueda, "relevancia" = orden aleatorio, estable mientras no se recargue el catálogo
+        else ordenada.sort((a, b) => (ordenAleatorioIndex.get(a.id) ?? 0) - (ordenAleatorioIndex.get(b.id) ?? 0));
         break;
     }
 
@@ -608,7 +614,7 @@ export function Landing() {
     ordenada.sort((a, b) => (perfumeAgotado(a) ? 1 : 0) - (perfumeAgotado(b) ? 1 : 0));
 
     return ordenada;
-  }, [PRODUCTS, searchTerm, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloDecants, soloOfertas, orden, ordenAleatorioIndex]);
+  }, [PRODUCTS, resultadoBusqueda, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloDecants, soloOfertas, orden, ordenAleatorioIndex]);
 
   // De entrada solo se muestra un adelanto del catálogo (más liviano de cargar).
   // Apenas hay una búsqueda o un filtro activo, o el cliente pide ver todo, se muestran todos los resultados.
@@ -643,14 +649,48 @@ export function Landing() {
     setTimeout(() => searchInputRef.current?.focus(), 450);
   };
 
-  const irATemporada = () => {
+  // Pestaña "Ofertas": muestra sola los perfumes que hoy tienen un precio
+  // anterior mayor al actual. Las ofertas con fecha (ofertaHasta, ej. los precios
+  // de temporada hasta el 6 de enero) desaparecen solas al vencer, porque al
+  // cargar el catálogo ya se les quita el descuento (ver aplicarVencimientoOferta).
+  const irAOfertas = () => {
     limpiarFiltros();
     setSoloOfertas(true);
     setMostrarTodoElCatalogo(true);
+    setIsMobileMenuOpen(false);
+    if (window.location.hash !== "#ofertas" && idPerfumeDesdeRuta(window.location.pathname) === null) {
+      window.history.replaceState(window.history.state, "", "#ofertas");
+    }
     setTimeout(() => {
       document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
     }, 50);
   };
+  const irATemporada = irAOfertas;
+
+  // Perfumes en oferta con stock (para el número junto a la pestaña).
+  const cantidadOfertas = React.useMemo(
+    () => PRODUCTS.filter((p) => perfumeEnOferta(p) && !perfumeAgotado(p)).length,
+    [PRODUCTS],
+  );
+
+  // Al quitar el filtro de ofertas, el link deja de decir #ofertas.
+  const habiaOfertas = useRef(false);
+  useEffect(() => {
+    if (habiaOfertas.current && !soloOfertas && window.location.hash === "#ofertas") {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    habiaOfertas.current = soloOfertas;
+  }, [soloOfertas]);
+
+  // El link fraganti.vercel.app/#ofertas abre directo la pestaña de ofertas.
+  useEffect(() => {
+    if (PRODUCTS.length === 0) return;
+    if (window.location.hash === "#ofertas") irAOfertas();
+    const onHash = () => { if (window.location.hash === "#ofertas") irAOfertas(); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [PRODUCTS.length > 0]);
 
   const irADecants = () => {
     limpiarFiltros();
@@ -839,6 +879,19 @@ export function Landing() {
           {/* Enlaces en escritorio */}
           <div className="hidden md:flex items-center gap-9 text-[15px]">
             <a href="#coleccion" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Catálogo</a>
+            <a
+              href="#ofertas"
+              onClick={(e) => { e.preventDefault(); irAOfertas(); }}
+              className="flex items-center gap-1.5 text-[color:var(--fr-oferta)] hover:text-[#ECE6DA] transition-colors duration-200"
+            >
+              <Tag size={14} aria-hidden="true" />
+              Ofertas
+              {cantidadOfertas > 0 && (
+                <span className="fr-price text-[11px] leading-none px-1.5 py-0.5 rounded-[2px] bg-[var(--fr-oferta)] text-[#121211]" aria-label={`${cantidadOfertas} perfumes en oferta`}>
+                  {cantidadOfertas}
+                </span>
+              )}
+            </a>
             <a href="#decants" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Decants</a>
             <a href="#test" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Test olfativo</a>
             <a href="#contacto" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Tienda</a>
@@ -883,6 +936,14 @@ export function Landing() {
         {/* Menú desplegable en celular */}
         <div className={`md:hidden absolute top-full left-0 w-full bg-[#0A0A09] border-t transition-all duration-200 overflow-hidden ${isMobileMenuOpen ? "max-h-[400px] border-[#2F2E2B]" : "max-h-0 border-transparent"}`}>
           <div className="flex flex-col px-6 py-4">
+            <a
+              href="#ofertas"
+              onClick={(e) => { e.preventDefault(); irAOfertas(); }}
+              className="font-serif text-lg text-[color:var(--fr-oferta)] py-3 border-b border-[#2F2E2B] flex items-center gap-2"
+            >
+              <Tag size={16} aria-hidden="true" /> Ofertas
+              {cantidadOfertas > 0 && <span className="fr-price text-xs px-1.5 py-0.5 rounded-[2px] bg-[var(--fr-oferta)] text-[#121211]">{cantidadOfertas}</span>}
+            </a>
             {[
               ["#coleccion", "Catálogo"],
               ["#decants", "Decants"],
@@ -1223,6 +1284,42 @@ export function Landing() {
           </div>
         </FadeIn>
 
+        {/* Pestaña Ofertas: título propio arriba de los resultados */}
+        {soloOfertas && filteredProducts.length > 0 && (
+          <div id="ofertas" className="mb-8 -mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 scroll-mt-24">
+            <h3 className="font-serif text-2xl text-[color:var(--fr-oferta)] flex items-center gap-2"><Tag size={18} aria-hidden="true" /> Ofertas</h3>
+            <p className="text-[15px] text-[#8B867C]">
+              {filteredProducts.filter((p) => !perfumeAgotado(p)).length} perfumes con descuento
+              {preciosDeTemporada ? " · precios de temporada hasta el 6 de enero" : ""}
+            </p>
+          </div>
+        )}
+
+        {/* Lo que entendió el buscador cuando no fue una coincidencia exacta */}
+        {resultadoBusqueda.tipo === "aproximada" && filteredProducts.length > 0 && (
+          <p className="mb-8 -mt-4 max-w-2xl border-l-2 border-[#9AA684] pl-4 text-[15px] text-[#D9D1C3]">
+            No encontramos «{searchTerm.trim()}». ¿Quisiste decir{" "}
+            <button type="button" onClick={() => setSearchTerm(resultadoBusqueda.quisoDecir)} className="text-[#ECE6DA] underline decoration-[#9AA684] underline-offset-4 hover:text-[#9AA684]">
+              {resultadoBusqueda.quisoDecir}
+            </button>
+            ?
+          </p>
+        )}
+        {resultadoBusqueda.tipo === "no-disponible" && filteredProducts.length > 0 && (
+          <div className="mb-8 -mt-4 max-w-2xl border-l-2 border-[#9AA684] pl-4 text-[15px] text-[#D9D1C3]">
+            <p>
+              Aún no tenemos <span className="text-[#ECE6DA]">{resultadoBusqueda.conocido.nombre}</span>.
+              {" "}Estos se le parecen por sus notas
+              {resultadoBusqueda.notasEnComun.length > 0 && <> ({resultadoBusqueda.notasEnComun.join(", ").toLowerCase()})</>}.
+            </p>
+          </div>
+        )}
+        {resultadoBusqueda.tipo === "nota" && filteredProducts.length > 0 && (
+          <p className="mb-8 -mt-4 max-w-2xl border-l-2 border-[#9AA684] pl-4 text-[15px] text-[#D9D1C3]">
+            Perfumes con {resultadoBusqueda.notas.join(" y ").toLowerCase()} en sus notas.
+          </p>
+        )}
+
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-10 sm:gap-y-14">
           {productosAMostrar.map((product, index) => (
             <ProductCard
@@ -1265,7 +1362,15 @@ export function Landing() {
 
         {filteredProducts.length === 0 && (
           <div className="text-center py-20 text-[#8B867C]">
-            <p>No se encontraron perfumes con esos filtros.</p>
+            {soloOfertas && !searchTerm.trim() ? (
+              <p>En este momento no hay perfumes en oferta. Vuelve pronto.</p>
+            ) : resultadoBusqueda.tipo === "sin-resultados" ? (
+              <p className="max-w-md mx-auto">
+                No encontramos «{searchTerm.trim()}». Prueba con otra forma de escribirlo, con el perfume en el que está inspirado o con una nota (vainilla, café, rosa…).
+              </p>
+            ) : (
+              <p>No se encontraron perfumes con esos filtros.</p>
+            )}
             <button onClick={limpiarFiltros} className="mt-4 text-[#9AA684] underline">Ver todos</button>
           </div>
         )}
@@ -1742,7 +1847,7 @@ export function Landing() {
       </a>
 
       {/* QUICK VIEW MODAL — pirámide olfativa de Fragantica */}
-      <QuickViewModal product={quickViewProduct} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
+      <QuickViewModal product={quickViewProduct} catalogo={PRODUCTS} onAbrirPerfume={abrirPerfume} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
 
       {/* CARRITO */}
       <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} whatsappNumber={CONTACT.whatsappNumber} />

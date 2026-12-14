@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X, Share2, Check } from "lucide-react";
 import {
   variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen, rutaPerfume,
-  formatoEnOferta, porcentajeDescuento,
+  formatoEnOferta, porcentajeDescuento, perfumeEnOferta,
   type Perfume, type Variante,
 } from "../data/perfumes";
+import { parsePrecioCOP, formatearCOP } from "../lib/precio";
+import { perfumesParecidos } from "../lib/similares";
 import { useCart } from "../context/CartContext";
 import { PiramideOlfativa } from "./PiramideOlfativa";
 
@@ -18,6 +20,10 @@ import { PiramideOlfativa } from "./PiramideOlfativa";
 
 interface QuickViewModalProps {
   product: Perfume | null;
+  /** Todo el catálogo, para sugerir perfumes parecidos. */
+  catalogo: Perfume[];
+  /** Abre otro perfume (al tocar uno de los parecidos). */
+  onAbrirPerfume: (id: number) => void;
   onClose: () => void;
   /** Se llama al hacer clic en "Inspirado en X" — filtra la colección por esa inspiración. */
   onInspiradoClick: (inspirado: string) => void;
@@ -50,12 +56,22 @@ function fijarMeta(selector: string, crear: () => HTMLElement, atributo: string,
   };
 }
 
-export function QuickViewModal({ product, onClose, onInspiradoClick }: QuickViewModalProps) {
+/** "Desde $45.000": el precio más bajo entre lo que hay con stock. */
+function precioDesde(p: Perfume): string {
+  const precios = variantesOfrecidas(p)
+    .filter((v) => v.info.stock > 0)
+    .map((v) => parsePrecioCOP(v.info.precio))
+    .filter((n) => n > 0);
+  return precios.length ? formatearCOP(Math.min(...precios)) : "";
+}
+
+export function QuickViewModal({ product, catalogo, onAbrirPerfume, onClose, onInspiradoClick }: QuickViewModalProps) {
   const [selected, setSelected] = useState<Variante | null>(null);
   const { addToCart } = useCart();
   const [agregado, setAgregado] = useState(false);
   const [linkCopiado, setLinkCopiado] = useState(false);
   const botonCerrarRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   // onClose cambia en cada render de la tienda; se guarda en una ref para no
   // volver a enganchar el teclado (ni robar el foco) en cada render.
   const onCloseRef = useRef(onClose);
@@ -64,6 +80,8 @@ export function QuickViewModal({ product, onClose, onInspiradoClick }: QuickView
   // Cada vez que se abre un producto distinto, preselecciona su primera variante con stock.
   useEffect(() => {
     if (product) setSelected(primeraVarianteDisponible(product));
+    // Al pasar a un perfume parecido, el detalle vuelve arriba.
+    panelRef.current?.scrollTo({ top: 0 });
     setAgregado(false);
     setLinkCopiado(false);
   }, [product?.id]);
@@ -97,6 +115,12 @@ export function QuickViewModal({ product, onClose, onInspiradoClick }: QuickView
       deshacer.forEach((f) => f());
     };
   }, [product?.id]);
+
+  // Perfumes del catálogo con notas parecidas (ver src/lib/similares.ts).
+  const parecidos = useMemo(
+    () => (product ? perfumesParecidos(product, catalogo, 4, perfumeAgotado) : []),
+    [product?.id, catalogo],
+  );
 
   if (!product) return null;
 
@@ -150,7 +174,7 @@ export function QuickViewModal({ product, onClose, onInspiradoClick }: QuickView
       />
 
       {/* En celular sube desde abajo y ocupa casi toda la pantalla; en computador es una ventana centrada. */}
-      <div className="relative bg-[#F8F5F2] rounded-t-2xl sm:rounded-lg w-full max-w-4xl max-h-[94dvh] sm:max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
+      <div ref={panelRef} className="relative bg-[#F8F5F2] rounded-t-2xl sm:rounded-lg w-full max-w-4xl max-h-[94dvh] sm:max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
         <div className="absolute top-3 right-3 z-20 flex gap-2">
           <button
             onClick={compartir}
@@ -285,6 +309,50 @@ export function QuickViewModal({ product, onClose, onInspiradoClick }: QuickView
             </div>
           </div>
         </div>
+
+        {/* Perfumes parecidos: comparten notas o tienen los mismos acordes */}
+        {parecidos.length > 0 && (
+          <div className="border-t border-[#E5E0D5] px-6 sm:px-8 md:px-10 py-8">
+            <h3 className="font-serif text-xl text-[#1A1A1A] mb-1">Perfumes parecidos</h3>
+            <p className="text-sm text-[#8A8A8A] mb-5">Si te gusta {product.name}, estos tienen notas en común.</p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {parecidos.map(({ perfume, notasEnComun }) => {
+                const agotadoP = perfumeAgotado(perfume);
+                const desde = precioDesde(perfume);
+                return (
+                  <a
+                    key={perfume.id}
+                    href={rutaPerfume(perfume)}
+                    onClick={(e) => { e.preventDefault(); onAbrirPerfume(perfume.id); }}
+                    className="group text-left"
+                  >
+                    <div className="relative aspect-[3/4] bg-[#EFEAE3] rounded-sm overflow-hidden mb-2">
+                      <img
+                        src={resolverImagen(perfume.image)}
+                        alt={perfume.name}
+                        loading="lazy"
+                        className={`absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${agotadoP ? "grayscale" : ""}`}
+                      />
+                      {!agotadoP && perfumeEnOferta(perfume) && (
+                        <span className="absolute top-2 left-2 bg-red-600 text-white text-[9px] font-bold px-2 py-0.5 tracking-widest rounded-sm">OFERTA</span>
+                      )}
+                      {agotadoP && (
+                        <span className="absolute top-2 left-2 bg-[#5A5A5A] text-white text-[9px] font-bold px-2 py-0.5 tracking-widest rounded-sm">AGOTADO</span>
+                      )}
+                    </div>
+                    <p className="font-serif text-[15px] leading-snug text-[#1A1A1A] group-hover:text-[#B89250] transition-colors">{perfume.name}</p>
+                    {notasEnComun.length > 0 && (
+                      <p className="text-xs text-[#8A8A8A] mt-0.5 line-clamp-2">
+                        En común: {notasEnComun.slice(0, 3).join(", ").toLowerCase()}
+                      </p>
+                    )}
+                    {desde && <p className="text-xs text-[#1A1A1A] mt-1">Desde {desde}</p>}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
