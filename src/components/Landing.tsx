@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { 
   Menu, X, Search, ShoppingBag, ChevronRight, Phone, 
   MessageCircle, ArrowDown, MapPin, Clock, 
-  Instagram, Check, Droplets, Star, SlidersHorizontal, Tag
+  Instagram, Check, Droplets, Star, SlidersHorizontal, Tag, User
 } from "lucide-react";
+import { useCliente } from "../context/ClienteContext";
 import {
   loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, QUIZ_QUESTIONS, calcularMatchDelQuiz,
   variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen,
@@ -14,6 +15,7 @@ import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
 import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
+import { acordeDeNota, ACORDES } from "../data/notas";
 
 /** Quita tildes y pasa a minúsculas, para que buscar "yara" encuentre "Yara" o "yará". */
 function normalizarTexto(texto: string): string {
@@ -223,7 +225,7 @@ function ProductCard({
               Inspirado en {product.inspiradoEn}
             </button>
           )}
-          <p className="text-[#8B867C] text-[15px] mb-4 flex-grow">{product.notasCorta}</p>
+          <p className="text-[#8B867C] text-[15px] mb-4 flex-grow">{product.notasCorta || product.familias.slice(0, 2).join(", ").toLowerCase()}</p>
 
           {/* Selector de variante: solo se muestran las que el negocio ofrece (y, en modo Solo Decants, solo decants) */}
           {variantesVisibles.length > 0 && (
@@ -319,6 +321,8 @@ export function Landing() {
   const quickViewProduct = PRODUCTS.find(p => p.id === quickViewId) ?? null;
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { cantidadTotal } = useCart();
+  const { cliente, disponible: cuentasDisponibles, abrirCuenta } = useCliente();
+  const [correoNewsletter, setCorreoNewsletter] = useState("");
   const [RESENAS, setRESENAS] = useState<Resena[]>([]);
 
   useEffect(() => {
@@ -373,13 +377,26 @@ export function Landing() {
     return mapa;
   }, [PRODUCTS]);
 
+  // Las notas ya vienen normalizadas al cargar (sin repetidos por tildes o mayúsculas),
+  // y se ordenan por acorde para que las de un mismo tipo queden juntas.
   const todosLosAromas = React.useMemo(() => {
     const set = new Set<string>();
     PRODUCTS.forEach((p) => {
       [...p.notas.salida, ...p.notas.corazon, ...p.notas.fondo].forEach((n) => set.add(n));
     });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "es"));
+    const ordenAcorde = Object.keys(ACORDES);
+    const posicion = (n: string) => {
+      const a = acordeDeNota(n);
+      return a ? ordenAcorde.indexOf(a.id) : ordenAcorde.length;
+    };
+    return Array.from(set).sort((a, b) => posicion(a) - posicion(b) || a.localeCompare(b, "es"));
   }, [PRODUCTS]);
+
+  // Solo se ofrecen en el filtro las familias que tiene al menos un perfume del catálogo.
+  const familiasDisponibles = React.useMemo(
+    () => FAMILIAS_CATALOGO.filter((f) => PRODUCTS.some((p) => p.familias.includes(f))),
+    [PRODUCTS],
+  );
 
   // Todos los "inspirado en" distintos que existen en el catálogo actual (sin vacíos), para el filtro.
   const todosLosInspirados = React.useMemo(() => {
@@ -429,21 +446,23 @@ export function Landing() {
       );
     }
 
-    // Cada filtro es una INTERSECCIÓN: si marcas varios valores en un mismo grupo,
-    // el perfume tiene que cumplirlos TODOS (no basta con cumplir uno solo). Esto
-    // hace que los filtros siempre reduzcan la búsqueda en vez de ampliarla — por
-    // ejemplo, en Notas, marcar "Vainilla" y "Bergamota" solo muestra perfumes que
-    // tengan ambas notas, no perfumes que tengan cualquiera de las dos.
+    // Entre grupos distintos los filtros se suman (Floral + Femenino = florales
+    // femeninos). Dentro de Familia, Género, Concentración e Inspirado en, marcar
+    // varias opciones AMPLÍA la búsqueda (Floral o Cítrica), porque un perfume
+    // tiene un solo género o concentración — pedir "las dos a la vez" nunca
+    // mostraría nada. En Notas sí se exige tenerlas TODAS: "Vainilla" y
+    // "Bergamota" muestra solo perfumes con ambas notas.
+    // Las familias salen de las notas de cada perfume (ver src/data/notas.ts).
     if (filtroFamilias.length > 0) {
-      lista = lista.filter((p) => filtroFamilias.every((f) => f === p.family));
+      lista = lista.filter((p) => filtroFamilias.some((f) => p.familias.includes(f)));
     }
 
     if (filtroGeneros.length > 0) {
-      lista = lista.filter((p) => filtroGeneros.every((g) => g === p.genero));
+      lista = lista.filter((p) => filtroGeneros.includes(p.genero));
     }
 
     if (filtroConcentraciones.length > 0) {
-      lista = lista.filter((p) => filtroConcentraciones.every((c) => c === p.concentracion));
+      lista = lista.filter((p) => filtroConcentraciones.includes(p.concentracion || ""));
     }
 
     if (filtroAromas.length > 0) {
@@ -454,7 +473,7 @@ export function Landing() {
     }
 
     if (filtroInspirados.length > 0) {
-      lista = lista.filter((p) => filtroInspirados.every((i) => i === (p.inspiradoEn || "").trim()));
+      lista = lista.filter((p) => filtroInspirados.includes((p.inspiradoEn || "").trim()));
     }
 
     if (soloDecants) {
@@ -728,6 +747,17 @@ export function Landing() {
             <button onClick={irABuscar} aria-label="Buscar en el catálogo" className="hover:text-[#9AA684] transition-colors duration-200">
               <Search size={19} />
             </button>
+            {cuentasDisponibles && (
+              <button
+                onClick={() => abrirCuenta()}
+                aria-label={cliente ? `Mi cuenta (${cliente.nombre})` : "Entrar o crear cuenta"}
+                title={cliente ? "Mi cuenta" : "Entrar o crear cuenta"}
+                className="hover:text-[#9AA684] transition-colors duration-200 relative"
+              >
+                <User size={19} />
+                {cliente && <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#9AA684]" aria-hidden="true" />}
+              </button>
+            )}
             <button onClick={() => setIsCartOpen(true)} aria-label="Ver carrito" className="hover:text-[#9AA684] transition-colors duration-200 relative">
               <ShoppingBag size={19} />
               {cantidadTotal > 0 && (
@@ -901,12 +931,12 @@ export function Landing() {
             {panelFiltrosAbierto && (
               <div className="w-full max-w-3xl bg-[#1D1C1A] border border-[#2F2E2B] rounded-[2px] p-6 md:p-8 mt-4 text-left">
                 <p className="text-[11px] text-[#8B867C] mb-5 -mt-1">
-                  Los filtros se combinan entre sí: mientras más marques, más se reduce la búsqueda.
+                  La familia se calcula con las notas de cada perfume. Si marcas varias familias verás perfumes de cualquiera de ellas; si marcas varias notas, solo los que tengan todas.
                 </p>
                 <div className="mb-6">
                   <span className="fr-label block !text-[#9AA684] mb-2.5">Familia olfativa</span>
                   <div className="flex flex-wrap gap-2">
-                    {FAMILIAS_CATALOGO.map((familia) => (
+                    {familiasDisponibles.map((familia) => (
                       <button
                         key={familia}
                         onClick={() => setFiltroFamilias((prev) => toggleEnLista(prev, familia))}
@@ -999,12 +1029,13 @@ export function Landing() {
                       <button
                         key={aroma}
                         onClick={() => setFiltroAromas((prev) => toggleEnLista(prev, aroma))}
-                        className={`px-3 py-1.5 rounded-[2px] text-xs border transition-colors ${
+                        className={`px-3 py-1.5 rounded-[2px] text-xs border transition-colors flex items-center gap-1.5 ${
                           filtroAromas.includes(aroma)
                           ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
                           : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
                         }`}
                       >
+                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: acordeDeNota(aroma)?.color || "#C9C4B8" }} />
                         {aroma}
                       </button>
                     ))}
@@ -1485,9 +1516,19 @@ export function Landing() {
             <div>
               <h3 className="text-[#ECE6DA] font-semibold text-[15px] mb-5" style={{ fontStretch: "112%" }}>Novedades</h3>
               <p className="text-sm mb-4">Únete a la comunidad Fraganti y recibe novedades y ofertas exclusivas.</p>
-              <form className="flex" onSubmit={e => e.preventDefault()}>
+              <form
+                className="flex"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  // Las ofertas van a clientes con cuenta y permiso explícito (Ley 1581):
+                  // se abre el registro con el correo ya escrito.
+                  abrirCuenta(cliente ? "inicio" : "registro", correoNewsletter.trim() || undefined);
+                }}
+              >
                 <input 
                   type="email" 
+                  value={correoNewsletter}
+                  onChange={(e) => setCorreoNewsletter(e.target.value)}
                   placeholder="Tu correo" 
                   className="bg-[#1D1C1A] text-[#ECE6DA] px-4 py-2 w-full text-sm outline-none border border-[#2F2E2B] focus:border-[#9AA684] rounded-[2px]"
                 />
@@ -1508,7 +1549,7 @@ export function Landing() {
             </div>
 
             <div className="flex gap-4 text-xs">
-              <a href="#" className="hover:text-[#ECE6DA]">Privacidad</a>
+              <a href="#" onClick={(e) => { e.preventDefault(); abrirCuenta("politica"); }} className="hover:text-[#ECE6DA]">Privacidad</a>
               <a href="#" className="hover:text-[#ECE6DA]">Términos</a>
             </div>
           </div>
