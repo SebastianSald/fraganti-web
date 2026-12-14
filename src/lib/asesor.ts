@@ -72,6 +72,8 @@ export interface RespuestaAsesor {
   recomendaciones: Recomendacion[];
   sugerencias: string[];
   perfil: PerfilAsesor;
+  /** true si fue un mensaje de control (reiniciar) que no conviene mandar a la IA. */
+  control?: boolean;
 }
 
 export function perfilVacio(): PerfilAsesor {
@@ -775,6 +777,22 @@ function recomendar(perfumes: Perfume[], p: PerfilAsesor, excluir: number[]): Re
   }));
 }
 
+/**
+ * Arma las tarjetas para perfumes que eligió la IA (con el motivo calculado
+ * aquí, a partir de las notas reales) y los marca como mostrados.
+ */
+export function recomendacionesPara(ids: number[], perfil: PerfilAsesor, perfumes: Perfume[]): { recomendaciones: Recomendacion[]; perfil: PerfilAsesor } {
+  const recomendaciones = ids
+    .map((id) => perfumes.find((p) => p.id === id))
+    .filter((p): p is Perfume => !!p && !perfumeAgotado(p))
+    .map((perfume) => {
+      const r = puntuarPerfume(perfume, perfil, perfumes);
+      return { perfume, motivo: textoMotivo(r.razones, perfume), precio: precioReferencia(perfume, perfil.decant), afinidad: r.afinidad };
+    });
+  const mostrados = Array.from(new Set([...perfil.mostrados, ...recomendaciones.map((r) => r.perfume.id)]));
+  return { recomendaciones, perfil: { ...perfil, mostrados, recomendo: perfil.recomendo || recomendaciones.length > 0 } };
+}
+
 /** El cliente abrió un perfume recomendado: se suma a su perfil (Rocchio). */
 export function registrarClic(p: PerfilAsesor, id: number): PerfilAsesor {
   return p.clics.includes(id) ? p : { ...p, clics: [...p.clics, id].slice(-5) };
@@ -807,7 +825,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   const nuevo = entendido.length > 0;
 
   if (intencion === "reiniciar") {
-    return { texto: "Listo, empecemos de nuevo. " + SALUDO_ASESOR.texto.replace(/^Hola, soy tu asesor Fraganti\. /, ""), recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio() };
+    return { texto: "Listo, empecemos de nuevo. " + SALUDO_ASESOR.texto.replace(/^Hola, soy tu asesor Fraganti\. /, ""), recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio(), control: true };
   }
   if (intencion === "logistica" && !nuevo) {
     return {

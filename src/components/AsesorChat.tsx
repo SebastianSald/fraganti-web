@@ -9,7 +9,7 @@ import { ArrowUp, RotateCcw } from "lucide-react";
 import { resolverImagen, perfumeEnOferta, type Perfume } from "../lib/catalogo";
 import { formatearCOP } from "../lib/precio";
 import {
-  perfilVacio, responderAsesor, registrarClic, SALUDO_ASESOR,
+  perfilVacio, responderAsesor, registrarClic, rankingAsesor, recomendacionesPara, SALUDO_ASESOR,
   type PerfilAsesor, type Recomendacion,
 } from "../lib/asesor";
 import { ACORDES, type AcordeId } from "../data/notas";
@@ -23,6 +23,33 @@ interface Mensaje {
 
 const MAX_CARACTERES = 300;
 let contador = 0;
+/** Pasa a false si la IA no está disponible (sin crédito, error): desde ahí todo es local. */
+let iaDisponible = true;
+
+interface RespuestaIA { ia: boolean; texto?: string; ids?: number[]; sugerencias?: string[] }
+
+/** Pide la respuesta a la capa de IA (api/asesor.ts). Devuelve null si no está disponible. */
+async function preguntarIA(historial: Mensaje[], sugeridos: number[]): Promise<RespuestaIA | null> {
+  if (!iaDisponible) return null;
+  const mensajes = historial.slice(-12).map((m) => ({
+    role: m.de === "cliente" ? "user" : "assistant",
+    content: m.texto + (m.recomendaciones?.length ? ` (Recomendé: ${m.recomendaciones.map((r) => `#${r.perfume.id} ${r.perfume.name.trim()}`).join(", ")})` : ""),
+  }));
+  try {
+    const res = await fetch("/api/asesor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mensajes, sugeridos }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (res.status === 503 || res.status === 404) iaDisponible = false;
+    if (!res.ok) return null;
+    const datos = (await res.json()) as RespuestaIA;
+    return datos.ia && datos.texto ? datos : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Lo que el asesor entendió hasta ahora, en etiquetas cortas (se muestra al lado del chat). */
 function etiquetasPerfil(p: PerfilAsesor): string[] {
@@ -58,21 +85,45 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
     if (el && mensajes.length > 1) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [mensajes, escribiendo]);
 
-  const enviar = (contenido: string) => {
+  const enviar = async (contenido: string) => {
     const limpio = contenido.trim().slice(0, MAX_CARACTERES);
     if (!limpio || escribiendo) return;
-    setMensajes((m) => [...m, { id: contador++, de: "cliente", texto: limpio }]);
+    const delCliente: Mensaje = { id: contador++, de: "cliente", texto: limpio };
+    const historial = [...mensajes, delCliente];
+    setMensajes(historial);
     setTexto("");
     setSugerencias([]);
     setEscribiendo(true);
-    const r = responderAsesor(limpio, perfilRef.current, productos);
-    // Una pausa corta para que se sienta como una conversación.
+    const inicio = Date.now();
+    const previo = perfilRef.current;
+
+    // 1) El asesor local siempre responde (gratis, al instante) y entiende el perfil.
+    const local = responderAsesor(limpio, previo, productos);
+    let respuesta: Mensaje = { id: contador++, de: "asesor", texto: local.texto, recomendaciones: local.recomendaciones };
+    let nuevoPerfil = local.perfil;
+    let nuevasSugerencias = local.sugerencias;
+
+    // 2) Si la IA está disponible, redacta la respuesta usando el ranking de afinidad como guía.
+    if (!local.control && productos.length) {
+      const sugeridos = rankingAsesor(productos, local.perfil, [], 8).map((r) => r.perfume.id);
+      const ia = await preguntarIA(historial, sugeridos);
+      if (ia) {
+        const base = { ...local.perfil, mostrados: previo.mostrados, recomendo: previo.recomendo };
+        const armado = recomendacionesPara(ia.ids || [], base, productos);
+        respuesta = { id: respuesta.id, de: "asesor", texto: ia.texto!, recomendaciones: armado.recomendaciones };
+        nuevoPerfil = armado.perfil;
+        if (ia.sugerencias?.length) nuevasSugerencias = ia.sugerencias;
+      }
+    }
+
+    // Una pausa mínima para que se sienta como una conversación.
+    const espera = Math.max(0, 450 + Math.min(600, respuesta.texto.length * 4) - (Date.now() - inicio));
     window.setTimeout(() => {
-      setPerfil(r.perfil);
-      setMensajes((m) => [...m, { id: contador++, de: "asesor", texto: r.texto, recomendaciones: r.recomendaciones }]);
-      setSugerencias(r.sugerencias);
+      setPerfil(nuevoPerfil);
+      setMensajes((m) => [...m, respuesta]);
+      setSugerencias(nuevasSugerencias);
       setEscribiendo(false);
-    }, 450 + Math.min(600, r.texto.length * 4));
+    }, espera);
   };
 
   const reiniciar = () => {
