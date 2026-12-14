@@ -79,7 +79,7 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   ["Durazno", "frutal", "Peach", "Melocotón", "Melocoton"],
   ["Albaricoque", "frutal", "Apricot", "Damasco"],
   ["Ciruela", "frutal", "Plum"],
-  ["Cereza", "frutal", "Cherry", "Guinda"],
+  ["Cereza", "frutal", "Cherry", "Guinda", "Cereza negra", "Black cherry", "Sour cherry"],
   ["Fresa", "frutal", "Strawberry", "Frutilla"],
   ["Frambuesa", "frutal", "Raspberry"],
   ["Mora", "frutal", "Blackberry", "Zarzamora"],
@@ -106,12 +106,17 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   ["Iris", "floral", "Orris", "Orris root", "Raíz de lirio"],
   ["Violeta", "floral", "Violet"],
   ["Hojas de violeta", "verde", "Violet leaf", "Violet leaves", "Hoja de violeta"],
+  ["Hoja de higuera", "verde", "Fig leaf", "Hojas de higuera", "Hoja de higo"],
   ["Flor de loto", "floral", "Lotus", "Flor de loto azul", "Blue lotus"],
   ["Heliotropo", "floral", "Heliotrope"],
   ["Fresia", "floral", "Freesia"],
   ["Orquídea", "floral", "Orchid", "Orquidea"],
   ["Geranio", "floral", "Geranium", "Geranio bourbon", "Bourbon geranium"],
   ["Lavanda", "aromatico", "Lavender", "Lavandín", "Lavandin"],
+  ["Jacinto", "floral", "Hyacinth", "Hiacynth"],
+  ["Mimosa", "floral"],
+  ["Clavel", "floral", "Carnation"],
+  ["Hedione", "floral", "Hediona"],
   ["Notas florales", "floral", "Floral notes", "Flores blancas", "White flowers"],
 
   // Especiados
@@ -124,6 +129,8 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   ["Nuez moscada", "especiado", "Nutmeg"],
   ["Clavo de olor", "especiado", "Clove", "Cloves", "Clavo"],
   ["Comino", "especiado", "Cumin"],
+  ["Alcaravea", "especiado", "Caraway"],
+  ["Regaliz", "especiado", "Licorice", "Liquorice", "Orozuz"],
   ["Anís estrellado", "especiado", "Star anise", "Anis estrellado", "Anís", "Anise"],
   ["Cilantro", "especiado", "Coriander"],
   ["Elemí", "ambar", "Elemi", "Elemi resin"],
@@ -151,6 +158,7 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   ["Hiedra", "verde", "Ivy"],
 
   // Acuáticos / marinos
+  ["Notas minerales", "acuatico", "Mineral notes", "Minerales"],
   ["Notas acuáticas", "acuatico", "Water notes", "Aquatic notes", "Notas acuosas", "Notas marinas", "Marine notes", "Sea notes", "Notas de agua"],
   ["Agua de mar", "acuatico", "Sea water", "Seawater", "Sea salt", "Sal marina"],
   ["Sal", "acuatico", "Salt"],
@@ -160,6 +168,9 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   ["Trozos de madera a la deriva", "acuatico", "Driftwood", "Madera a la deriva"],
 
   // Amaderados
+  ["Papiro", "amaderado", "Papyrus"],
+  ["Caoba", "amaderado", "Mahogany"],
+  ["Olivo", "amaderado", "Olive tree", "Madera de olivo"],
   ["Cedro", "amaderado", "Cedar", "Cedarwood", "Cedro de Virginia", "Virginia cedar", "Cedro del Atlas", "Atlas cedar"],
   ["Sándalo", "amaderado", "Sandalwood", "Sandalo"],
   ["Vetiver", "amaderado", "Vetiver de Haití", "Haitian vetiver", "Vetiver de Tahití", "Vetiver de Java"],
@@ -188,6 +199,7 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   ["Benjuí", "ambar", "Benzoin", "Benjui"],
   ["Labdanum", "ambar", "Ládano", "Ladano", "Cistus", "Jara"],
   ["Opopónaco", "ambar", "Opoponax", "Opopanax"],
+  ["Resina de abeto", "ambar", "Fir resin", "Bálsamo de abeto", "Balsam fir"],
   ["Bálsamo de Tolú", "ambar", "Tolu balsam", "Balsamo de tolu", "Bálsamo de Perú", "Peru balsam"],
   ["Resinas", "ambar", "Resins", "Resina"],
 
@@ -197,7 +209,11 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   ["Caramelo", "gourmand", "Caramel", "Toffee"],
   ["Azúcar", "gourmand", "Sugar", "Azucar", "Azúcar morena", "Brown sugar"],
   ["Miel", "gourmand", "Honey"],
-  ["Chocolate", "gourmand", "Cacao", "Cocoa"],
+  ["Chocolate", "gourmand", "Cacao", "Cocoa", "Cacao pod", "Vaina de cacao"],
+  ["Crema batida", "gourmand", "Whipped cream", "Crema chantilly", "Chantilly"],
+  ["Orquídea de vainilla", "gourmand", "Vanilla orchid", "Orquidea de vainilla"],
+  ["Licor de cereza", "gourmand", "Cherry liqueur"],
+  ["Frutas secas", "gourmand", "Dried fruits"],
   ["Café", "gourmand", "Coffee", "Cafe"],
   ["Praliné", "gourmand", "Praline", "Pralina"],
   ["Almendra", "gourmand", "Almond", "Almendras"],
@@ -219,6 +235,7 @@ const NOTAS_BASE: [string, AcordeId, ...string[]][] = [
   // Cuero / tabaco / humo
   ["Cuero", "cuero", "Leather", "Suede", "Ante", "Gamuza"],
   ["Tabaco", "cuero", "Tobacco", "Hoja de tabaco", "Tobacco leaf"],
+  ["Flor de tabaco", "cuero", "Tobacco blossom", "Tobacco flower"],
   ["Notas ahumadas", "cuero", "Smoke", "Smoky notes", "Humo"],
   ["Piña ahumada", "cuero", "Smoked pineapple"],
   ["Castóreo", "cuero", "Castoreum", "Castoreo"],

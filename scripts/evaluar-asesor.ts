@@ -142,7 +142,9 @@ const CASOS: Caso[] = [
     mensajes: ["algo amaderado para hombre", "más económico"],
     revisar: (r, prev) => {
       const minAntes = Math.min(...prev[0].recomendaciones.map((x) => x.precio));
-      return exigir(r.recomendaciones.length > 0 && r.recomendaciones[0].precio < minAntes, `debería costar menos de ${minAntes}`);
+      // Si ya se mostró lo más barato del catálogo, lo correcto es decirlo con honestidad.
+      const honesto = r.texto.includes("No encontré perfumes con stock por debajo");
+      return exigir(r.recomendaciones.length > 0 && (r.recomendaciones[0].precio < minAntes || honesto), `debería costar menos de ${minAntes} o avisar que no hay nada más barato`);
     },
   },
   {

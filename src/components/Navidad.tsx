@@ -134,11 +134,39 @@ function AdornoSvg({ a }: { a: Adorno }) {
   );
 }
 
-/** Guirnalda de pino con piñas, bayas y canela, como la del catálogo de temporada. */
-export function GuirnaldaNavidad({ className = "" }: { className?: string }) {
+/**
+ * Hilo de luces cálidas que cuelga en ondas sobre la guirnalda. Devuelve el
+ * trazo del cable y la posición de cada bombillo, en el mismo sistema de
+ * coordenadas que la guirnalda (1600 × 84).
+ */
+function dibujarLuces(ancho: number) {
+  const tramo = 200; // distancia entre dos puntos de amarre
+  const arriba = 14;
+  const caida = 30; // cuánto cuelga el cable en el centro de cada tramo
+  let d = `M-20 ${arriba}`;
+  const bombillos: { x: number; y: number; color: string; retraso: number }[] = [];
+  const azar = crearAzar(77);
+  const colores = [NAVIDAD.miel, NAVIDAD.cobre, "#F3DDB0", NAVIDAD.miel];
+  let n = 0;
+  for (let x0 = -20; x0 < ancho + 20; x0 += tramo) {
+    const x1 = x0 + tramo;
+    // Curva cuadrática: el punto de control a 2× la caída deja el centro a "caida".
+    d += `Q${x0 + tramo / 2} ${arriba + caida * 2} ${x1} ${arriba}`;
+    for (const t of [0.17, 0.39, 0.61, 0.83]) {
+      const x = x0 + tramo * t;
+      const y = arriba + caida * 4 * t * (1 - t);
+      bombillos.push({ x, y, color: colores[n++ % colores.length], retraso: azar() * 4 });
+    }
+  }
+  return { d, bombillos };
+}
+
+/** Guirnalda de pino con piñas, bayas, canela y un hilo de luces cálidas. */
+export function GuirnaldaNavidad({ className = "", luces = true }: { className?: string; luces?: boolean }) {
   const ANCHO = 1600;
   const ALTO = 84;
   const { ramas, adornos } = React.useMemo(() => dibujarGuirnalda(ANCHO, ALTO), []);
+  const hilo = React.useMemo(() => dibujarLuces(ANCHO), []);
   return (
     <svg
       aria-hidden="true"
@@ -150,27 +178,87 @@ export function GuirnaldaNavidad({ className = "" }: { className?: string }) {
         <path key={i} d={r.d} stroke={r.color} strokeWidth={r.ancho} strokeLinecap="round" fill="none" />
       ))}
       {adornos.map((a, i) => <AdornoSvg key={i} a={a} />)}
+      {luces && (
+        <g>
+          <defs>
+            <radialGradient id="fr-brillo">
+              <stop offset="0" stopColor={NAVIDAD.miel} stopOpacity="0.75" />
+              <stop offset="1" stopColor={NAVIDAD.miel} stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <path d={hilo.d} stroke="#1B1A17" strokeWidth="1.4" fill="none" />
+          {hilo.bombillos.map((b, i) => (
+            <g key={i} transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)})`}>
+              <circle className="fr-nav-brillo" cx="0" cy="6" r="11" fill="url(#fr-brillo)" style={{ animationDelay: `${b.retraso.toFixed(2)}s` }} />
+              <rect x="-1.6" y="-1" width="3.2" height="3" fill="#3A3833" />
+              <ellipse cx="0" cy="6" rx="2.6" ry="4" fill={b.color} />
+            </g>
+          ))}
+        </g>
+      )}
     </svg>
   );
 }
 
-/** Luces desenfocadas de fondo (puntos cobre), quietas, como en el catálogo. */
-export function LucesNavidad() {
-  const puntos = React.useMemo(() => {
+/**
+ * Animaciones de la temporada: luces que titilan despacio y esferas que se
+ * mecen. Todo se queda quieto si la persona pidió menos movimiento en su
+ * teléfono o computador.
+ */
+export function EstilosNavidad() {
+  return (
+    <style>{`
+      @keyframes fr-nav-titilar { 0%, 100% { opacity: var(--o, .35); } 50% { opacity: calc(var(--o, .35) * .25); } }
+      @keyframes fr-nav-brillar { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+      @keyframes fr-nav-mecer { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+      @keyframes fr-nav-destello { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); } 45%, 55% { opacity: .9; transform: scale(1) rotate(20deg); } }
+      .fr-nav-titila { animation: fr-nav-titilar 4.5s ease-in-out infinite; }
+      .fr-nav-brillo { animation: fr-nav-brillar 3.2s ease-in-out infinite; }
+      .fr-nav-esfera { transform-origin: 50% 0; animation: fr-nav-mecer 6s ease-in-out infinite; }
+      .fr-nav-destello { animation: fr-nav-destello 5s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .fr-nav-titila, .fr-nav-brillo, .fr-nav-esfera, .fr-nav-destello { animation: none; }
+        .fr-nav-destello { opacity: .7; }
+      }
+    `}</style>
+  );
+}
+
+/** Destello de cuatro puntas, color miel. */
+function Destello({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="-10 -10 20 20" aria-hidden="true">
+      <path d="M0 -10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -10Z" fill={NAVIDAD.miel} />
+    </svg>
+  );
+}
+
+/** Luces desenfocadas de fondo (puntos cobre) que titilan despacio, y algunos destellos. */
+export function LucesNavidad({ destellos = 7 }: { destellos?: number }) {
+  const { puntos, brillos } = React.useMemo(() => {
     const azar = crearAzar(2412);
-    return Array.from({ length: 34 }, () => ({
+    const puntos = Array.from({ length: 44 }, () => ({
       x: azar() * 100,
       y: azar() * 100,
       r: 2 + azar() * 7,
-      o: 0.12 + azar() * 0.28,
+      o: 0.12 + azar() * 0.3,
+      titila: azar() < 0.55,
+      retraso: azar() * 4.5,
     }));
-  }, []);
+    const brillos = Array.from({ length: destellos }, () => ({
+      x: 4 + azar() * 92,
+      y: 12 + azar() * 80,
+      s: 9 + azar() * 9,
+      retraso: azar() * 5,
+    }));
+    return { puntos, brillos };
+  }, [destellos]);
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       {puntos.map((p, i) => (
         <span
           key={i}
-          className="absolute rounded-full"
+          className={`absolute rounded-full ${p.titila ? "fr-nav-titila" : ""}`}
           style={{
             left: `${p.x}%`,
             top: `${p.y}%`,
@@ -178,10 +266,292 @@ export function LucesNavidad() {
             height: p.r * 2,
             background: NAVIDAD.cobre,
             opacity: p.o,
-            filter: p.r > 6 ? "blur(1px)" : undefined,
-          }}
+            ["--o" as string]: p.o,
+            animationDelay: `${p.retraso.toFixed(2)}s`,
+            filter: p.r > 6 ? "blur(1.5px)" : undefined,
+            boxShadow: p.r > 4 ? `0 0 ${p.r * 2}px ${NAVIDAD.cobre}` : undefined,
+          } as React.CSSProperties}
         />
       ))}
+      {brillos.map((b, i) => (
+        <span
+          key={`d${i}`}
+          className="absolute fr-nav-destello"
+          style={{ left: `${b.x}%`, top: `${b.y}%`, animationDelay: `${b.retraso.toFixed(2)}s` }}
+        >
+          <Destello size={b.s} />
+        </span>
+      ))}
     </div>
+  );
+}
+
+/** Esfera navideña colgando de un hilo fino, que se mece despacio. */
+export function EsferaColgante({
+  hilo,
+  tam,
+  color,
+  retraso = 0,
+  className = "",
+}: {
+  hilo: number;
+  tam: number;
+  color: "cobre" | "pino" | "hueso";
+  retraso?: number;
+  className?: string;
+}) {
+  const relleno = color === "cobre" ? NAVIDAD.cobre : color === "pino" ? NAVIDAD.pino : "#D9D1C3";
+  const sombra = color === "cobre" ? "#8E6440" : color === "pino" ? NAVIDAD.pinoOscuro : "#A9A192";
+  // Id propio por esfera: si dos esferas compartieran el degradado y la primera
+  // estuviera oculta (celular), la segunda saldría sin color.
+  const id = `fr-esfera-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <div aria-hidden="true" className={`pointer-events-none absolute fr-nav-esfera ${className}`} style={{ animationDelay: `${retraso}s` }}>
+      <svg width={tam} height={hilo + tam + 6} viewBox={`0 0 ${tam} ${hilo + tam + 6}`}>
+        <defs>
+          <radialGradient id={id} cx="35%" cy="32%" r="75%">
+            <stop offset="0" stopColor="#FFF4DF" stopOpacity="0.85" />
+            <stop offset="0.22" stopColor={relleno} />
+            <stop offset="1" stopColor={sombra} />
+          </radialGradient>
+        </defs>
+        <line x1={tam / 2} y1="0" x2={tam / 2} y2={hilo} stroke="#8B867C" strokeWidth="1" opacity="0.7" />
+        <rect x={tam / 2 - tam * 0.12} y={hilo} width={tam * 0.24} height="6" rx="1" fill="#8B867C" />
+        <circle cx={tam / 2} cy={hilo + 6 + tam / 2 - 1} r={tam / 2 - 1} fill={`url(#${id})`} />
+        {/* Una línea fina alrededor, como las esferas grabadas */}
+        <ellipse cx={tam / 2} cy={hilo + 6 + tam / 2 - 1} rx={tam / 2 - 1} ry={tam * 0.1} fill="none" stroke="#FFF4DF" strokeOpacity="0.35" strokeWidth="0.8" />
+      </svg>
+    </div>
+  );
+}
+
+/** Moño de cinta cobre, para la franja de regalos y las etiquetas. */
+export function MonoRegalo({ size = 40, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size * 0.62} viewBox="0 0 64 40" aria-hidden="true" className={className}>
+      <path d="M32 20C24 6 8 2 6 10C4 18 18 22 32 20Z" fill={NAVIDAD.cobre} />
+      <path d="M32 20C40 6 56 2 58 10C60 18 46 22 32 20Z" fill={NAVIDAD.cobre} />
+      <path d="M32 20C25 12 14 9 12 12C10 15 20 19 32 20Z" fill="#8E6440" opacity="0.55" />
+      <path d="M32 20C39 12 50 9 52 12C54 15 44 19 32 20Z" fill="#8E6440" opacity="0.55" />
+      <path d="M30 21L20 38L26 36L29 40L32 22Z" fill="#A97C54" />
+      <path d="M34 21L44 38L38 36L35 40L32 22Z" fill="#A97C54" />
+      <rect x="27" y="15" width="10" height="10" rx="3" fill={NAVIDAD.miel} />
+    </svg>
+  );
+}
+
+/** Días que faltan para Nochebuena (24 de diciembre), en hora de Colombia. */
+export function diasParaNochebuena(hoy: string = hoyEnColombia()): number {
+  const [a, m, d] = hoy.split("-").map(Number);
+  const hoyUtc = Date.UTC(a, m - 1, d);
+  const nochebuena = Date.UTC(a, 11, 24);
+  return Math.round((nochebuena - hoyUtc) / 86400000);
+}
+
+// ----------------------------------------------------------------------------
+// Ilustraciones de la guía de regalos: dibujos planos en la paleta de la marca
+// (carbón, hueso, cobre, miel y pino), sin fotos para que carguen al instante.
+// ----------------------------------------------------------------------------
+
+const PAPEL = { carbon: "#232220", carbonOsc: "#1A1917", hueso: "#ECE6DA", huesoOsc: "#CFC6B5" };
+
+/** Caja de regalo envuelta, con cinta y moño. */
+function Caja({ x, y, w, h, papel, papelOsc, cinta, giro = 0, rayas = false }: {
+  x: number; y: number; w: number; h: number; papel: string; papelOsc: string; cinta: string; giro?: number; rayas?: boolean;
+}) {
+  const tapa = Math.max(7, h * 0.2);
+  const cx = x + w / 2;
+  return (
+    <g transform={`rotate(${giro} ${cx} ${y + h})`}>
+      {/* Cuerpo */}
+      <rect x={x + 2} y={y + tapa} width={w - 4} height={h - tapa} fill={papel} />
+      {rayas && Array.from({ length: Math.floor(w / 9) }, (_, i) => (
+        <rect key={i} x={x + 6 + i * 9} y={y + tapa} width="2.5" height={h - tapa} fill={papelOsc} opacity="0.55" />
+      ))}
+      <rect x={x + 2} y={y + tapa} width={w - 4} height="3" fill="#000" opacity="0.18" />
+      {/* Tapa */}
+      <rect x={x} y={y} width={w} height={tapa} rx="1" fill={papelOsc} />
+      {/* Cinta */}
+      <rect x={cx - 3.5} y={y} width="7" height={h} fill={cinta} />
+      <rect x={x + 2} y={y + tapa + (h - tapa) / 2 - 3.5} width={w - 4} height="7" fill={cinta} opacity="0.92" />
+      {/* Moño */}
+      <path d={`M${cx} ${y}C${cx - 6} ${y - 13} ${cx - 19} ${y - 12} ${cx - 15} ${y - 4}C${cx - 13} ${y} ${cx - 6} ${y + 1} ${cx} ${y}Z`} fill={cinta} />
+      <path d={`M${cx} ${y}C${cx + 6} ${y - 13} ${cx + 19} ${y - 12} ${cx + 15} ${y - 4}C${cx + 13} ${y} ${cx + 6} ${y + 1} ${cx} ${y}Z`} fill={cinta} />
+      <path d={`M${cx - 1} ${y}L${cx - 9} ${y + 9}M${cx + 1} ${y}L${cx + 9} ${y + 9}`} stroke={cinta} strokeWidth="3" strokeLinecap="round" />
+      <circle cx={cx} cy={y - 1} r="3.4" fill={NAVIDAD.miel} />
+    </g>
+  );
+}
+
+/** Ramita de pino con dos bayas, para acompañar las ilustraciones. */
+function Ramita({ x, y, escala = 1, giro = 0 }: { x: number; y: number; escala?: number; giro?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${giro}) scale(${escala})`}>
+      <path d="M0 0L30 -6" stroke={NAVIDAD.pinoOscuro} strokeWidth="1.6" strokeLinecap="round" />
+      {[4, 9, 14, 19, 24].map((t) => (
+        <g key={t}>
+          <path d={`M${t} ${-t * 0.2}l4 -7`} stroke={NAVIDAD.pino} strokeWidth="1.4" strokeLinecap="round" />
+          <path d={`M${t} ${-t * 0.2}l5 5`} stroke={NAVIDAD.pinoClaro} strokeWidth="1.4" strokeLinecap="round" />
+        </g>
+      ))}
+      <circle cx="2" cy="2" r="3" fill={NAVIDAD.baya} />
+      <circle cx="-3" cy="-1" r="2.6" fill="#8A2620" />
+    </g>
+  );
+}
+
+/** Ilustración: tres regalos apilados (para "¿No sabes cuál regalar?"). */
+export function IlustracionRegalos({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" className={className} aria-hidden="true">
+      <ellipse cx="80" cy="103" rx="66" ry="5" fill="#000" opacity="0.35" />
+      <Caja x={18} y={52} w={56} h={50} papel={PAPEL.hueso} papelOsc={PAPEL.huesoOsc} cinta={NAVIDAD.cobre} rayas />
+      <Caja x={78} y={36} w={52} h={66} papel={NAVIDAD.pino} papelOsc={NAVIDAD.pinoOscuro} cinta={NAVIDAD.miel} />
+      <Caja x={112} y={74} w={34} h={28} papel={NAVIDAD.cobre} papelOsc="#A97C54" cinta={PAPEL.hueso} giro={4} />
+      {/* Etiqueta colgando */}
+      <path d="M104 46Q100 58 92 62" stroke={PAPEL.huesoOsc} strokeWidth="0.9" fill="none" />
+      <g transform="translate(80 60) rotate(-14)">
+        <path d="M0 0h18l5 6l-5 6h-18z" fill={PAPEL.hueso} />
+        <circle cx="19" cy="6" r="1.4" fill={NAVIDAD.cobre} />
+        <path d="M3 4.5h11M3 8h8" stroke="#8B867C" strokeWidth="1" />
+      </g>
+      <Ramita x={10} y={100} escala={0.9} giro={-8} />
+    </svg>
+  );
+}
+
+/** Huella de Fraganti (el logo real) pintada en un color, dentro de un SVG. */
+function HuellaSvg({ id, x, y, alto, color }: { id: string; x: number; y: number; alto: number; color: string }) {
+  const ancho = alto * (296 / 488);
+  return (
+    <g>
+      <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={ancho} height={alto} style={{ maskType: "alpha" }}>
+        <image href="/logo-fraganti-transparent.png" x={x} y={y} width={ancho} height={alto} preserveAspectRatio="xMidYMid meet" />
+      </mask>
+      <rect x={x} y={y} width={ancho} height={alto} fill={color} mask={`url(#${id})`} />
+    </g>
+  );
+}
+
+/** Un decant de vidrio con atomizador y la etiqueta negra de Fraganti. */
+function Vial({ cx, base, alto, ancho, ml, idLogo, conMono = false }: {
+  cx: number; base: number; alto: number; ancho: number; ml: string; idLogo: string; conMono?: boolean;
+}) {
+  const x = cx - ancho / 2;
+  const arriba = base - alto;
+  const cuelloAlto = alto * 0.1;
+  const tapaAlto = alto * 0.11;
+  const cuerpoY = arriba + cuelloAlto + tapaAlto;
+  const cuerpoAlto = base - cuerpoY;
+  const etiquetaY = cuerpoY + cuerpoAlto * 0.3;
+  const etiquetaAlto = cuerpoAlto * 0.5;
+  const logoAlto = etiquetaAlto * 0.5;
+  return (
+    <g>
+      {/* Atomizador: botón negro y collar metálico */}
+      <rect x={cx - ancho * 0.24} y={arriba} width={ancho * 0.48} height={tapaAlto} rx="1.5" fill="#2A2926" />
+      <rect x={cx - ancho * 0.24} y={arriba} width={ancho * 0.12} height={tapaAlto} rx="1.5" fill="#4A4843" />
+      <rect x={cx - ancho * 0.36} y={arriba + tapaAlto} width={ancho * 0.72} height={cuelloAlto} rx="1" fill="url(#fr-vial-metal)" />
+      {/* Vidrio con el perfume */}
+      <rect x={x} y={cuerpoY} width={ancho} height={cuerpoAlto} rx={ancho * 0.16} fill="#ECE6DA" fillOpacity="0.07" />
+      <rect x={x + 1.2} y={cuerpoY + cuerpoAlto * 0.14} width={ancho - 2.4} height={cuerpoAlto * 0.86 - 1.2} rx={ancho * 0.14} fill="url(#fr-vial-jugo)" />
+      <rect x={x} y={cuerpoY} width={ancho} height={cuerpoAlto} rx={ancho * 0.16} fill="none" stroke="#ECE6DA" strokeOpacity="0.4" strokeWidth="0.9" />
+      <rect x={x + ancho * 0.13} y={cuerpoY + 3} width={ancho * 0.1} height={cuerpoAlto - 6} rx="1" fill="#FFFFFF" opacity="0.28" />
+      {/* Etiqueta negra con la huella y la marca */}
+      <rect x={x + ancho * 0.1} y={etiquetaY} width={ancho * 0.8} height={etiquetaAlto} rx="0.8" fill="#121211" />
+      <HuellaSvg id={idLogo} x={cx - (logoAlto * (296 / 488)) / 2} y={etiquetaY + etiquetaAlto * 0.12} alto={logoAlto} color="#ECE6DA" />
+      <text x={cx} y={etiquetaY + etiquetaAlto * 0.78} textAnchor="middle" fontSize={ancho * 0.135} fill="#ECE6DA" style={{ fontFamily: "Archivo, sans-serif", fontWeight: 600, letterSpacing: "0.06em" }}>
+        FRAGANTI
+      </text>
+      <text x={cx} y={etiquetaY + etiquetaAlto * 0.93} textAnchor="middle" fontSize={ancho * 0.13} fill="#8B867C" style={{ fontFamily: "Archivo, sans-serif" }}>
+        {ml}
+      </text>
+      {conMono && (
+        <g transform={`translate(${cx} ${arriba + tapaAlto + cuelloAlto + 1})`}>
+          <path d="M0 0C-6 -9 -17 -8 -14 -1C-12 3 -5 2 0 0Z" fill={NAVIDAD.cobre} />
+          <path d="M0 0C6 -9 17 -8 14 -1C12 3 5 2 0 0Z" fill={NAVIDAD.cobre} />
+          <path d="M-1 1L-7 13M1 1L6 12" stroke="#A97C54" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="0" cy="0" r="2.6" fill={NAVIDAD.miel} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** Ilustración: dos decants con la etiqueta de Fraganti (para "Un detalle para descubrir"). */
+export function IlustracionDecant({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="fr-vial-jugo" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#B9824F" />
+          <stop offset="0.45" stopColor={NAVIDAD.miel} />
+          <stop offset="1" stopColor="#A87449" />
+        </linearGradient>
+        <linearGradient id="fr-vial-metal" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#8B867C" />
+          <stop offset="0.4" stopColor="#E4DED2" />
+          <stop offset="1" stopColor="#7A756C" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="80" cy="103" rx="56" ry="5" fill="#000" opacity="0.35" />
+      <Vial cx={68} base={102} alto={92} ancho={26} ml="10 ml" idLogo="fr-vial-logo-10" conMono />
+      <Vial cx={100} base={102} alto={64} ancho={20} ml="5 ml" idLogo="fr-vial-logo-5" />
+      <Ramita x={112} y={100} escala={0.85} giro={-12} />
+      <Ramita x={48} y={101} escala={0.7} giro={190} />
+    </svg>
+  );
+}
+
+/** Ilustración: frasco de perfume con etiqueta de precio (para "Precios de temporada"). */
+export function IlustracionFrasco({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="fr-frasco-vidrio" x1="0" x2="1">
+          <stop offset="0" stopColor="#5D6B52" />
+          <stop offset="0.5" stopColor={NAVIDAD.pino} />
+          <stop offset="1" stopColor={NAVIDAD.pinoOscuro} />
+        </linearGradient>
+      </defs>
+      <ellipse cx="78" cy="103" rx="58" ry="5" fill="#000" opacity="0.35" />
+      {/* Tapa */}
+      <rect x="64" y="12" width="28" height="22" rx="2" fill={NAVIDAD.cobre} />
+      <rect x="64" y="12" width="7" height="22" rx="2" fill="#E3B88E" opacity="0.6" />
+      <rect x="70" y="34" width="16" height="7" fill="#8B867C" />
+      {/* Frasco */}
+      <path d="M50 46Q50 40 56 40H100Q106 40 106 46V96Q106 102 100 102H56Q50 102 50 96Z" fill="url(#fr-frasco-vidrio)" />
+      <path d="M50 46Q50 40 56 40H100Q106 40 106 46V96Q106 102 100 102H56Q50 102 50 96Z" fill="none" stroke="#ECE6DA" strokeOpacity="0.3" />
+      <path d="M57 46V94" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="4" strokeLinecap="round" />
+      <rect x="64" y="60" width="28" height="24" rx="1" fill={PAPEL.carbonOsc} />
+      <text x="78" y="75.5" textAnchor="middle" fontSize="7.5" fill={PAPEL.hueso} style={{ fontFamily: "Archivo, sans-serif", fontWeight: 600, letterSpacing: "0.04em" }}>
+        FRAGANTI
+      </text>
+      {/* Etiqueta de precio colgando de la tapa */}
+      <path d="M90 22Q112 22 118 40" stroke={PAPEL.huesoOsc} strokeWidth="0.9" fill="none" />
+      <g transform="translate(110 38) rotate(18)">
+        <path d="M6 0h20v34h-26v-28z" fill={NAVIDAD.cobre} />
+        <circle cx="9" cy="6" r="2" fill="#121211" />
+        <path d="M5 15h16M5 21h12" stroke="#121211" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />
+        <path d="M5 27h8" stroke="#121211" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />
+      </g>
+      {/* Destellos */}
+      <path d="M36 30C37 35 38 36 43 37C38 38 37 39 36 44C35 39 34 38 29 37C34 36 35 35 36 30Z" fill={NAVIDAD.miel} />
+      <path d="M128 78C128.6 81 129 81.4 132 82C129 82.6 128.6 83 128 86C127.4 83 127 82.6 124 82C127 81.4 127.4 81 128 78Z" fill={NAVIDAD.miel} opacity="0.8" />
+      <Ramita x={22} y={101} escala={0.9} giro={-6} />
+    </svg>
+  );
+}
+
+/** Ilustración: pila de regalos para los lados de la cuenta regresiva. */
+export function IlustracionPila({ className = "", espejo = false }: { className?: string; espejo?: boolean }) {
+  return (
+    <svg viewBox="0 0 140 100" className={className} aria-hidden="true" style={espejo ? { transform: "scaleX(-1)" } : undefined}>
+      <ellipse cx="70" cy="95" rx="62" ry="4" fill="#000" opacity="0.35" />
+      <Caja x={8} y={46} w={62} h={48} papel={NAVIDAD.pino} papelOsc={NAVIDAD.pinoOscuro} cinta={NAVIDAD.cobre} />
+      <Caja x={72} y={58} w={44} h={36} papel={PAPEL.hueso} papelOsc={PAPEL.huesoOsc} cinta={NAVIDAD.baya} rayas />
+      <Caja x={22} y={20} w={36} h={26} papel={NAVIDAD.cobre} papelOsc="#A97C54" cinta={PAPEL.hueso} giro={-5} />
+      <Caja x={112} y={74} w={22} h={20} papel={PAPEL.carbon} papelOsc={PAPEL.carbonOsc} cinta={NAVIDAD.miel} giro={6} />
+    </svg>
   );
 }

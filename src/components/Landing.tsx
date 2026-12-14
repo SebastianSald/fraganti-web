@@ -16,16 +16,9 @@ import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
 import { AsesorChat } from "./AsesorChat";
+import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
-import { GuirnaldaNavidad, LucesNavidad, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
-
-/** Quita tildes y pasa a minúsculas, para que buscar "yara" encuentre "Yara" o "yará". */
-function normalizarTexto(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
+import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, IlustracionPila, diasParaNochebuena, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
 /** Precio de referencia para ordenar por precio: el más bajo entre todas las variantes que el perfume ofrezca. */
 function precioReferencia(p: Perfume): number {
@@ -50,9 +43,6 @@ const OPCIONES_ORDEN: { value: OrdenCatalogo; label: string }[] = [
 // ============================================================================
 const CONTACT = {
   whatsappNumber: "+573242695225",
-  // Link con respuesta automática configurada en WhatsApp Business — se usa
-  // en los botones principales de WhatsApp (mejor experiencia que un número plano).
-  whatsappAutoReplyLink: "https://wa.me/message/7UXKMTVJUTO6N1",
   instagramUrl: "https://www.instagram.com/fraganti.co",
   tiktokUrl: "https://www.tiktok.com/@fraganti.co",
   storeAddress: "Cl. 11 # 14B-4, Barrio Pueblo Nuevo, Caucasia, Antioquia",
@@ -63,6 +53,96 @@ const CONTACT = {
   mapEmbedUrl: "https://www.google.com/maps?q=Cl.+11+%23+14B-4,+Caucasia,+Antioquia,+Colombia&z=19&output=embed",
   mapLinkUrl: "https://www.google.com/maps/search/?api=1&query=Cl.+11+%23+14B-4+Caucasia+Antioquia+Colombia",
 };
+
+/**
+ * Link de WhatsApp al número de la tienda, con un saludo ya escrito.
+ * Se arma con el número (wa.me/57...) y no con el link corto de WhatsApp
+ * Business (wa.me/message/...), porque ese link corto deja de funcionar cada
+ * vez que se restablece en la app; el del número no vence nunca.
+ */
+function linkWhatsApp(mensaje = "Hola Fraganti, quiero asesoría para elegir un perfume.") {
+  const numero = CONTACT.whatsappNumber.replace(/[^\d]/g, "");
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+}
+
+/**
+ * Franja de temporada bajo la portada: una cinta cobre con su moño, la cuenta
+ * regresiva a Nochebuena y tres ideas para regalar. Solo sale en temporada.
+ */
+function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: boolean; onPrecios: () => void }) {
+  const dias = diasParaNochebuena();
+  const cuenta =
+    dias > 1 ? <>Faltan <span className="fr-price" style={{ color: NAVIDAD.miel }}>{dias} días</span> para Nochebuena</>
+    : dias === 1 ? <>Mañana es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
+    : dias === 0 ? <>Hoy es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
+    : <>Felices fiestas: aún hay tiempo para <span style={{ color: NAVIDAD.miel }}>los regalos de Reyes</span></>;
+  const ideas: { titulo: string; texto: string; accion: React.ReactNode; dibujo: React.ReactNode }[] = [
+    {
+      titulo: "¿No sabes cuál regalar?",
+      dibujo: <IlustracionRegalos className="w-full h-full" />,
+      texto: "Cuéntanos cómo es la persona, qué le gusta y tu presupuesto. Te proponemos dos o tres opciones.",
+      accion: (
+        <a href={linkWhatsApp("Hola Fraganti, quiero regalar un perfume y me gustaría que me ayudaran a elegir.")} target="_blank" rel="noopener noreferrer" className="fr-link text-sm">
+          Pedir una recomendación
+        </a>
+      ),
+    },
+    {
+      titulo: "Un detalle para descubrir",
+      dibujo: <IlustracionDecant className="w-full h-full" />,
+      texto: "Un decant de 5 o 10 ml del frasco sellado: perfecto para el amigo secreto o para acompañar otro regalo.",
+      accion: <a href="#decants" className="fr-link text-sm">Ver decants</a>,
+    },
+    preciosDeTemporada
+      ? {
+          titulo: "Precios de temporada",
+          dibujo: <IlustracionFrasco className="w-full h-full" />,
+          texto: "Perfumes seleccionados con precio especial hasta el 6 de enero. Después vuelven a su precio normal.",
+          accion: <button type="button" onClick={onPrecios} className="fr-link text-sm">Ver los de precio especial</button>,
+        }
+      : {
+          titulo: "Llega a tiempo",
+          dibujo: <IlustracionRegalos className="w-full h-full" />,
+          texto: "Envíos a toda Colombia en 24 a 48 horas, o ven a olerlos a la tienda en Caucasia.",
+          accion: <a href="#coleccion" className="fr-link text-sm">Ver catálogo</a>,
+        },
+  ];
+  return (
+    <div className="relative z-[1] border-t border-[#2F2E2B] bg-[#161614]">
+      <LucesNavidad destellos={4} />
+      {/* La cinta cobre de lado a lado, con el moño en el centro */}
+      <div aria-hidden="true" className="absolute left-0 right-0 top-0 -translate-y-1/2">
+        <div className="h-[9px] border-y" style={{ borderColor: NAVIDAD.cobre, background: "#8E6440" }} />
+        <MonoRegalo size={92} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[45%]" />
+      </div>
+      <div className="max-w-[1240px] mx-auto px-6 lg:px-12 relative pt-16 pb-12 md:pt-20 md:pb-14">
+        <div className="flex items-end justify-center gap-6 lg:gap-10">
+          <IlustracionPila className="hidden md:block w-[140px] lg:w-[170px] shrink-0" />
+          <div className="pb-1">
+            <IlustracionPila className="md:hidden w-[120px] mx-auto mb-3" />
+            <p className="fr-label text-center mb-2">Guía de regalos</p>
+            <p className="text-center text-[#ECE6DA] text-[19px] md:text-[22px]" style={{ fontStretch: "112%", fontWeight: 600 }}>
+              {cuenta}
+            </p>
+          </div>
+          <IlustracionPila espejo className="hidden md:block w-[140px] lg:w-[170px] shrink-0" />
+        </div>
+        <ul className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#2F2E2B] border border-[#2F2E2B] rounded-[2px] overflow-hidden">
+          {ideas.map((idea) => (
+            <li key={idea.titulo} className="bg-[#161614]/95 p-6 md:p-7 flex flex-col gap-2">
+              <div className="h-[112px] md:h-[128px] -mx-2 mb-3 rounded-[2px] bg-[#1D1C1A] flex items-end justify-center px-4 pt-3">
+                <div className="h-full aspect-[16/11]">{idea.dibujo}</div>
+              </div>
+              <h3 className="text-[16px] text-[#ECE6DA]" style={{ fontStretch: "112%", fontWeight: 600 }}>{idea.titulo}</h3>
+              <p className="text-[14.5px] text-[#8B867C] leading-relaxed flex-1">{idea.texto}</p>
+              <div className="mt-2">{idea.accion}</div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 function TikTokIcon({ size = 18 }: { size?: number }) {
   return (
@@ -206,7 +286,9 @@ function ProductCard({
             className={`w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
           />
           {enOferta && !agotado && preciosDeTemporadaVigentes() ? (
-            <span className="fr-label absolute top-3 left-3 bg-[var(--fr-oferta)] !text-[#121211] px-2 py-0.5 rounded-[2px]">Precio de temporada</span>
+            <span className="fr-label absolute top-3 left-3 bg-[var(--fr-oferta)] !text-[#121211] pl-1.5 pr-2 py-0.5 rounded-[2px] inline-flex items-center gap-1">
+              <MonoRegalo size={16} /> Precio de temporada
+            </span>
           ) : (
             <>
               {product.isNew && !agotado && (
@@ -377,8 +459,15 @@ export function Landing() {
     if (perfume) {
       const ruta = rutaPerfume(perfume);
       if (window.location.pathname !== ruta) {
-        window.history.pushState({ perfumeId: id }, "", ruta);
-        abrioDesdeLaTienda.current = true;
+        if (idPerfumeDesdeRuta(window.location.pathname) !== null) {
+          // Ya hay un perfume abierto (se tocó uno de los "parecidos"): se cambia
+          // la URL sin sumar otro paso al historial, así "atrás" o la X cierran
+          // el detalle de una vez en vez de volver al perfume anterior.
+          window.history.replaceState({ perfumeId: id }, "", ruta);
+        } else {
+          window.history.pushState({ perfumeId: id }, "", ruta);
+          abrioDesdeLaTienda.current = true;
+        }
       }
     }
     setQuickViewId(id);
@@ -506,14 +595,18 @@ export function Landing() {
     setOrden("relevancia");
   };
 
+  // Búsqueda tolerante a errores (ver src/lib/busqueda.ts): si está mal escrito
+  // muestra lo más parecido, y si es un perfume que no tenemos, los nuestros con
+  // notas parecidas. El resultado trae su propio orden (lo más parecido primero).
+  const resultadoBusqueda = React.useMemo(() => buscarPerfumes(searchTerm, PRODUCTS), [searchTerm, PRODUCTS]);
+
   const filteredProducts = React.useMemo(() => {
     let lista = PRODUCTS;
+    const buscando = resultadoBusqueda.tipo !== "vacia";
+    const posicionEnBusqueda = new Map(resultadoBusqueda.perfumes.map((p, i) => [p.id, i]));
 
-    if (searchTerm.trim()) {
-      const termino = normalizarTexto(searchTerm.trim());
-      lista = lista.filter((p) =>
-        normalizarTexto(p.name).includes(termino) || normalizarTexto(p.inspiradoEn || "").includes(termino)
-      );
+    if (buscando) {
+      lista = resultadoBusqueda.perfumes;
     }
 
     // Entre grupos distintos los filtros se suman (Floral + Femenino = florales
@@ -577,8 +670,10 @@ export function Landing() {
         });
         break;
       default:
-        // "relevancia" = orden aleatorio, estable mientras no se recargue el catálogo
-        ordenada.sort((a, b) => (ordenAleatorioIndex.get(a.id) ?? 0) - (ordenAleatorioIndex.get(b.id) ?? 0));
+        // Buscando: lo más parecido a lo que escribió va primero.
+        if (buscando) ordenada.sort((a, b) => (posicionEnBusqueda.get(a.id) ?? 0) - (posicionEnBusqueda.get(b.id) ?? 0));
+        // Sin búsqueda, "relevancia" = orden aleatorio, estable mientras no se recargue el catálogo
+        else ordenada.sort((a, b) => (ordenAleatorioIndex.get(a.id) ?? 0) - (ordenAleatorioIndex.get(b.id) ?? 0));
         break;
     }
 
@@ -587,7 +682,7 @@ export function Landing() {
     ordenada.sort((a, b) => (perfumeAgotado(a) ? 1 : 0) - (perfumeAgotado(b) ? 1 : 0));
 
     return ordenada;
-  }, [PRODUCTS, searchTerm, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloDecants, soloOfertas, orden, ordenAleatorioIndex]);
+  }, [PRODUCTS, resultadoBusqueda, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloDecants, soloOfertas, orden, ordenAleatorioIndex]);
 
   // De entrada solo se muestra un adelanto del catálogo (más liviano de cargar).
   // Apenas hay una búsqueda o un filtro activo, o el cliente pide ver todo, se muestran todos los resultados.
@@ -622,14 +717,48 @@ export function Landing() {
     setTimeout(() => searchInputRef.current?.focus(), 450);
   };
 
-  const irATemporada = () => {
+  // Pestaña "Ofertas": muestra sola los perfumes que hoy tienen un precio
+  // anterior mayor al actual. Las ofertas con fecha (ofertaHasta, ej. los precios
+  // de temporada hasta el 6 de enero) desaparecen solas al vencer, porque al
+  // cargar el catálogo ya se les quita el descuento (ver aplicarVencimientoOferta).
+  const irAOfertas = () => {
     limpiarFiltros();
     setSoloOfertas(true);
     setMostrarTodoElCatalogo(true);
+    setIsMobileMenuOpen(false);
+    if (window.location.hash !== "#ofertas" && idPerfumeDesdeRuta(window.location.pathname) === null) {
+      window.history.replaceState(window.history.state, "", "#ofertas");
+    }
     setTimeout(() => {
       document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
     }, 50);
   };
+  const irATemporada = irAOfertas;
+
+  // Perfumes en oferta con stock (para el número junto a la pestaña).
+  const cantidadOfertas = React.useMemo(
+    () => PRODUCTS.filter((p) => perfumeEnOferta(p) && !perfumeAgotado(p)).length,
+    [PRODUCTS],
+  );
+
+  // Al quitar el filtro de ofertas, el link deja de decir #ofertas.
+  const habiaOfertas = useRef(false);
+  useEffect(() => {
+    if (habiaOfertas.current && !soloOfertas && window.location.hash === "#ofertas") {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    habiaOfertas.current = soloOfertas;
+  }, [soloOfertas]);
+
+  // El link fraganti.vercel.app/#ofertas abre directo la pestaña de ofertas.
+  useEffect(() => {
+    if (PRODUCTS.length === 0) return;
+    if (window.location.hash === "#ofertas") irAOfertas();
+    const onHash = () => { if (window.location.hash === "#ofertas") irAOfertas(); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [PRODUCTS.length > 0]);
 
   const irADecants = () => {
     limpiarFiltros();
@@ -812,6 +941,19 @@ export function Landing() {
           {/* Enlaces en escritorio */}
           <div className="hidden md:flex items-center gap-9 text-[15px]">
             <a href="#coleccion" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Catálogo</a>
+            <a
+              href="#ofertas"
+              onClick={(e) => { e.preventDefault(); irAOfertas(); }}
+              className="flex items-center gap-1.5 text-[color:var(--fr-oferta)] hover:text-[#ECE6DA] transition-colors duration-200"
+            >
+              <Tag size={14} aria-hidden="true" />
+              Ofertas
+              {cantidadOfertas > 0 && (
+                <span className="fr-price text-[11px] leading-none px-1.5 py-0.5 rounded-[2px] bg-[var(--fr-oferta)] text-[#121211]" aria-label={`${cantidadOfertas} perfumes en oferta`}>
+                  {cantidadOfertas}
+                </span>
+              )}
+            </a>
             <a href="#decants" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Decants</a>
             <a href="#test" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Asesor olfativo</a>
             <a href="#contacto" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Tienda</a>
@@ -856,6 +998,14 @@ export function Landing() {
         {/* Menú desplegable en celular */}
         <div className={`md:hidden absolute top-full left-0 w-full bg-[#0A0A09] border-t transition-all duration-200 overflow-hidden ${isMobileMenuOpen ? "max-h-[400px] border-[#2F2E2B]" : "max-h-0 border-transparent"}`}>
           <div className="flex flex-col px-6 py-4">
+            <a
+              href="#ofertas"
+              onClick={(e) => { e.preventDefault(); irAOfertas(); }}
+              className="font-serif text-lg text-[color:var(--fr-oferta)] py-3 border-b border-[#2F2E2B] flex items-center gap-2"
+            >
+              <Tag size={16} aria-hidden="true" /> Ofertas
+              {cantidadOfertas > 0 && <span className="fr-price text-xs px-1.5 py-0.5 rounded-[2px] bg-[var(--fr-oferta)] text-[#121211]">{cantidadOfertas}</span>}
+            </a>
             {[
               ["#coleccion", "Catálogo"],
               ["#decants", "Decants"],
@@ -875,8 +1025,15 @@ export function Landing() {
         {/* Temporada navideña: guirnalda bajo el menú y luces cobre de fondo (se quita sola el 7 de enero) */}
         {navidad && (
           <>
+            <EstilosNavidad />
             <LucesNavidad />
             <GuirnaldaNavidad className="absolute left-0 right-0 top-16 md:top-20 z-[1]" />
+            {/* Esferas que cuelgan de la guirnalda, en los márgenes para no tapar el texto */}
+            <EsferaColgante className="hidden md:block top-[136px] left-[4%] z-[1]" hilo={40} tam={30} color="cobre" />
+            <EsferaColgante className="hidden lg:block top-[136px] left-[25%] z-[1]" hilo={20} tam={20} color="hueso" retraso={2.6} />
+            <EsferaColgante className="hidden md:block top-[136px] left-[47%] z-[1]" hilo={76} tam={36} color="pino" retraso={1.4} />
+            <EsferaColgante className="hidden md:block top-[136px] right-[9%] z-[1]" hilo={16} tam={20} color="cobre" retraso={3.1} />
+            <EsferaColgante className="top-[112px] right-[5%] md:top-[136px] md:right-[3%] z-[1]" hilo={18} tam={22} color="hueso" retraso={0.8} />
           </>
         )}
         {/* La huella en grande, tono sobre tono, como los stickers negro sobre negro */}
@@ -922,7 +1079,12 @@ export function Landing() {
               ) : (
                 <a href="#coleccion" className="btn-primary">Ver catálogo</a>
               )}
-              <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="fr-link text-[15px]">
+              <a
+                href={navidad ? linkWhatsApp("Hola Fraganti, quiero regalar un perfume y me gustaría que me ayudaran a elegir.") : linkWhatsApp()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fr-link text-[15px]"
+              >
                 Hablar con un asesor
               </a>
             </div>
@@ -955,6 +1117,8 @@ export function Landing() {
             </figcaption>
           </figure>
         </div>
+
+        {navidad && <FranjaRegalos preciosDeTemporada={preciosDeTemporada} onPrecios={irATemporada} />}
 
         {/* Por qué nos eligen — tres razones, sin adornos */}
         <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
@@ -1196,6 +1360,42 @@ export function Landing() {
           </div>
         </FadeIn>
 
+        {/* Pestaña Ofertas: título propio arriba de los resultados */}
+        {soloOfertas && filteredProducts.length > 0 && (
+          <div id="ofertas" className="mb-8 -mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 scroll-mt-24">
+            <h3 className="font-serif text-2xl text-[color:var(--fr-oferta)] flex items-center gap-2"><Tag size={18} aria-hidden="true" /> Ofertas</h3>
+            <p className="text-[15px] text-[#8B867C]">
+              {filteredProducts.filter((p) => !perfumeAgotado(p)).length} perfumes con descuento
+              {preciosDeTemporada ? " · precios de temporada hasta el 6 de enero" : ""}
+            </p>
+          </div>
+        )}
+
+        {/* Lo que entendió el buscador cuando no fue una coincidencia exacta */}
+        {resultadoBusqueda.tipo === "aproximada" && filteredProducts.length > 0 && (
+          <p className="mb-8 -mt-4 max-w-2xl border-l-2 border-[#9AA684] pl-4 text-[15px] text-[#D9D1C3]">
+            No encontramos «{searchTerm.trim()}». ¿Quisiste decir{" "}
+            <button type="button" onClick={() => setSearchTerm(resultadoBusqueda.quisoDecir)} className="text-[#ECE6DA] underline decoration-[#9AA684] underline-offset-4 hover:text-[#9AA684]">
+              {resultadoBusqueda.quisoDecir}
+            </button>
+            ?
+          </p>
+        )}
+        {resultadoBusqueda.tipo === "no-disponible" && filteredProducts.length > 0 && (
+          <div className="mb-8 -mt-4 max-w-2xl border-l-2 border-[#9AA684] pl-4 text-[15px] text-[#D9D1C3]">
+            <p>
+              Aún no tenemos <span className="text-[#ECE6DA]">{resultadoBusqueda.conocido.nombre}</span>.
+              {" "}Estos se le parecen por sus notas
+              {resultadoBusqueda.notasEnComun.length > 0 && <> ({resultadoBusqueda.notasEnComun.join(", ").toLowerCase()})</>}.
+            </p>
+          </div>
+        )}
+        {resultadoBusqueda.tipo === "nota" && filteredProducts.length > 0 && (
+          <p className="mb-8 -mt-4 max-w-2xl border-l-2 border-[#9AA684] pl-4 text-[15px] text-[#D9D1C3]">
+            Perfumes con {resultadoBusqueda.notas.join(" y ").toLowerCase()} en sus notas.
+          </p>
+        )}
+
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-10 sm:gap-y-14">
           {productosAMostrar.map((product, index) => (
             <ProductCard
@@ -1238,7 +1438,15 @@ export function Landing() {
 
         {filteredProducts.length === 0 && (
           <div className="text-center py-20 text-[#8B867C]">
-            <p>No se encontraron perfumes con esos filtros.</p>
+            {soloOfertas && !searchTerm.trim() ? (
+              <p>En este momento no hay perfumes en oferta. Vuelve pronto.</p>
+            ) : resultadoBusqueda.tipo === "sin-resultados" ? (
+              <p className="max-w-md mx-auto">
+                No encontramos «{searchTerm.trim()}». Prueba con otra forma de escribirlo, con el perfume en el que está inspirado o con una nota (vainilla, café, rosa…).
+              </p>
+            ) : (
+              <p>No se encontraron perfumes con esos filtros.</p>
+            )}
             <button onClick={limpiarFiltros} className="mt-4 text-[#9AA684] underline">Ver todos</button>
           </div>
         )}
@@ -1383,6 +1591,7 @@ export function Landing() {
                   <div>
                     <h4 className="font-medium text-[#ECE6DA] mb-1">Teléfono y WhatsApp</h4>
                     <a href={`tel:${CONTACT.whatsappNumber}`} className="text-[#8B867C] text-sm hover:text-[#9AA684] transition-colors">+57 324 269 5225</a>
+                    <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="block mt-1 text-sm text-[#ECE6DA] hover:text-[#9AA684] transition-colors">Escribir por WhatsApp</a>
                   </div>
                 </div>
               </div>
@@ -1490,7 +1699,8 @@ export function Landing() {
           </FadeIn>
         </section>
       )}
-      <footer className="bg-[#0A0A09] border-t border-[#2F2E2B] pt-20 pb-10 px-6 lg:px-12 text-[#8B867C]">
+      <footer className={`relative overflow-hidden bg-[#0A0A09] border-t border-[#2F2E2B] ${navidad ? "pt-28 md:pt-32" : "pt-20"} pb-10 px-6 lg:px-12 text-[#8B867C]`}>
+        {navidad && <GuirnaldaNavidad className="absolute left-0 right-0 top-0" />}
         <div className="max-w-[1240px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
             
@@ -1502,6 +1712,11 @@ export function Landing() {
               </div>
               <p className="text-[#ECE6DA] font-medium mb-1">Perfumes que dejan huella.</p>
               <p className="text-sm mb-6">Originales árabes y de diseñador. Desde Caucasia para Colombia.</p>
+              {navidad && (
+                <p className="text-sm mb-6 -mt-3 flex items-center gap-2" style={{ color: NAVIDAD.miel }}>
+                  <MonoRegalo size={22} /> Felices fiestas, de parte de todo Fraganti.
+                </p>
+              )}
               
               <span className="fr-label block mb-3">Síguenos</span>
               <div className="flex space-x-4">
@@ -1535,7 +1750,7 @@ export function Landing() {
                 </li>
                 <li className="flex items-center gap-2">
                   <MessageCircle size={14} className="text-[#9AA684]" />
-                  <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="hover:text-[#9AA684] transition-colors">Escríbenos por WhatsApp</a>
+                  <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="hover:text-[#9AA684] transition-colors">Escríbenos por WhatsApp</a>
                 </li>
                 <li className="mt-4 text-[#ECE6DA]">Caucasia · Domicilios en Medellín · Envíos a toda Colombia</li>
               </ul>
@@ -1599,7 +1814,7 @@ export function Landing() {
 
       {/* WhatsApp Floating Button */}
       <a 
-        href={CONTACT.whatsappAutoReplyLink} 
+        href={linkWhatsApp()}
         target="_blank" 
         rel="noopener noreferrer"
         aria-label="Asesoría por WhatsApp"
@@ -1626,7 +1841,7 @@ export function Landing() {
       </a>
 
       {/* QUICK VIEW MODAL — pirámide olfativa de Fragantica */}
-      <QuickViewModal product={quickViewProduct} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
+      <QuickViewModal product={quickViewProduct} catalogo={PRODUCTS} onAbrirPerfume={abrirPerfume} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
 
       {/* CARRITO */}
       <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} whatsappNumber={CONTACT.whatsappNumber} />
