@@ -1624,6 +1624,21 @@ export function Landing() {
                   <span className="map-ring w-20 h-20 rounded-full border-2 border-[#9AA684]"></span>
                   <span className="map-ring map-ring-delay w-20 h-20 rounded-full border border-[#9AA684]/60 absolute"></span>
                 </div>
+
+                {/* Capa encima del mapa: el mapa de Google trae su propio botón
+                    "Abrir en Maps" que lleva a la dirección suelta. Con esta capa,
+                    cualquier toque en el mapa abre la ficha de Fraganti. */}
+                <a
+                  href={CONTACT.mapLinkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Abrir la ficha de Fraganti en Google Maps"
+                  className="absolute inset-0 z-[1] flex items-end justify-end p-3"
+                >
+                  <span className="fr-label inline-flex items-center gap-1.5 bg-[#0A0A09]/90 !text-[#ECE6DA] px-2.5 py-1 rounded-[2px] border border-[#2F2E2B]">
+                    <MapPin size={12} /> Abrir en Google Maps
+                  </span>
+                </a>
               </div>
 
               <a
