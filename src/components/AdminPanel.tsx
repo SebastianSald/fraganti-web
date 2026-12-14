@@ -17,6 +17,7 @@ import { AcordesPrincipales } from "./PiramideOlfativa";
 import { loadCupones, crearCupon, actualizarCupon, eliminarCupon, type Cupon, type TipoCupon } from "../data/cupones";
 import { loadResenas, crearResena, actualizarResena, eliminarResena, type Resena } from "../data/resenas";
 import { loadPedidos, actualizarEstadoPedido, ESTADO_LABELS, type Pedido, type EstadoPedido } from "../data/pedidos";
+import { ClientesPanel } from "./admin/ClientesPanel";
 
 // ============================================================================
 // Panel de administración — /admin
@@ -832,6 +833,8 @@ function PedidosPanel() {
     setPedidos((prev) => prev.map((p) => (p.id === id ? { ...p, estado } : p)));
     try {
       await actualizarEstadoPedido(id, estado);
+      // Si el pedido es de un cliente registrado, el servidor movió sus puntos: se recarga.
+      if (previo.find((p) => p.id === id)?.cliente) loadPedidos().then(setPedidos).catch(() => {});
     } catch (e: any) {
       setError(e.message);
       setPedidos(previo); // revertir si falla
@@ -862,6 +865,12 @@ function PedidosPanel() {
                   {new Date(p.creadoEn).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
                   {" · "}{p.metodo === "transferencia" ? (p.metodoPagoNombre || "Transferencia / QR") : "WhatsApp"}
                 </p>
+                {p.cliente && (
+                  <p className="text-[11px] text-[#4F5A40] mt-0.5">
+                    {p.cliente.nombre} · {p.cliente.email}
+                    {p.puntosGanados > 0 && ` · ganó ${p.puntosGanados} pts`}
+                  </p>
+                )}
               </div>
               <select
                 value={p.estado}
@@ -882,6 +891,9 @@ function PedidosPanel() {
 
             <div className="flex items-center justify-between pt-2 border-t border-[#F0EEE9]">
               {p.cuponCodigo && <span className="text-[10px] text-[#A0A0A0]">Cupón {p.cuponCodigo}</span>}
+              {p.puntosUsados > 0 && (
+                <span className="text-[10px] text-[#A0A0A0] ml-2">Usó {p.puntosUsados} pts (-{p.descuentoPuntos.toLocaleString("es-CO")})</span>
+              )}
               <span className="ml-auto text-sm font-semibold text-[#1A1A1A]">
                 {new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(p.total)}
               </span>
@@ -1097,7 +1109,7 @@ function ResenasPanel() {
 }
 
 function Dashboard({ onLogout }: { onLogout: () => void }) {
-  const [tab, setTab] = useState<"perfumes" | "pedidos" | "cupones" | "resenas">("perfumes");
+  const [tab, setTab] = useState<"perfumes" | "pedidos" | "clientes" | "cupones" | "resenas">("perfumes");
   const [perfumes, setPerfumes] = useState<Perfume[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1161,6 +1173,12 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             Pedidos
           </button>
           <button
+            onClick={() => setTab("clientes")}
+            className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-colors ${tab === "clientes" ? "bg-[#C9A96E] text-[#1A1A1A]" : "text-[#A0A0A0] hover:text-white"}`}
+          >
+            Clientes
+          </button>
+          <button
             onClick={() => setTab("cupones")}
             className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-colors ${tab === "cupones" ? "bg-[#C9A96E] text-[#1A1A1A]" : "text-[#A0A0A0] hover:text-white"}`}
           >
@@ -1176,7 +1194,9 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <div className="max-w-3xl mx-auto px-6 pt-8">
-        {tab === "cupones" ? (
+        {tab === "clientes" ? (
+          <ClientesPanel />
+        ) : tab === "cupones" ? (
           <CuponesPanel />
         ) : tab === "resenas" ? (
           <ResenasPanel />

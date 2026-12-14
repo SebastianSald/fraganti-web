@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { 
   Menu, X, Search, ShoppingBag, ChevronRight, Phone, 
   MessageCircle, ArrowDown, MapPin, Clock, 
-  Instagram, Check, Droplets, Star, SlidersHorizontal, Tag
+  Instagram, Check, Droplets, Star, SlidersHorizontal, Tag, User
 } from "lucide-react";
+import { useCliente } from "../context/ClienteContext";
 import {
   loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO, QUIZ_QUESTIONS, calcularMatchDelQuiz,
   variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen,
@@ -331,6 +332,8 @@ export function Landing() {
   const quickViewProduct = PRODUCTS.find(p => p.id === quickViewId) ?? null;
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { cantidadTotal } = useCart();
+  const { cliente, disponible: cuentasDisponibles, abrirCuenta } = useCliente();
+  const [correoNewsletter, setCorreoNewsletter] = useState("");
   const [RESENAS, setRESENAS] = useState<Resena[]>([]);
 
   useEffect(() => {
@@ -789,6 +792,17 @@ export function Landing() {
             >
               <Search size={19} />
             </button>
+            {cuentasDisponibles && (
+              <button
+                onClick={() => abrirCuenta()}
+                aria-label={cliente ? `Mi cuenta (${cliente.nombre})` : "Entrar o crear cuenta"}
+                title={cliente ? "Mi cuenta" : "Entrar o crear cuenta"}
+                className="hover:text-[#C9A96E] transition-colors text-[#F8F5F2] relative"
+              >
+                <User size={19} />
+                {cliente && <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#9AA684]" aria-hidden="true" />}
+              </button>
+            )}
             <button
               onClick={() => setIsCartOpen(true)}
               aria-label="Ver carrito"
@@ -1574,9 +1588,19 @@ export function Landing() {
             <div>
               <h3 className="text-[#F8F5F2] font-medium tracking-widest text-sm uppercase mb-6">Newsletter</h3>
               <p className="text-sm mb-4">Únete a la comunidad Fraganti y recibe novedades y ofertas exclusivas.</p>
-              <form className="flex" onSubmit={e => e.preventDefault()}>
+              <form
+                className="flex"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  // Las ofertas van a clientes con cuenta y permiso explícito (Ley 1581):
+                  // se abre el registro con el correo ya escrito.
+                  abrirCuenta(cliente ? "inicio" : "registro", correoNewsletter.trim() || undefined);
+                }}
+              >
                 <input 
                   type="email" 
+                  value={correoNewsletter}
+                  onChange={(e) => setCorreoNewsletter(e.target.value)}
                   placeholder="Tu correo" 
                   className="bg-[#2A2A2A] text-white px-4 py-2 w-full text-sm outline-none border border-[#333] focus:border-[#C9A96E] rounded-l-sm"
                 />
@@ -1597,7 +1621,7 @@ export function Landing() {
             </div>
 
             <div className="flex gap-4 text-xs">
-              <a href="#" className="hover:text-[#F8F5F2]">Privacidad</a>
+              <a href="#" onClick={(e) => { e.preventDefault(); abrirCuenta("politica"); }} className="hover:text-[#F8F5F2]">Privacidad</a>
               <a href="#" className="hover:text-[#F8F5F2]">Términos</a>
             </div>
           </div>

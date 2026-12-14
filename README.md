@@ -50,6 +50,36 @@ cualquiera puede ver las fotos y solo un admin puede subirlas o borrarlas.
 `public/data/perfumes.json` es solo un respaldo: la tienda lo usa si
 Supabase no responde. No hace falta editarlo.
 
+## Cuentas de clientes y puntos
+
+Los clientes crean su cuenta desde el ícono de persona en la tienda (o desde
+el cuadro "Newsletter" del pie de página). Cada compra pagada les suma puntos
+que usan como descuento en el carrito. Tú los ves en **/admin → Clientes**.
+
+**Para activarlo (una sola vez):**
+
+1. Corre primero `supabase/seguridad.sql` y después `supabase/clientes-puntos.sql`
+   en Supabase → SQL Editor.
+2. Supabase → Authentication → Sign In / Providers → Email:
+   - **Allow new users to sign up**: activado (los clientes no pueden tocar
+     nada del admin: eso lo controla la tabla `admins`).
+   - **Confirm email**: apágalo mientras no tengas un proveedor de correos
+     propio. El correo gratis de Supabase solo le llega a los miembros de tu
+     equipo de Supabase, no a los clientes.
+3. Revisa el borrador de política de datos en `src/data/politicaDatos.ts`
+   (nombre legal, NIT o cédula y correo de contacto).
+
+**Cómo se mueven los puntos:**
+
+- Se ganan cuando pasas un pedido a "Pago confirmado" o "Enviado" (1 punto
+  por cada $1.000 pagados, ajustable en /admin → Clientes → Reglas).
+- Si lo cancelas, se quitan los ganados y se devuelven los usados.
+- Solo cuentan las compras hechas con la sesión abierta. Para compras en la
+  tienda física, súmalos a mano desde la ficha del cliente.
+
+**Correos con descuentos:** en /admin → Clientes, el botón **CSV** descarga
+solo a quienes aceptaron recibir correos, listo para importar en Brevo.
+
 ## Correr en local
 
 ```bash

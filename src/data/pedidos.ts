@@ -29,6 +29,11 @@ export interface Pedido {
   cuponCodigo?: string;
   estado: EstadoPedido;
   creadoEn: string;
+  /** Cliente registrado que hizo el pedido (si tenía sesión abierta). */
+  cliente?: { nombre: string; email: string };
+  puntosUsados: number;
+  descuentoPuntos: number;
+  puntosGanados: number;
 }
 
 function filaAPedido(row: any): Pedido {
@@ -44,6 +49,10 @@ function filaAPedido(row: any): Pedido {
     cuponCodigo: row.cupon_codigo || undefined,
     estado: row.estado || "pendiente",
     creadoEn: row.created_at,
+    cliente: row.clientes ? { nombre: row.clientes.nombre, email: row.clientes.email } : undefined,
+    puntosUsados: Number(row.puntos_usados) || 0,
+    descuentoPuntos: Number(row.descuento_puntos) || 0,
+    puntosGanados: Number(row.puntos_ganados) || 0,
   };
 }
 
@@ -66,27 +75,43 @@ export async function crearPedido(p: {
   items: ItemPedidoNuevo[];
   metodo: "whatsapp" | "transferencia";
   cuponCodigo?: string;
-}): Promise<void> {
+  /** Puntos que el cliente quiere usar. El servidor valida el saldo real. */
+  puntos?: number;
+}): Promise<RespuestaPedido | null> {
   if (!supabaseConfigured || !supabase) {
     console.error("[Pedidos] Supabase no está configurado — el pedido no se guardó como respaldo.");
-    return;
+    return null;
   }
-  const { error } = await supabase.rpc("crear_pedido", {
+  const { data, error } = await supabase.rpc("crear_pedido", {
     p_referencia: p.referencia,
     p_items: p.items,
     p_metodo: p.metodo,
     p_cupon: p.cuponCodigo || null,
+    p_puntos: p.puntos || 0,
   });
   if (error) {
     // Silencioso para el cliente a propósito (no debe romper el checkout).
     console.error("[Pedidos] No se pudo guardar el pedido de respaldo:", error.message);
+    return null;
   }
+  return data as RespuestaPedido;
+}
+
+/** Lo que devuelve crear_pedido: los valores que calculó el servidor. */
+export interface RespuestaPedido {
+  referencia: string;
+  duplicado?: boolean;
+  subtotal?: number;
+  descuento?: number;
+  puntos_usados?: number;
+  descuento_puntos?: number;
+  total?: number;
 }
 
 /** Para el panel de admin: todos los pedidos, más recientes primero. */
 export async function loadPedidos(): Promise<Pedido[]> {
   if (!supabaseConfigured || !supabase) return [];
-  const { data, error } = await supabase.from("pedidos").select("*").order("created_at", { ascending: false });
+  const { data, error } = await supabase.from("pedidos").select("*, clientes(nombre, email)").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data || []).map(filaAPedido);
 }
