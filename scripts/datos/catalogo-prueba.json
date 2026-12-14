@@ -1,0 +1,3057 @@
+[
+ {
+  "id": 1,
+  "name": "Lattafa Yara Elixir",
+  "inspirado_en": "",
+  "family": "Oriental",
+  "image": "yara elixir.jpg",
+  "is_new": true,
+  "notas_corta": "femenina, avainillada",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Caramelo",
+    "ámbar"
+   ],
+   "salida": [
+    "S'mores de fresa",
+    "Grosellas negras"
+   ],
+   "corazon": [
+    "Jazmin",
+    "Flor de azahar de naranjo"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 1,
+    "precio": "$30.000",
+    "disponible": true
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "640a71d",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$220.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$235.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783384796/IMG_4637_m5jxv4.jpg",
+  "concentracion": null
+ },
+ {
+  "id": 2,
+  "name": "Arabiyat Prestige Marwa",
+  "inspirado_en": "Louis Vuitton Imagination",
+  "family": "Fresca",
+  "image": "marwa.jpg",
+  "is_new": true,
+  "notas_corta": "citrico",
+  "notas": {
+   "fondo": [
+    "Ambroxán",
+    "Té negro",
+    "Madera de gaiac"
+   ],
+   "salida": [
+    "Bergamota",
+    "Limón",
+    "Naranja siciliana"
+   ],
+   "corazon": [
+    "Jengibre",
+    "Canela",
+    "Neroli",
+    "jabón"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "sfrm2en",
+      "ml": 100,
+      "stock": 2,
+      "precio": "$280.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$295.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 3,
+  "name": "Versace Eros EDP TESTER",
+  "inspirado_en": "",
+  "family": "Cítrica",
+  "image": "versace eros.jpg",
+  "is_new": true,
+  "notas_corta": "amaderada, fresca",
+  "notas": {
+   "fondo": [
+    "Cedro",
+    "Vainilla",
+    "Sándalo",
+    "Naranja amarga",
+    "cuero"
+   ],
+   "salida": [
+    "Menta",
+    "Manzana acaramelada",
+    "Limón",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Geranio",
+    "Ambroxán",
+    "Esclarea"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "8ac2r49",
+      "ml": 0,
+      "stock": 1,
+      "precio": "$300.000",
+      "disponible": true,
+      "precioAntes": ""
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 4,
+  "name": "Odyssey Go Mango",
+  "inspirado_en": "",
+  "family": "Fresca",
+  "image": "odyssey gm.jpg",
+  "is_new": true,
+  "notas_corta": "tropical, unisex",
+  "notas": {
+   "fondo": [
+    "ámbar",
+    "Vainilla",
+    "Nota de frutos secos",
+    "Madera de gaiac"
+   ],
+   "salida": [
+    "Limón",
+    "Jengibre",
+    "Pimienta Rosa"
+   ],
+   "corazon": [
+    "Mango",
+    "Madera seca",
+    "Haba tonka"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "1mz7j8c",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$235.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$250.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 5,
+  "name": "Club de Nuit Intense Parfum Limited Edition",
+  "inspirado_en": "Creed Aventus",
+  "family": "Cítrica",
+  "image": "cdn i.jpg",
+  "is_new": true,
+  "notas_corta": "cuero, ahumada",
+  "notas": {
+   "fondo": [
+    "Cuero",
+    "Pachulí",
+    "Cedro",
+    "ámbar gris",
+    "Ambroxán"
+   ],
+   "salida": [
+    "Limón",
+    "Piña ahumada",
+    "Lima",
+    "Pimienta negra",
+    "Pimienta rosa"
+   ],
+   "corazon": [
+    "Jazmin",
+    "Rosa",
+    "Lirio de los valles"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "2csxicg",
+      "ml": 150,
+      "stock": 2,
+      "precio": "$380.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$435.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Extrait de Parfum"
+ },
+ {
+  "id": 6,
+  "name": "Lattafa Art of Universe",
+  "inspirado_en": "",
+  "family": "Fresca",
+  "image": "art of universe.jpg",
+  "is_new": true,
+  "notas_corta": "fresca, atalcada",
+  "notas": {
+   "fondo": [
+    "ámbar",
+    "Cedro",
+    "Almizcle"
+   ],
+   "salida": [
+    "Mandarina",
+    "Jengibre",
+    "Bergamota",
+    "Menta"
+   ],
+   "corazon": [
+    "Pera",
+    "Flor de azahar del naranjo"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "pln8fhu",
+      "ml": 0,
+      "stock": 1,
+      "precio": "$290.000",
+      "disponible": true,
+      "precioAntes": ""
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 7,
+  "name": "Amber Oud Gold Edition ",
+  "inspirado_en": "XERJOFF Erba Pura",
+  "family": "Oriental",
+  "image": "amber oud ge.jpg",
+  "is_new": true,
+  "notas_corta": "dulce, afrutado",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Notas amaderadas",
+    "Almizcle"
+   ],
+   "salida": [
+    "Begamota",
+    "Notas verdes"
+   ],
+   "corazon": [
+    "Melón",
+    "Piña",
+    "ámbar",
+    "Acorde goloso"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "t8chtt7",
+      "ml": 60,
+      "stock": 3,
+      "precio": "$240.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$255.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 8,
+  "name": "Arabiyat Prestige Raspberry Ripple",
+  "inspirado_en": "",
+  "family": "Floral",
+  "image": "arabiyat prestige rr.jpg",
+  "is_new": true,
+  "notas_corta": "afrutado, dulce",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Caramelo",
+    "Musgo"
+   ],
+   "salida": [
+    "Marshmellow",
+    "Grosellas negras",
+    "Fresa"
+   ],
+   "corazon": [
+    "Frambuesa",
+    "Magnolia"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "fb45ca0",
+      "ml": 100,
+      "stock": 0,
+      "precio": "$250.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$290.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": null,
+  "concentracion": null
+ },
+ {
+  "id": 9,
+  "name": "Arabiyat Prestige Bahiya Garnet",
+  "inspirado_en": "",
+  "family": "Floral",
+  "image": "bahiya garnet.jpg",
+  "is_new": true,
+  "notas_corta": "acerezado, dulce",
+  "notas": {
+   "fondo": [
+    "Ámbar",
+    "Vainilla",
+    "Sándalo",
+    "Almizcle"
+   ],
+   "salida": [
+    "Cereza",
+    "Mandarina",
+    "Mango",
+    "Pera",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Ámbar",
+    "Higo",
+    "Notas acuáticas",
+    "Jazmín"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "0df41cc",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$250.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$290.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": null,
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 10,
+  "name": "Club de Nuit Sillage",
+  "inspirado_en": "Creed Silver Mountain Water",
+  "family": "Fresca",
+  "image": "cdb sillage.jpg",
+  "is_new": true,
+  "notas_corta": "cítrico, floral",
+  "notas": {
+   "fondo": [
+    "Ambroxan",
+    "Almizcle",
+    "Sándalo",
+    "Cedro"
+   ],
+   "salida": [
+    "Bergamota",
+    "Limón",
+    "Lima",
+    "Hojas de violeta",
+    "Grosellas negras",
+    "Jengibre"
+   ],
+   "corazon": [
+    "Rosa",
+    "Iris",
+    "Jazmín"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 3,
+    "precio": "$25.000",
+    "disponible": true
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "mtetsn5",
+      "ml": 105,
+      "stock": 1,
+      "precio": "$240.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$255.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 3,
+    "precio": "$43.000",
+    "disponible": true
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 11,
+  "name": "Club de Nuit Urban Man Elixir",
+  "inspirado_en": "Dior Sauvage",
+  "family": "Fresca",
+  "image": "cdn ume.jpg",
+  "is_new": true,
+  "notas_corta": "ámbar, aromática",
+  "notas": {
+   "fondo": [
+    "ámbar",
+    "Cedro",
+    "Pachulí",
+    "Ambroxán"
+   ],
+   "salida": [
+    "Bergamota",
+    "Pimienta Rosa",
+    "Flor de azahar del naranjo",
+    "Jazmin"
+   ],
+   "corazon": [
+    "Lavanda",
+    "Elemí",
+    "Geranio",
+    "Vetiver",
+    "Azafrán"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 3,
+    "precio": "$25.000",
+    "disponible": true
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "eesiw3i",
+      "ml": 105,
+      "stock": 2,
+      "precio": "$240.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$255.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 3,
+    "precio": "$43.000",
+    "disponible": true
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912008/WhatsApp_Image_2026-07-09_at_2.51.55_PM_qppats.jpg",
+  "concentracion": ""
+ },
+ {
+  "id": 12,
+  "name": "Dolce Gabbana Light Blue",
+  "inspirado_en": "",
+  "family": "Fresca",
+  "image": "dyg lb.jpg",
+  "is_new": true,
+  "notas_corta": "cítrico, marino",
+  "notas": {
+   "fondo": [
+    "Almizcle",
+    "Amberwood"
+   ],
+   "salida": [
+    "Toronja",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Agua de mar",
+    "Enebro"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "rwhshzt",
+      "ml": 100,
+      "stock": 0,
+      "precio": "$350.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$370.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Toilette"
+ },
+ {
+  "id": 13,
+  "name": "Hawas For Him",
+  "inspirado_en": "Paco Rabanne Invictus ",
+  "family": "Fresca",
+  "image": "hawas fh.jpg",
+  "is_new": true,
+  "notas_corta": "acuática, afrutada",
+  "notas": {
+   "fondo": [
+    "Ambar gris",
+    "Pachulí",
+    "Trozos de madera a la deriva"
+   ],
+   "salida": [
+    "Manzana verde",
+    "Bergamota",
+    "Limón",
+    "Canela"
+   ],
+   "corazon": [
+    "Notas acuosas",
+    "Ciruela",
+    "Flor de azahar del naranjo",
+    "Cardamomo"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "6fdejvn",
+      "ml": 100,
+      "stock": 3,
+      "precio": "$230.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$245.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 14,
+  "name": "Lattafa Her Confession",
+  "inspirado_en": "",
+  "family": "Oriental",
+  "image": "her confession.jpg",
+  "is_new": true,
+  "notas_corta": "avainillado, floral",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Almizcle",
+    "Haba tonka"
+   ],
+   "salida": [
+    "Canela",
+    "Mystikal"
+   ],
+   "corazon": [
+    "Nardos",
+    "Jazmín",
+    "Incienso"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "8lm0qho",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$210.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$225.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 15,
+  "name": "Lattafa His Confession",
+  "inspirado_en": "",
+  "family": "Oriental",
+  "image": "his confession.jpg",
+  "is_new": true,
+  "notas_corta": "avainillado, especiado",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Haba tonka",
+    "ámbar",
+    "Incienso",
+    "Cedro",
+    "Pachulí"
+   ],
+   "salida": [
+    "Canela",
+    "Lavanda",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Iris",
+    "Benjuí",
+    "Ciprés"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "20ee933",
+      "ml": 100,
+      "stock": 2,
+      "precio": "$220.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$235.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": null,
+  "concentracion": null
+ },
+ {
+  "id": 16,
+  "name": "Issey Miyake Pour Homme",
+  "inspirado_en": "",
+  "family": "Cítrica",
+  "image": "issey miyake.jpg",
+  "is_new": true,
+  "notas_corta": "fresco, verde",
+  "notas": {
+   "fondo": [
+    "Vetiver de Tahití",
+    "Almizcle",
+    "Cedro",
+    "ámbar",
+    "Tabaco"
+   ],
+   "salida": [
+    "Yuzu",
+    "Limón",
+    "Bergamota",
+    "Cedrón",
+    "Mandarina",
+    "Salvia",
+    "Cilantro"
+   ],
+   "corazon": [
+    "Flor de loto azul",
+    "Lirio de los valles",
+    "Nuez moscada",
+    "Geranio bourbon",
+    "Azafrán",
+    "Canela de Ceylan"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "s07hg5e",
+      "ml": 125,
+      "stock": 1,
+      "precio": "$280.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$295.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Toilette"
+ },
+ {
+  "id": 17,
+  "name": "Moschino TOY BOY TESTER",
+  "inspirado_en": "",
+  "family": "Floral",
+  "image": "toyboy.jpg",
+  "is_new": true,
+  "notas_corta": "rosas, amaderado",
+  "notas": {
+   "fondo": [
+    "Vetiver de Haití",
+    "Sándalo",
+    "ámbar"
+   ],
+   "salida": [
+    "Pimienta rosa",
+    "Pera",
+    "Nuez moscada",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Rosa",
+    "Clavo de olor",
+    "Magnolia",
+    "Lino"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "stock": 1,
+    "precio": "$235.000",
+    "disponible": true
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": null,
+  "concentracion": null
+ },
+ {
+  "id": 18,
+  "name": "Supremacy Not Only Intense",
+  "inspirado_en": "Creed Aventus",
+  "family": "Amaderada",
+  "image": "supremacy noi.jpg",
+  "is_new": true,
+  "notas_corta": "afrutado, musgoso",
+  "notas": {
+   "fondo": [
+    "ámbar gris",
+    "Almizcle",
+    "Azafrán"
+   ],
+   "salida": [
+    "Grosellas negras",
+    "Begamota",
+    "Manzana verde"
+   ],
+   "corazon": [
+    "Musgo de roble",
+    "Pachulí",
+    "Lavanda"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "841dd0b",
+      "ml": 150,
+      "stock": 1,
+      "precio": "$340.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$390.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": null,
+  "concentracion": null
+ },
+ {
+  "id": 19,
+  "name": "Odyssey Homme White",
+  "inspirado_en": "Armani Stronger With YOU",
+  "family": "Amaderada",
+  "image": "odyssey hw.jpg",
+  "is_new": true,
+  "notas_corta": "dulce, aromático",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Amberwood",
+    "Cedro"
+   ],
+   "salida": [
+    "Cardamomo",
+    "Pimienta rosa",
+    "Menta"
+   ],
+   "corazon": [
+    "Notas acuáticas",
+    "Salvia",
+    "Piña"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "55b58bf",
+      "ml": 100,
+      "stock": 5,
+      "precio": "$220.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$255.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": null,
+  "concentracion": null
+ },
+ {
+  "id": 20,
+  "name": "Odyssey Bahamas",
+  "inspirado_en": "",
+  "family": "Fresca",
+  "image": "o bahamas.jpg",
+  "is_new": true,
+  "notas_corta": "marino, acuático",
+  "notas": {
+   "fondo": [
+    "Azúcar",
+    "Almizcle",
+    "ámbar",
+    "Cedro"
+   ],
+   "salida": [
+    "Melón",
+    "Algas",
+    "Sal",
+    "Pera",
+    "Manzana verde",
+    "Ciruela"
+   ],
+   "corazon": [
+    "Notas acuáticas",
+    "Musgo de roble",
+    "Incienso"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "zij8vz4",
+      "ml": 100,
+      "stock": 5,
+      "precio": "$245.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$280.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912014/WhatsApp_Image_2026-07-09_at_2.52.07_PM_3_ntukto.jpg",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 21,
+  "name": "Orientica Premium Royal Bleu",
+  "inspirado_en": "Parfums de Marly Layton",
+  "family": "Oriental",
+  "image": "orientica rb.jpg",
+  "is_new": true,
+  "notas_corta": "amaderada, especiada",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Sándalo",
+    "Madera de gaiac",
+    "Pachulí",
+    "Almizcle"
+   ],
+   "salida": [
+    "Manzana verde",
+    "Lavanda",
+    "Mandarina",
+    "Pimienta",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Cardamomo",
+    "Geranio",
+    "Violeta",
+    "Jazmín"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "r58egxn",
+      "ml": 80,
+      "stock": 0,
+      "precio": "$390.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$450.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": ""
+ },
+ {
+  "id": 23,
+  "name": "Club De Nuit Precieux I",
+  "inspirado_en": "Creed Absolu Aventus",
+  "family": "Amaderada",
+  "image": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912007/WhatsApp_Image_2026-07-09_at_2.51.54_PM_3_pcv2mb.jpg",
+  "is_new": true,
+  "notas_corta": "amaderada, masculina",
+  "notas": {
+   "fondo": [
+    "Ambroxán",
+    "Cedro",
+    "Almizcle blanco",
+    "ámbar",
+    "Pachulí",
+    "Cuero",
+    "Vainilla"
+   ],
+   "salida": [
+    "Piña",
+    "Limón",
+    "Bergamota",
+    "Caramelo",
+    "Pimienta rosa",
+    "Pera",
+    "Pimienta negra"
+   ],
+   "corazon": [
+    "musgo de roble",
+    "Madera blanca",
+    "Jazmín",
+    "Lirio de los valles",
+    "Anís"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "7v1srux",
+      "ml": 55,
+      "stock": 3,
+      "precio": "$340.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$360.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912007/WhatsApp_Image_2026-07-09_at_2.51.54_PM_1_ngwx5i.jpg",
+  "concentracion": "Extrait de Parfum"
+ },
+ {
+  "id": 24,
+  "name": "Supremacy Collector's Edition",
+  "inspirado_en": "Creed Absolu Aventus",
+  "family": "Amaderada",
+  "image": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912008/WhatsApp_Image_2026-07-09_at_2.51.57_PM_elkdtq.jpg",
+  "is_new": true,
+  "notas_corta": "frutal, ",
+  "notas": {
+   "fondo": [
+    "Musgo de roble",
+    "Almizcle",
+    "ámbar gris"
+   ],
+   "salida": [
+    "Piña",
+    "Bergamota",
+    "Flores Blancas",
+    "Manzana"
+   ],
+   "corazon": [
+    "Flor de azahar del naranjo",
+    "Abedul",
+    "ámbar"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "e2cy35p",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$390.000",
+      "disponible": true,
+      "precioAntes": ""
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912010/WhatsApp_Image_2026-07-09_at_2.51.58_PM_ddbljs.jpg",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 25,
+  "name": "Club de Nuit Iconic",
+  "inspirado_en": "Bleu de Channel ",
+  "family": "Floral",
+  "image": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912011/WhatsApp_Image_2026-07-09_at_2.52.02_PM_3_gimtkt.jpg",
+  "is_new": true,
+  "notas_corta": "olfativa, atalcada",
+  "notas": {
+   "fondo": [
+    "Notas amaderadas",
+    "Incienso",
+    "Sándalo",
+    "ámbar",
+    "Cedro",
+    "Pachulí",
+    "Ládano"
+   ],
+   "salida": [
+    "Toronja",
+    "Limón",
+    "Menta",
+    "Pimienta rosa",
+    "Cilantro"
+   ],
+   "corazon": [
+    "Jengibre",
+    "Melón",
+    "Jazmín",
+    "Nuez moscada"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "536qdxb",
+      "ml": 105,
+      "stock": 2,
+      "precio": "$280.000",
+      "disponible": true,
+      "precioAntes": ""
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "https://res.cloudinary.com/amhhaqp0/image/upload/v1783912012/WhatsApp_Image_2026-07-09_at_2.52.04_PM_bcci62.jpg",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 26,
+  "name": "Al Haramain Amber Oud Aqua Dubai",
+  "inspirado_en": "",
+  "family": "Frutal",
+  "image": "temporada/al-haramain-amber-oud-aqua-dubai.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Almizcle",
+    "Petitgrain",
+    "Gálbano",
+    "Vainilla"
+   ],
+   "salida": [
+    "Notas verdes",
+    "Bergamota",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Melón",
+    "Ámbar",
+    "Grosellas negras",
+    "Piña"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "uj61732",
+      "ml": 75,
+      "stock": 1,
+      "precio": "$320.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$370.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Extrait de Parfum"
+ },
+ {
+  "id": 27,
+  "name": "Al Haramain Amber Oud Gold 999.9 Dubai",
+  "inspirado_en": "",
+  "family": "Frutal",
+  "image": "temporada/al-haramain-amber-oud-gold-999-9-dubai.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Notas amaderadas",
+    "Vainilla",
+    "Almizcle"
+   ],
+   "salida": [
+    "Bergamota",
+    "Notas verdes"
+   ],
+   "corazon": [
+    "Sandía",
+    "Piña",
+    "Notas dulces",
+    "Ámbar"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "ptes00v",
+      "ml": 75,
+      "stock": 1,
+      "precio": "$320.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$340.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Extrait de Parfum"
+ },
+ {
+  "id": 28,
+  "name": "Arabiyat Prestige Gelato Black Currant",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/arabiyat-prestige-gelato-black-currant.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Almizcle",
+    "Haba tonka",
+    "Ámbar"
+   ],
+   "salida": [
+    "Grosellas negras",
+    "Notas frutales"
+   ],
+   "corazon": [
+    "Vainilla",
+    "Caramelo",
+    "Notas florales"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "hf8i2d3",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$260.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$300.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 29,
+  "name": "Arabiyat Prestige Yumun",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/arabiyat-prestige-yumun.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Ámbar",
+    "Sándalo",
+    "Notas amaderadas"
+   ],
+   "salida": [
+    "Notas cítricas",
+    "Notas florales"
+   ],
+   "corazon": [
+    "Almizcle",
+    "Talco"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "crejub7",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$240.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$275.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 30,
+  "name": "Armaf Odyssey Limoni",
+  "inspirado_en": "",
+  "family": "Cítrica",
+  "image": "temporada/armaf-odyssey-limoni.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Té negro",
+    "Ámbar",
+    "Almizcle"
+   ],
+   "salida": [
+    "Limón",
+    "Naranja",
+    "Mandarina",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Jengibre",
+    "Notas acuáticas",
+    "Flor de azahar"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "dculddj",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$210.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$225.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 31,
+  "name": "French Avenue Dusk Till Dawn Set",
+  "inspirado_en": "",
+  "family": "",
+  "image": "temporada/french-avenue-dusk-till-dawn-set.jpg",
+  "is_new": true,
+  "notas_corta": "Set de Vulcan Feu y Liquid Brun",
+  "notas": {
+   "fondo": [],
+   "salida": [],
+   "corazon": []
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "f4n57gq",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$420.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$485.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 32,
+  "name": "French Avenue Vulcan Feu",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/french-avenue-vulcan-feu.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Ámbar gris",
+    "Cedro",
+    "Haba tonka",
+    "Musgo"
+   ],
+   "salida": [
+    "Jengibre",
+    "Limón",
+    "Mango",
+    "Ruibarbo"
+   ],
+   "corazon": [
+    "Jazmín",
+    "Praliné",
+    "Violeta",
+    "Pimienta rosa"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "srfc3ug",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$280.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$295.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 33,
+  "name": "Lattafa Angham",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-angham.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Ámbar",
+    "Almizcle"
+   ],
+   "salida": [
+    "Jengibre",
+    "Mandarina",
+    "Pimienta rosa"
+   ],
+   "corazon": [
+    "Lavanda",
+    "Praliné",
+    "Chocolate",
+    "Jazmín"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "43oceot",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$210.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$225.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 34,
+  "name": "Lattafa Angham Second Song",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-angham-second-song.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Ambroxán",
+    "Almizcle",
+    "Vainilla",
+    "Haba tonka"
+   ],
+   "salida": [
+    "Flor de pera",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Flor de azahar",
+    "Peonía",
+    "Praliné"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "puz4wwi",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$250.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$285.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 35,
+  "name": "Lattafa Khamrah",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-khamrah.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Haba tonka",
+    "Amberwood",
+    "Mirra",
+    "Benjuí",
+    "Akigalawood"
+   ],
+   "salida": [
+    "Canela",
+    "Nuez moscada",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Dátiles",
+    "Praliné",
+    "Nardos",
+    "Mahonial"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "5kafoh2",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$195.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$205.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 36,
+  "name": "Lattafa Khamrah Qahwa",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-khamrah-qahwa.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Café",
+    "Haba tonka",
+    "Benjuí",
+    "Almizcle"
+   ],
+   "salida": [
+    "Canela",
+    "Cardamomo",
+    "Jengibre"
+   ],
+   "corazon": [
+    "Praliné",
+    "Frutas confitadas",
+    "Notas florales"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "o78oyrg",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$195.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$205.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 37,
+  "name": "Lattafa Khamrah Waha",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-khamrah-waha.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Haba tonka",
+    "Almizcle",
+    "Ambrofix",
+    "Akigalawood"
+   ],
+   "salida": [
+    "Bergamota",
+    "Yuzu",
+    "Jengibre",
+    "Enebro"
+   ],
+   "corazon": [
+    "Pepino",
+    "Agua de mar",
+    "Salvia",
+    "Iris"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "ylp7dfw",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$310.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$330.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 38,
+  "name": "Lattafa Pride Nebras",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-pride-nebras.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Haba tonka",
+    "Ámbar",
+    "Almizcle",
+    "Azúcar"
+   ],
+   "salida": [
+    "Notas frutales",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Vainilla",
+    "Chocolate",
+    "Rosa"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "7zxd5bt",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$210.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$240.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Unisex",
+  "imagen_abierta": "",
+  "concentracion": ""
+ },
+ {
+  "id": 39,
+  "name": "Armaf Club de Nuit Maleka",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/armaf-club-de-nuit-maleka.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Praliné",
+    "Sándalo",
+    "Ambroxán"
+   ],
+   "salida": [
+    "Bergamota",
+    "Lichi",
+    "Pimienta rosa"
+   ],
+   "corazon": [
+    "Iris"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "n3f4ldx",
+      "ml": 105,
+      "stock": 1,
+      "precio": "$250.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$265.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 40,
+  "name": "Lattafa Fakhar Rose",
+  "inspirado_en": "",
+  "family": "Floral",
+  "image": "temporada/lattafa-fakhar-rose.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Almizcle",
+    "Sándalo",
+    "Ambroxán"
+   ],
+   "salida": [
+    "Notas frutales",
+    "Lirio",
+    "Granada",
+    "Aldehídos"
+   ],
+   "corazon": [
+    "Nardos",
+    "Jazmín",
+    "Gardenia",
+    "Ylang-ylang",
+    "Madreselva",
+    "Rosa",
+    "Peonía"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "emtw2o5",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$190.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$200.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 41,
+  "name": "Lattafa Yara",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-yara.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Almizcle",
+    "Sándalo"
+   ],
+   "salida": [
+    "Orquídea",
+    "Heliotropo",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Acorde goloso",
+    "Frutas tropicales"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "0lotgkw",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$190.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$200.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Femenino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 42,
+  "name": "Afnan 9pm",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/afnan-9pm.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Pachulí",
+    "Ámbar",
+    "Vainilla",
+    "Haba tonka"
+   ],
+   "salida": [
+    "Bergamota",
+    "Lavanda",
+    "Canela",
+    "Manzana"
+   ],
+   "corazon": [
+    "Lirio de los valles",
+    "Flor de azahar"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "v2lxua7",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$210.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$225.000"
+     },
+     {
+      "id": "x92o8lb",
+      "ml": 150,
+      "stock": 1,
+      "precio": "$280.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$320.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": ""
+ },
+ {
+  "id": 43,
+  "name": "Afnan 9pm Night Out",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/afnan-9pm-night-out.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Haba tonka",
+    "Akigalawood",
+    "Ambrofix",
+    "Pachulí"
+   ],
+   "salida": [
+    "Pitahaya",
+    "Bergamota",
+    "Coñac",
+    "Lavanda",
+    "Manzana"
+   ],
+   "corazon": [
+    "Cardamomo",
+    "Mahonial",
+    "Cuero",
+    "Caramelo",
+    "Cedro"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "l2790hn",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$310.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$330.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": ""
+ },
+ {
+  "id": 44,
+  "name": "Armaf Club de Nuit Overdose",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/armaf-club-de-nuit-overdose.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Ámbar",
+    "Pachulí",
+    "Haba tonka",
+    "Talco"
+   ],
+   "salida": [
+    "Bergamota",
+    "Piña",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Musgo de roble",
+    "Ciruela",
+    "Flor de vainilla"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "cnw1td5",
+      "ml": 105,
+      "stock": 1,
+      "precio": "$330.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$350.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": ""
+ },
+ {
+  "id": 45,
+  "name": "Armaf Odyssey Mandarin Sky",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/armaf-odyssey-mandarin-sky.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Ambroxán",
+    "Vetiver",
+    "Cedro"
+   ],
+   "salida": [
+    "Mandarina",
+    "Naranja",
+    "Azafrán",
+    "Salvia"
+   ],
+   "corazon": [
+    "Caramelo",
+    "Haba tonka",
+    "Caléndula"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "6w0ibtz",
+      "ml": 60,
+      "stock": 1,
+      "precio": "$160.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$185.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 46,
+  "name": "Armaf Odyssey Mandarin Sky Vintage",
+  "inspirado_en": "",
+  "family": "",
+  "image": "temporada/armaf-odyssey-mandarin-sky-vintage.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [],
+   "salida": [],
+   "corazon": []
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "7rwalub",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$210.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$240.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 47,
+  "name": "Dumont Paris Nitro Intense",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/dumont-paris-nitro-intense.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Sándalo",
+    "Vainilla",
+    "Haba tonka",
+    "Ámbar",
+    "Almizcle"
+   ],
+   "salida": [
+    "Canela",
+    "Grosellas negras",
+    "Ciruela",
+    "Piña",
+    "Bergamota",
+    "Coñac"
+   ],
+   "corazon": [
+    "Mirra",
+    "Abedul",
+    "Pachulí",
+    "Jazmín",
+    "Pimienta",
+    "Rosa",
+    "Iris",
+    "Lavanda"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "9hsangg",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$220.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$235.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 48,
+  "name": "Dumont Paris Nitro Red",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/dumont-paris-nitro-red.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Sándalo",
+    "Ámbar",
+    "Pachulí"
+   ],
+   "salida": [
+    "Lavanda",
+    "Bergamota",
+    "Manzana"
+   ],
+   "corazon": [
+    "Cálamo",
+    "Cedro",
+    "Sandía"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "vhymvmc",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$220.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$235.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 49,
+  "name": "French Avenue Liquid Brun",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/french-avenue-liquid-brun.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Praliné",
+    "Ambroxán",
+    "Almizcle",
+    "Madera de gaiac"
+   ],
+   "salida": [
+    "Canela",
+    "Flor de azahar",
+    "Cardamomo",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Vainilla",
+    "Elemí"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "akym13a",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$245.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$280.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 50,
+  "name": "Lattafa Asad",
+  "inspirado_en": "",
+  "family": "Oriental",
+  "image": "temporada/lattafa-asad.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Ámbar",
+    "Madera seca",
+    "Benjuí"
+   ],
+   "salida": [
+    "Pimienta",
+    "Tabaco",
+    "Piña"
+   ],
+   "corazon": [
+    "Pachulí",
+    "Café",
+    "Iris"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "hcrimfn",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$180.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$190.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 51,
+  "name": "Lattafa Asad Bourbon",
+  "inspirado_en": "",
+  "family": "Gourmand",
+  "image": "temporada/lattafa-asad-bourbon.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Vainilla",
+    "Ámbar",
+    "Vetiver"
+   ],
+   "salida": [
+    "Lavanda",
+    "Ciruela mirabel",
+    "Pimienta rosa"
+   ],
+   "corazon": [
+    "Chocolate",
+    "Nuez moscada",
+    "Davana"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "om5ctzs",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$200.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$230.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 52,
+  "name": "Lattafa Fakhar Black",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/lattafa-fakhar-black.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Haba tonka",
+    "Cedro",
+    "Amberwood",
+    "Vetiver"
+   ],
+   "salida": [
+    "Manzana",
+    "Bergamota",
+    "Jengibre"
+   ],
+   "corazon": [
+    "Lavanda",
+    "Salvia",
+    "Enebro",
+    "Geranio"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "7f1p4j7",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$170.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$180.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ },
+ {
+  "id": 53,
+  "name": "Moschino Toy Boy",
+  "inspirado_en": "",
+  "family": "Especiada",
+  "image": "temporada/moschino-toy-boy.jpg",
+  "is_new": true,
+  "notas_corta": "rosas, amaderado",
+  "notas": {
+   "fondo": [
+    "Vetiver",
+    "Sándalo",
+    "Ámbar"
+   ],
+   "salida": [
+    "Pimienta rosa",
+    "Pera",
+    "Nuez moscada",
+    "Bergamota"
+   ],
+   "corazon": [
+    "Rosa",
+    "Clavo de olor",
+    "Magnolia",
+    "Lino"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "zexg9wu",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$290.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$305.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": ""
+ },
+ {
+  "id": 54,
+  "name": "Nautica Voyage",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/nautica-voyage.jpg",
+  "is_new": true,
+  "notas_corta": "",
+  "notas": {
+   "fondo": [
+    "Ámbar",
+    "Cedro",
+    "Musgo de roble",
+    "Almizcle"
+   ],
+   "salida": [
+    "Manzana",
+    "Notas verdes"
+   ],
+   "corazon": [
+    "Flor de loto",
+    "Mimosa"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "mewoqr5",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$110.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$125.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Toilette"
+ },
+ {
+  "id": 55,
+  "name": "Versace Eros EDP",
+  "inspirado_en": "",
+  "family": "Amaderada",
+  "image": "temporada/versace-eros-edp.jpg",
+  "is_new": true,
+  "notas_corta": "amaderada, fresca",
+  "notas": {
+   "fondo": [
+    "Cedro",
+    "Vainilla",
+    "Sándalo",
+    "Naranja amarga",
+    "Cuero"
+   ],
+   "salida": [
+    "Menta",
+    "Manzana acaramelada",
+    "Limón",
+    "Mandarina"
+   ],
+   "corazon": [
+    "Geranio",
+    "Ambroxán",
+    "Salvia esclarea"
+   ]
+  },
+  "formatos": {
+   "decant5": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   },
+   "completo": {
+    "tamanos": [
+     {
+      "id": "hqepef9",
+      "ml": 100,
+      "stock": 1,
+      "precio": "$330.000",
+      "disponible": true,
+      "ofertaHasta": "2027-01-06",
+      "precioAntes": "$350.000"
+     }
+    ]
+   },
+   "decant10": {
+    "stock": 0,
+    "precio": "",
+    "disponible": false,
+    "precioAntes": ""
+   }
+  },
+  "genero": "Masculino",
+  "imagen_abierta": "",
+  "concentracion": "Eau de Parfum"
+ }
+]
