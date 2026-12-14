@@ -16,6 +16,7 @@ import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
 import { acordeDeNota, ACORDES } from "../data/notas";
+import { GuirnaldaNavidad, LucesNavidad, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
 /** Quita tildes y pasa a minúsculas, para que buscar "yara" encuentre "Yara" o "yará". */
 function normalizarTexto(texto: string): string {
@@ -194,11 +195,17 @@ function ProductCard({
             decoding="async"
             className={`w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
           />
-          {product.isNew && !agotado && (
-            <span className="fr-label absolute top-3 left-3 bg-[#4F5A40] !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">Nuevo</span>
-          )}
-          {!product.isNew && enOferta && !agotado && (
-            <span className="fr-label absolute top-3 left-3 bg-[#C7614E] !text-[#121211] px-2 py-0.5 rounded-[2px]">Oferta</span>
+          {enOferta && !agotado && preciosDeTemporadaVigentes() ? (
+            <span className="fr-label absolute top-3 left-3 bg-[var(--fr-oferta)] !text-[#121211] px-2 py-0.5 rounded-[2px]">Precio de temporada</span>
+          ) : (
+            <>
+              {product.isNew && !agotado && (
+                <span className="fr-label absolute top-3 left-3 bg-[#4F5A40] !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">Nuevo</span>
+              )}
+              {!product.isNew && enOferta && !agotado && (
+                <span className="fr-label absolute top-3 left-3 bg-[var(--fr-oferta)] !text-[#121211] px-2 py-0.5 rounded-[2px]">Oferta</span>
+              )}
+            </>
           )}
           {agotado && (
             <span className="fr-label absolute top-3 left-3 bg-[#0A0A09] !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">Agotado</span>
@@ -257,14 +264,14 @@ function ProductCard({
           <div className="mb-4 flex items-baseline gap-2 flex-wrap">
             {!agotado && selectedInfo && !selectedSinStock ? (
               <>
-                <span className={`fr-price text-lg ${selectedEnOferta ? "text-[#C7614E]" : "text-[#ECE6DA]"}`}>
+                <span className={`fr-price text-lg ${selectedEnOferta ? "text-[color:var(--fr-oferta-precio)]" : "text-[#ECE6DA]"}`}>
                   {selectedInfo.precio}
                 </span>
                 {selectedEnOferta && (
                   <span className="text-[#8B867C] text-sm line-through">{selectedInfo.precioAntes}</span>
                 )}
                 {selectedEnOferta && selectedDescuento !== null && (
-                  <span className="fr-label !text-[#C7614E]">-{selectedDescuento}%</span>
+                  <span className="fr-label !text-[color:var(--fr-oferta)]">-{selectedDescuento}%</span>
                 )}
               </>
             ) : (
@@ -306,6 +313,9 @@ export function Landing() {
   const [filtroInspirados, setFiltroInspirados] = useState<string[]>([]);
   const [soloDecants, setSoloDecants] = useState(false);
   const [soloOfertas, setSoloOfertas] = useState(false);
+  // Temporada navideña: se enciende y se apaga sola según la fecha (ver Navidad.tsx).
+  const navidad = React.useMemo(() => esTemporadaNavidad(), []);
+  const preciosDeTemporada = React.useMemo(() => preciosDeTemporadaVigentes(), []);
   const [panelFiltrosAbierto, setPanelFiltrosAbierto] = useState(false);
   // De entrada solo se muestra una parte del catálogo (más rápido de cargar);
   // "Ver todo el catálogo" revela el resto sin necesidad de filtrar o buscar.
@@ -420,7 +430,7 @@ export function Landing() {
     filtroAromas.forEach((a) => chips.push({ key: `aroma-${a}`, label: a, onQuitar: () => setFiltroAromas((prev) => prev.filter((x) => x !== a)) }));
     filtroInspirados.forEach((i) => chips.push({ key: `inspirado-${i}`, label: `Inspirado en ${i}`, onQuitar: () => setFiltroInspirados((prev) => prev.filter((x) => x !== i)) }));
     if (soloDecants) chips.push({ key: "decants", label: "Solo Decants", onQuitar: () => setSoloDecants(false) });
-    if (soloOfertas) chips.push({ key: "ofertas", label: "En Oferta", onQuitar: () => setSoloOfertas(false) });
+    if (soloOfertas) chips.push({ key: "ofertas", label: preciosDeTemporada ? "Precios de temporada" : "En Oferta", onQuitar: () => setSoloOfertas(false) });
     return chips;
   }, [searchTerm, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloDecants, soloOfertas]);
 
@@ -552,6 +562,15 @@ export function Landing() {
     setTimeout(() => searchInputRef.current?.focus(), 450);
   };
 
+  const irATemporada = () => {
+    limpiarFiltros();
+    setSoloOfertas(true);
+    setMostrarTodoElCatalogo(true);
+    setTimeout(() => {
+      document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
+    }, 50);
+  };
+
   const irADecants = () => {
     limpiarFiltros();
     setSoloDecants(true);
@@ -587,7 +606,7 @@ export function Landing() {
   }, [PRODUCTS]);
 
   return (
-    <div className="fr-root min-h-screen bg-[#121211] text-[#ECE6DA]">
+    <div className={`fr-root min-h-screen bg-[#121211] text-[#ECE6DA] ${navidad ? "fr-navidad" : ""}`}>
       <style dangerouslySetInnerHTML={{__html: `
         /* Identidad Fraganti (manual de marca, dic. 2026): carbón, hueso, piedra y
            un acento vetiver. Una sola familia tipográfica, Archivo, con eje de ancho:
@@ -605,6 +624,8 @@ export function Landing() {
           --fr-vetiver-cl: #9AA684;
           --fr-font: "Archivo", "Helvetica Neue", Arial, sans-serif;
           --fr-ease: 200ms cubic-bezier(.2,.7,.2,1);
+          --fr-oferta: #C7614E;
+          --fr-oferta-precio: #C7614E;
           font-family: var(--fr-font);
           font-size: 16px;
           line-height: 1.6;
@@ -620,6 +641,12 @@ export function Landing() {
           line-height: 1.1;
         }
         .fr-root .font-sans { font-family: var(--fr-font); }
+
+        /* Temporada navideña (temporal): cobre y miel del catálogo "Regala una huella". */
+        .fr-root.fr-navidad {
+          --fr-oferta: ${NAVIDAD.cobre};
+          --fr-oferta-precio: ${NAVIDAD.miel};
+        }
 
         .fr-display {
           font-family: var(--fr-font);
@@ -788,23 +815,56 @@ export function Landing() {
 
       {/* PORTADA — una foto real de producto, el titular de la marca y un botón */}
       <section className="relative overflow-hidden bg-[#121211]">
+        {/* Temporada navideña: guirnalda bajo el menú y luces cobre de fondo (se quita sola el 7 de enero) */}
+        {navidad && (
+          <>
+            <LucesNavidad />
+            <GuirnaldaNavidad className="absolute left-0 right-0 top-16 md:top-20 z-[1]" />
+          </>
+        )}
         {/* La huella en grande, tono sobre tono, como los stickers negro sobre negro */}
         <span
           aria-hidden="true"
           className="fr-huella pointer-events-none absolute -left-32 md:-left-36 top-24 w-[300px] h-[495px] md:w-[440px] md:h-[725px] text-[#171716]"
         />
 
-        <div className="relative max-w-[1240px] mx-auto px-6 lg:px-12 pt-28 md:pt-32 pb-16 md:pb-20 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-8 items-center md:min-h-[88dvh]">
+        <div className={`relative max-w-[1240px] mx-auto px-6 lg:px-12 ${navidad ? "pt-40 md:pt-48" : "pt-28 md:pt-32"} pb-16 md:pb-20 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-8 items-center md:min-h-[88dvh]`}>
           <div className="md:col-span-7">
-            <p className="fr-label mb-6">Caucasia · Originales árabes y de diseñador</p>
-            <h1 className="fr-display text-[#ECE6DA]">
-              Perfumes que <br className="hidden sm:block" />dejan huella.
-            </h1>
-            <p className="mt-7 text-[17px] leading-relaxed text-[#D9D1C3] max-w-[30rem]">
-              Originales y sellados, elegidos por alguien que sabe de esto. Cuéntanos para qué, cuándo y cómo eres, y te ayudamos a encontrar tu firma.
-            </p>
+            {navidad ? (
+              <>
+                <p className="fr-label mb-6">Temporada de regalos · Caucasia</p>
+                <h1 className="fr-display text-[#ECE6DA]">
+                  Regala una <br className="hidden sm:block" />huella.
+                </h1>
+                {preciosDeTemporada && (
+                  <p
+                    className="mt-6 inline-block px-3 py-1.5 rounded-[2px] text-[14px] text-[#121211]"
+                    style={{ background: NAVIDAD.cobre, fontStretch: "100%", fontWeight: 500 }}
+                  >
+                    Precios de temporada hasta el 31 de diciembre
+                  </p>
+                )}
+                <p className="mt-6 text-[17px] leading-relaxed text-[#D9D1C3] max-w-[30rem]">
+                  Árabes y de diseñador, originales y sellados. Si no sabes cuál regalar, cuéntanos cómo es la persona y te ayudamos a elegir.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="fr-label mb-6">Caucasia · Originales árabes y de diseñador</p>
+                <h1 className="fr-display text-[#ECE6DA]">
+                  Perfumes que <br className="hidden sm:block" />dejan huella.
+                </h1>
+                <p className="mt-7 text-[17px] leading-relaxed text-[#D9D1C3] max-w-[30rem]">
+                  Originales y sellados, elegidos por alguien que sabe de esto. Cuéntanos para qué, cuándo y cómo eres, y te ayudamos a encontrar tu firma.
+                </p>
+              </>
+            )}
             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
-              <a href="#coleccion" className="btn-primary">Ver catálogo</a>
+              {preciosDeTemporada ? (
+                <button type="button" onClick={irATemporada} className="btn-primary">Ver precios de temporada</button>
+              ) : (
+                <a href="#coleccion" className="btn-primary">Ver catálogo</a>
+              )}
               <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="fr-link text-[15px]">
                 Hablar con un asesor
               </a>
@@ -843,9 +903,9 @@ export function Landing() {
         <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
           <ul className="max-w-[1240px] mx-auto px-6 lg:px-12 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-14">
             {[
-              ["Original, siempre", "Sellados y con origen claro. Nunca réplicas."],
-              ["Asesoría de verdad", "Te preguntamos antes de recomendarte, y te dejamos probar con calma."],
-              ["Se siente distinto", "Empaque negro con la huella. Desde Caucasia, con envíos a toda Colombia."],
+              ["Sellados de fábrica", "Cada frasco llega cerrado, tal como sale de fábrica. Réplicas, nunca."],
+              ["Pruébalo antes en decant", "5 o 10 ml del mismo frasco sellado. Si te enamora, vas por el completo."],
+              ["En tus manos en 24 a 48 horas", "Envíos a toda Colombia y domicilios en Medellín. O ven a olerlos a la tienda en Caucasia."],
             ].map(([titulo, texto]) => (
               <li key={titulo}>
                 <h2 className="text-[17px] text-[#ECE6DA] mb-1.5" style={{ fontStretch: "112%", fontWeight: 600 }}>{titulo}</h2>
@@ -1010,11 +1070,11 @@ export function Landing() {
                         onClick={() => setSoloOfertas((v) => !v)}
                         className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors flex items-center gap-1.5 ${
                           soloOfertas
-                          ? "bg-[#C7614E] text-[#ECE6DA] border-[#C7614E]"
-                          : "border-[#2F2E2B] text-[#8B867C] hover:border-[#C7614E] hover:text-[#C7614E]"
+                          ? "bg-[var(--fr-oferta)] text-[#121211] border-[var(--fr-oferta)]"
+                          : "border-[#2F2E2B] text-[#8B867C] hover:border-[var(--fr-oferta)] hover:text-[color:var(--fr-oferta)]"
                         }`}
                       >
-                        <Tag size={12} /> En Oferta
+                        <Tag size={12} /> {preciosDeTemporada ? "Precios de temporada" : "En Oferta"}
                       </button>
                     </div>
                   </div>
@@ -1491,7 +1551,6 @@ export function Landing() {
                 <li><a href="#coleccion" className="hover:text-[#9AA684] transition-colors">Catálogo</a></li>
                 <li><a href="#decants" className="hover:text-[#9AA684] transition-colors">Decants</a></li>
                 <li><a href="#test" className="hover:text-[#9AA684] transition-colors">Test Olfativo</a></li>
-                <li><a href="#" className="hover:text-[#9AA684] transition-colors">Nosotros</a></li>
                 <li><a href="#contacto" className="hover:text-[#9AA684] transition-colors">Contacto</a></li>
               </ul>
             </div>
