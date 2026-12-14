@@ -16,7 +16,7 @@ import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
 import { acordeDeNota, ACORDES } from "../data/notas";
-import { GuirnaldaNavidad, LucesNavidad, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
+import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, diasParaNochebuena, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
 /** Quita tildes y pasa a minúsculas, para que buscar "yara" encuentre "Yara" o "yará". */
 function normalizarTexto(texto: string): string {
@@ -49,9 +49,6 @@ const OPCIONES_ORDEN: { value: OrdenCatalogo; label: string }[] = [
 // ============================================================================
 const CONTACT = {
   whatsappNumber: "+573242695225",
-  // Link con respuesta automática configurada en WhatsApp Business — se usa
-  // en los botones principales de WhatsApp (mejor experiencia que un número plano).
-  whatsappAutoReplyLink: "https://wa.me/message/7UXKMTVJUTO6N1",
   instagramUrl: "https://www.instagram.com/fraganti.co",
   tiktokUrl: "https://www.tiktok.com/@fraganti.co",
   storeAddress: "Cl. 11 # 14B-4, Barrio Pueblo Nuevo, Caucasia, Antioquia",
@@ -62,6 +59,82 @@ const CONTACT = {
   mapEmbedUrl: "https://www.google.com/maps?q=Cl.+11+%23+14B-4,+Caucasia,+Antioquia,+Colombia&z=19&output=embed",
   mapLinkUrl: "https://www.google.com/maps/search/?api=1&query=Cl.+11+%23+14B-4+Caucasia+Antioquia+Colombia",
 };
+
+/**
+ * Link de WhatsApp al número de la tienda, con un saludo ya escrito.
+ * Se arma con el número (wa.me/57...) y no con el link corto de WhatsApp
+ * Business (wa.me/message/...), porque ese link corto deja de funcionar cada
+ * vez que se restablece en la app; el del número no vence nunca.
+ */
+function linkWhatsApp(mensaje = "Hola Fraganti, quiero asesoría para elegir un perfume.") {
+  const numero = CONTACT.whatsappNumber.replace(/[^\d]/g, "");
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+}
+
+/**
+ * Franja de temporada bajo la portada: una cinta cobre con su moño, la cuenta
+ * regresiva a Nochebuena y tres ideas para regalar. Solo sale en temporada.
+ */
+function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: boolean; onPrecios: () => void }) {
+  const dias = diasParaNochebuena();
+  const cuenta =
+    dias > 1 ? <>Faltan <span className="fr-price" style={{ color: NAVIDAD.miel }}>{dias} días</span> para Nochebuena</>
+    : dias === 1 ? <>Mañana es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
+    : dias === 0 ? <>Hoy es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
+    : <>Felices fiestas: aún hay tiempo para <span style={{ color: NAVIDAD.miel }}>los regalos de Reyes</span></>;
+  const ideas: { titulo: string; texto: string; accion: React.ReactNode }[] = [
+    {
+      titulo: "¿No sabes cuál regalar?",
+      texto: "Cuéntanos cómo es la persona, qué le gusta y tu presupuesto. Te proponemos dos o tres opciones.",
+      accion: (
+        <a href={linkWhatsApp("Hola Fraganti, quiero regalar un perfume y me gustaría que me ayudaran a elegir.")} target="_blank" rel="noopener noreferrer" className="fr-link text-sm">
+          Pedir una recomendación
+        </a>
+      ),
+    },
+    {
+      titulo: "Un detalle para descubrir",
+      texto: "Un decant de 5 o 10 ml del frasco sellado: perfecto para el amigo secreto o para acompañar otro regalo.",
+      accion: <a href="#decants" className="fr-link text-sm">Ver decants</a>,
+    },
+    preciosDeTemporada
+      ? {
+          titulo: "Precios de temporada",
+          texto: "Perfumes seleccionados con precio especial hasta el 6 de enero. Después vuelven a su precio normal.",
+          accion: <button type="button" onClick={onPrecios} className="fr-link text-sm">Ver los de precio especial</button>,
+        }
+      : {
+          titulo: "Llega a tiempo",
+          texto: "Envíos a toda Colombia en 24 a 48 horas, o ven a olerlos a la tienda en Caucasia.",
+          accion: <a href="#coleccion" className="fr-link text-sm">Ver catálogo</a>,
+        },
+  ];
+  return (
+    <div className="relative z-[1] border-t border-[#2F2E2B] bg-[#161614]">
+      <LucesNavidad destellos={4} />
+      {/* La cinta cobre de lado a lado, con el moño en el centro */}
+      <div aria-hidden="true" className="absolute left-0 right-0 top-0 -translate-y-1/2">
+        <div className="h-[9px] border-y" style={{ borderColor: NAVIDAD.cobre, background: "#8E6440" }} />
+        <MonoRegalo size={92} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[45%]" />
+      </div>
+      <div className="max-w-[1240px] mx-auto px-6 lg:px-12 relative pt-16 pb-12 md:pt-20 md:pb-14">
+        <p className="fr-label text-center mb-2">Guía de regalos</p>
+        <p className="text-center text-[#ECE6DA] text-[19px] md:text-[22px]" style={{ fontStretch: "112%", fontWeight: 600 }}>
+          {cuenta}
+        </p>
+        <ul className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#2F2E2B] border border-[#2F2E2B] rounded-[2px] overflow-hidden">
+          {ideas.map((idea) => (
+            <li key={idea.titulo} className="bg-[#161614]/95 p-6 md:p-7 flex flex-col gap-2">
+              <h3 className="text-[16px] text-[#ECE6DA]" style={{ fontStretch: "112%", fontWeight: 600 }}>{idea.titulo}</h3>
+              <p className="text-[14.5px] text-[#8B867C] leading-relaxed flex-1">{idea.texto}</p>
+              <div className="mt-2">{idea.accion}</div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 function TikTokIcon({ size = 18 }: { size?: number }) {
   return (
@@ -205,7 +278,9 @@ function ProductCard({
             className={`w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
           />
           {enOferta && !agotado && preciosDeTemporadaVigentes() ? (
-            <span className="fr-label absolute top-3 left-3 bg-[var(--fr-oferta)] !text-[#121211] px-2 py-0.5 rounded-[2px]">Precio de temporada</span>
+            <span className="fr-label absolute top-3 left-3 bg-[var(--fr-oferta)] !text-[#121211] pl-1.5 pr-2 py-0.5 rounded-[2px] inline-flex items-center gap-1">
+              <MonoRegalo size={16} /> Precio de temporada
+            </span>
           ) : (
             <>
               {product.isNew && !agotado && (
@@ -902,8 +977,15 @@ export function Landing() {
         {/* Temporada navideña: guirnalda bajo el menú y luces cobre de fondo (se quita sola el 7 de enero) */}
         {navidad && (
           <>
+            <EstilosNavidad />
             <LucesNavidad />
             <GuirnaldaNavidad className="absolute left-0 right-0 top-16 md:top-20 z-[1]" />
+            {/* Esferas que cuelgan de la guirnalda, en los márgenes para no tapar el texto */}
+            <EsferaColgante className="hidden md:block top-[136px] left-[4%] z-[1]" hilo={40} tam={30} color="cobre" />
+            <EsferaColgante className="hidden lg:block top-[136px] left-[25%] z-[1]" hilo={20} tam={20} color="hueso" retraso={2.6} />
+            <EsferaColgante className="hidden md:block top-[136px] left-[47%] z-[1]" hilo={76} tam={36} color="pino" retraso={1.4} />
+            <EsferaColgante className="hidden md:block top-[136px] right-[9%] z-[1]" hilo={16} tam={20} color="cobre" retraso={3.1} />
+            <EsferaColgante className="top-[112px] right-[5%] md:top-[136px] md:right-[3%] z-[1]" hilo={18} tam={22} color="hueso" retraso={0.8} />
           </>
         )}
         {/* La huella en grande, tono sobre tono, como los stickers negro sobre negro */}
@@ -949,7 +1031,12 @@ export function Landing() {
               ) : (
                 <a href="#coleccion" className="btn-primary">Ver catálogo</a>
               )}
-              <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="fr-link text-[15px]">
+              <a
+                href={navidad ? linkWhatsApp("Hola Fraganti, quiero regalar un perfume y me gustaría que me ayudaran a elegir.") : linkWhatsApp()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fr-link text-[15px]"
+              >
                 Hablar con un asesor
               </a>
             </div>
@@ -982,6 +1069,8 @@ export function Landing() {
             </figcaption>
           </figure>
         </div>
+
+        {navidad && <FranjaRegalos preciosDeTemporada={preciosDeTemporada} onPrecios={irATemporada} />}
 
         {/* Por qué nos eligen — tres razones, sin adornos */}
         <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
@@ -1499,6 +1588,7 @@ export function Landing() {
                   <div>
                     <h4 className="font-medium text-[#ECE6DA] mb-1">Teléfono y WhatsApp</h4>
                     <a href={`tel:${CONTACT.whatsappNumber}`} className="text-[#8B867C] text-sm hover:text-[#9AA684] transition-colors">+57 324 269 5225</a>
+                    <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="block mt-1 text-sm text-[#ECE6DA] hover:text-[#9AA684] transition-colors">Escribir por WhatsApp</a>
                   </div>
                 </div>
               </div>
@@ -1606,7 +1696,8 @@ export function Landing() {
           </FadeIn>
         </section>
       )}
-      <footer className="bg-[#0A0A09] border-t border-[#2F2E2B] pt-20 pb-10 px-6 lg:px-12 text-[#8B867C]">
+      <footer className={`relative overflow-hidden bg-[#0A0A09] border-t border-[#2F2E2B] ${navidad ? "pt-28 md:pt-32" : "pt-20"} pb-10 px-6 lg:px-12 text-[#8B867C]`}>
+        {navidad && <GuirnaldaNavidad className="absolute left-0 right-0 top-0" />}
         <div className="max-w-[1240px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
             
@@ -1618,6 +1709,11 @@ export function Landing() {
               </div>
               <p className="text-[#ECE6DA] font-medium mb-1">Perfumes que dejan huella.</p>
               <p className="text-sm mb-6">Originales árabes y de diseñador. Desde Caucasia para Colombia.</p>
+              {navidad && (
+                <p className="text-sm mb-6 -mt-3 flex items-center gap-2" style={{ color: NAVIDAD.miel }}>
+                  <MonoRegalo size={22} /> Felices fiestas, de parte de todo Fraganti.
+                </p>
+              )}
               
               <span className="fr-label block mb-3">Síguenos</span>
               <div className="flex space-x-4">
@@ -1651,7 +1747,7 @@ export function Landing() {
                 </li>
                 <li className="flex items-center gap-2">
                   <MessageCircle size={14} className="text-[#9AA684]" />
-                  <a href={CONTACT.whatsappAutoReplyLink} target="_blank" rel="noopener noreferrer" className="hover:text-[#9AA684] transition-colors">Escríbenos por WhatsApp</a>
+                  <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="hover:text-[#9AA684] transition-colors">Escríbenos por WhatsApp</a>
                 </li>
                 <li className="mt-4 text-[#ECE6DA]">Caucasia · Domicilios en Medellín · Envíos a toda Colombia</li>
               </ul>
@@ -1715,7 +1811,7 @@ export function Landing() {
 
       {/* WhatsApp Floating Button */}
       <a 
-        href={CONTACT.whatsappAutoReplyLink} 
+        href={linkWhatsApp()}
         target="_blank" 
         rel="noopener noreferrer"
         aria-label="Asesoría por WhatsApp"
