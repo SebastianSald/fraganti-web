@@ -86,8 +86,8 @@ export function perfilVacio(): PerfilAsesor {
 
 export const SALUDO_ASESOR: { texto: string; sugerencias: string[] } = {
   texto:
-    "¡Qué más pues, habibi! Soy Habibi, el perfume más elegante de Caucasia y el asesor de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
-    "aromas que te encantan o que no soportas, o un perfume que te guste.\nMe sé las notas de todo lo que tenemos, original y sellado como yo. Yalla, ¿y tú a qué hueles?",
+    "¡Qué más pues! Soy Habibi, el perfume más elegante de Caucasia y el asesor de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
+    "aromas que te encantan o que no soportas, o un perfume que te guste.\nMe sé las notas de todo lo que tenemos, original y sellado como yo. ¿Y tú a qué hueles?",
   sugerencias: ["Para mí, algo dulce", "Un regalo para él", "Fresco para el día", "Algo como Sauvage"],
 };
 
@@ -743,7 +743,7 @@ interface Pregunta {
 const PREGUNTAS: Pregunta[] = [
   {
     id: "estilo",
-    texto: "¿Qué aromas te gustan, habibi? Dulces, frescos, amaderados, florales o especiados. Si tienes un perfume que te encante, dímelo y yo le sigo la pista.",
+    texto: "¿Qué aromas te gustan? Dulces, frescos, amaderados, florales o especiados. Si tienes un perfume que te encante, dímelo y yo le sigo la pista.",
     sugerencias: ["Dulce y cálido", "Fresco y limpio", "Amaderado", "Floral"],
     falta: (p) => !Object.keys(p.gusta).length && !p.notasGusta.length && !p.referencia,
   },
@@ -839,7 +839,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   const nuevo = entendido.length > 0;
 
   if (intencion === "reiniciar") {
-    return { texto: "¡Yalla, empecemos de nuevo! Cuéntame qué buscas: para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio(), control: true };
+    return { texto: "¡Listo, empecemos de nuevo! Cuéntame qué buscas: para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio(), control: true };
   }
   if (intencion === "logistica" && !nuevo) {
     return {
@@ -849,7 +849,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   }
   if (intencion === "gracias" && !nuevo) {
     return {
-      texto: "¡Con gusto, habibi! Aquí sigo si quieres ver más opciones o afinar la búsqueda. Toca cualquier perfume para ver sus notas y agregarlo al carrito.",
+      texto: "¡Con mucho gusto, parce! Aquí sigo si quieres ver más opciones o afinar la búsqueda. Toca cualquier perfume para ver sus notas y agregarlo al carrito.",
       recomendaciones: [], sugerencias: sugerenciasDeAjuste(perfil), perfil,
     };
   }
@@ -926,7 +926,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
     seguimiento = `Y para afinar: ${pregunta.texto.charAt(0).toLowerCase()}${pregunta.texto.slice(1)}`;
     sugerencias = pregunta.sugerencias;
   } else if (perfil.decant && recs.some((r) => tieneDecant(r.perfume))) {
-    seguimiento = "Los que tienen decant los pruebas en 5 o 10 ml antes de llevarte el frasco. Sin afán, habibi.";
+    seguimiento = "Los que tienen decant los pruebas en 5 o 10 ml antes de llevarte el frasco. Sin afán.";
   } else {
     seguimiento = "Toca el que te llame la atención para ver sus notas, o dime y lo ajusto.";
   }
