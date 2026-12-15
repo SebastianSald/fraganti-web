@@ -86,8 +86,8 @@ export function perfilVacio(): PerfilAsesor {
 
 export const SALUDO_ASESOR: { texto: string; sugerencias: string[] } = {
   texto:
-    "¡Hola! Soy Huellita, la huella de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
-    "aromas que te encantan o que no soportas, o un perfume que te guste.\nYo me sé las notas de todos nuestros perfumes y te recomiendo entre los que tenemos disponibles.",
+    "¡Qué más pues, habibi! Soy Habibi, el perfume más elegante de Caucasia y el asesor de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
+    "aromas que te encantan o que no soportas, o un perfume que te guste.\nMe sé las notas de todo lo que tenemos, original y sellado como yo. Yalla, ¿y tú a qué hueles?",
   sugerencias: ["Para mí, algo dulce", "Un regalo para él", "Fresco para el día", "Algo como Sauvage"],
 };
 
@@ -329,13 +329,17 @@ function entender(mensaje: string, perfilPrevio: PerfilAsesor, perfumes: Perfume
   const notasCat = notasDelCatalogo(perfumes);
 
   // Para quién
-  const esRegalo = /(regalo|regalar|obsequio|sorpresa|detalle para|para mi |para una |para un |para la |para el )/.test(` ${t} `);
+  // "para mi novia" o "para el papá" es regalo; "para la noche" o "de hombre" no.
+  const GENERICOS = ["ella", "mujer", "femenino", "femenina", "dama", "chica", "hombre", "masculino", "masculina", "caballero", "chico"];
+  const paraAlguien = Array.from(` ${t} `.matchAll(/para (?:mi|una|un|la|el|mis) (\w+)/g))
+    .some((m) => [...PARA_ELLA, ...PARA_EL].includes(m[1]) && !GENERICOS.includes(m[1]));
+  const esRegalo = /(regalo|regalar|obsequio|sorpresa|detalle para)/.test(t) || paraAlguien || /para (el|él|ella)$/.test(t) || /(^|\s)para él(\s|$|[.,!?])/i.test(mensaje);
   const palabras = t.split(" ");
   const quien = (lista: string[]) => lista.find((w) => palabras.includes(w));
   const ella = quien(PARA_ELLA);
   // "él" solo cuenta con tilde o al final ("un regalo para él" / "para el"), no en "para el día".
   const el = quien(PARA_EL) || (/(^|\s)él(\s|$|[.,!?])/i.test(mensaje) || /para el$/.test(t) ? "el" : undefined);
-  const paraMi = /(para mi|es para mi|yo soy|soy mujer|soy hombre|soy chica|soy chico)(\s|$)/.test(t);
+  const paraMi = !paraAlguien && /(para mi|es para mi|yo soy|soy mujer|soy hombre|soy chica|soy chico)(\s|$)/.test(t);
   if (/soy (mujer|chica|nina|dama)/.test(t)) p.genero = "Femenino";
   else if (/soy (hombre|chico|nino|caballero|man)/.test(t)) p.genero = "Masculino";
   else if (UNISEX.some((w) => palabras.includes(w))) p.genero = "Unisex";
@@ -739,7 +743,7 @@ interface Pregunta {
 const PREGUNTAS: Pregunta[] = [
   {
     id: "estilo",
-    texto: "¿Qué tipo de aromas te gustan? Por ejemplo dulces, frescos, amaderados, florales o especiados. También me sirve un perfume que te encante.",
+    texto: "¿Qué aromas te gustan, habibi? Dulces, frescos, amaderados, florales o especiados. Si tienes un perfume que te encante, dímelo y yo le sigo la pista.",
     sugerencias: ["Dulce y cálido", "Fresco y limpio", "Amaderado", "Floral"],
     falta: (p) => !Object.keys(p.gusta).length && !p.notasGusta.length && !p.referencia,
   },
@@ -751,13 +755,13 @@ const PREGUNTAS: Pregunta[] = [
   },
   {
     id: "ocasion",
-    texto: "¿En qué momento lo usarías más?",
+    texto: "¿Para cuándo lo quieres? No es lo mismo la oficina que una cita.",
     sugerencias: ["Día a día", "Oficina", "Una cita", "Salir de noche"],
     falta: (p) => !p.ocasiones.length,
   },
   {
     id: "presupuesto",
-    texto: "¿Tienes un presupuesto en mente? Si quieres probar antes, también hay decants.",
+    texto: "¿Cuánto quieres invertir, parce? Si prefieres probar primero, hay decants.",
     sugerencias: ["Hasta $150 mil", "Hasta $250 mil", "No importa", "Quiero un decant"],
     falta: (p) => !p.presupuesto && !p.decant,
   },
@@ -828,29 +832,29 @@ function resumenPerfil(p: PerfilAsesor, refAusente: boolean): string {
 export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, perfumes: Perfume[]): RespuestaAsesor {
   const disponibles = perfumes.filter((x) => !perfumeAgotado(x));
   if (!disponibles.length) {
-    return { texto: "Estoy cargando el catálogo. Dame un segundo y vuelve a escribirme.", recomendaciones: [], sugerencias: [], perfil: perfilPrevio };
+    return { texto: "Dame un segundo que me estoy echando perfume… digo, cargando el catálogo. Vuelve a escribirme ya mismo.", recomendaciones: [], sugerencias: [], perfil: perfilPrevio };
   }
 
   const { perfil, entendido, intencion } = entender(mensaje, perfilPrevio, perfumes);
   const nuevo = entendido.length > 0;
 
   if (intencion === "reiniciar") {
-    return { texto: "¡Listo, empecemos de nuevo! Cuéntame qué buscas: para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio(), control: true };
+    return { texto: "¡Yalla, empecemos de nuevo! Cuéntame qué buscas: para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil: perfilVacio(), control: true };
   }
   if (intencion === "logistica" && !nuevo) {
     return {
-      texto: "Para pedidos, envíos y formas de pago te atiende el equipo de Fraganti por WhatsApp, con el botón verde de la página. Mientras tanto, si quieres sigo ayudándote a escoger tu perfume.",
+      texto: "Para pedidos, envíos y formas de pago te atiende el equipo de Fraganti por WhatsApp, con el botón verde de la página. Yo mientras tanto sigo aquí, listo para ayudarte a escoger tu perfume.",
       recomendaciones: [], sugerencias: perfil.recomendo ? sugerenciasDeAjuste(perfil) : SALUDO_ASESOR.sugerencias, perfil,
     };
   }
   if (intencion === "gracias" && !nuevo) {
     return {
-      texto: "¡Con mucho gusto! Aquí sigo si quieres ver más opciones o afinar la búsqueda. Toca cualquier perfume para ver sus notas y agregarlo al carrito.",
+      texto: "¡Con gusto, habibi! Aquí sigo si quieres ver más opciones o afinar la búsqueda. Toca cualquier perfume para ver sus notas y agregarlo al carrito.",
       recomendaciones: [], sugerencias: sugerenciasDeAjuste(perfil), perfil,
     };
   }
   if (intencion === "saludo" && !nuevo) {
-    return { texto: "¡Hola! Qué bueno tenerte por aquí. ¿Qué estás buscando? Cuéntame para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil };
+    return { texto: "¡Wallah, qué bueno verte por aquí! ¿Qué andas buscando? Cuéntame para quién es, cuándo lo usarías o qué aromas te gustan.", recomendaciones: [], sugerencias: SALUDO_ASESOR.sugerencias, perfil };
   }
 
   // Ajustes sobre una recomendación anterior
@@ -878,7 +882,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   const puedeRecomendar = senales >= 1 || intencion === "ayuda" || perfil.preguntado.length >= 2 || intencion === "otra" || intencion === "mas_barato";
   if (!puedeRecomendar && pregunta) {
     perfil.preguntado.push(pregunta.id);
-    const intro = nuevo ? `Perfecto${perfil.regalo && perfil.paraQuien ? `, un regalo para ${perfil.paraQuien}` : ""}. ` : "";
+    const intro = nuevo ? (perfil.regalo && perfil.paraQuien ? `Un regalo para ${perfil.paraQuien}, qué detalle. ` : "Listo, parce. ") : "";
     return { texto: intro + pregunta.texto, recomendaciones: [], sugerencias: pregunta.sugerencias, perfil };
   }
 
@@ -909,10 +913,10 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
 
   const resumen = resumenPerfil(perfil, aviso.startsWith("No tenemos") || aviso.includes("agotado"));
   const encabezado = intencion === "otra"
-    ? "¡Claro! Aquí van otras opciones:"
+    ? "¡Claro! Aquí van otras opciones, que yo tengo de dónde sacar:"
     : intencion === "mas_barato"
-      ? "Busqué algo más económico para ti:"
-      : aviso ? "Estos son los que más se le parecen:" : `Pensando en ${resumen}, estos son mis favoritos para ti:`;
+      ? "Busqué algo más económico para ti, el mejor rendimiento por el mejor precio:"
+      : aviso ? "Estos son los que más se le parecen:" : `Pensando en ${resumen}, estos son mis favoritos para ti (casi tan elegantes como yo):`;
 
   // Una pregunta de seguimiento para afinar (si queda algo importante por saber).
   let seguimiento = "";
@@ -922,7 +926,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
     seguimiento = `Y para afinar: ${pregunta.texto.charAt(0).toLowerCase()}${pregunta.texto.slice(1)}`;
     sugerencias = pregunta.sugerencias;
   } else if (perfil.decant && recs.some((r) => tieneDecant(r.perfume))) {
-    seguimiento = "Los que tienen decant los puedes probar en 5 o 10 ml antes de llevar el frasco.";
+    seguimiento = "Los que tienen decant los pruebas en 5 o 10 ml antes de llevarte el frasco. Sin afán, habibi.";
   } else {
     seguimiento = "Toca el que te llame la atención para ver sus notas, o dime y lo ajusto.";
   }

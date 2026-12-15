@@ -16,3 +16,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Letra manuscrita de lo que dice Habibi (biblia del personaje). */
+.font-caveat {
+  font-family: "Caveat", "Segoe Print", cursive;
+  font-weight: 600;
+}

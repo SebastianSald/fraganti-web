@@ -43,6 +43,16 @@ const exigir = (cond: boolean, msg: string) => (cond ? "" : msg);
 
 const CASOS: Caso[] = [
   {
+    nombre: "\"Para la noche, de hombre\" no es un regalo",
+    mensajes: ["algo dulce para la noche, de hombre"],
+    revisar: (r) => exigir(!r.perfil.regalo && r.perfil.genero === "Masculino" && top(r).every((p) => p.genero !== "Femenino"), "es para él mismo, masculino"),
+  },
+  {
+    nombre: "\"Para mi novia\" sí es un regalo",
+    mensajes: ["algo floral para mi novia"],
+    revisar: (r) => exigir(r.perfil.regalo && r.perfil.genero === "Femenino", "regalo femenino"),
+  },
+  {
     nombre: "Pide uno femenino famoso y luego dice que es de hombre",
     mensajes: ["algo como yara", "de hombre"],
     revisar: (r) => exigir(top(r).length > 0 && top(r).every((p) => p.genero !== "Femenino") && /femenino/.test(r.texto), "nada femenino (ni Yara) y explicar por qué"),

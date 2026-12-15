@@ -6,7 +6,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUp, RotateCcw } from "lucide-react";
-import { Huellita, EstilosHuellita, NOMBRE_MASCOTA, type EstadoHuellita } from "./Huellita";
+import { Habibi, CaraHabibi, EstilosHabibi, NOMBRE_MASCOTA, LEMA_MASCOTA, type EstadoHabibi } from "./Habibi";
 import { resolverImagen, perfumeEnOferta, type Perfume } from "../lib/catalogo";
 import { formatearCOP } from "../lib/precio";
 import {
@@ -146,23 +146,24 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
 
   const etiquetas = etiquetasPerfil(perfil);
   const ultima = mensajes[mensajes.length - 1];
-  const estado: EstadoHuellita = escribiendo ? "pensando" : ultima?.de === "asesor" && ultima.recomendaciones?.length ? "feliz" : "tranquila";
+  const estado: EstadoHabibi = escribiendo ? "pensando" : ultima?.de === "asesor" && ultima.recomendaciones?.length ? "feliz" : "tranquilo";
 
   return (
     <div className="rounded-[2px] overflow-hidden border border-[#2F2E2B] flex flex-col md:flex-row md:h-[640px] bg-[#0A0A09]">
-      <EstilosHuellita />
+      <EstilosHabibi />
 
-      {/* Presentación de Huellita (escritorio) */}
+      {/* Presentación de Habibi (escritorio) */}
       <aside className="hidden md:flex md:w-[32%] flex-col px-8 py-10 border-r border-[#2F2E2B]">
         <div className="flex-1 flex flex-col items-center justify-center text-center">
+          <p className="font-caveat text-[28px] leading-none text-[#C9A15A] -rotate-3 mb-3" aria-hidden="true">{LEMA_MASCOTA}</p>
           <div className="relative">
-            <div className="absolute inset-x-2 bottom-0 h-6 rounded-[50%] bg-[#9AA684]/10 blur-md" aria-hidden="true" />
-            <Huellita estado={estado} size={124} flotar />
+            <div className="absolute inset-x-4 -bottom-1 h-5 rounded-[50%] bg-[#C9A15A]/15 blur-md" aria-hidden="true" />
+            <Habibi estado={estado} ancho={168} flotar />
           </div>
-          <p className="fr-label mt-8">La huella de Fraganti</p>
+          <p className="fr-label mt-6">Original y sellado</p>
           <h3 className="font-serif text-3xl text-[#ECE6DA] mt-1">{NOMBRE_MASCOTA}</h3>
-          <p className="text-sm text-[#8B867C] mt-3 leading-relaxed max-w-[240px]">
-            Conozco cada nota de cada perfume que tenemos. Cuéntame qué te gusta y te ayudo a encontrar tu huella.
+          <p className="text-sm text-[#8B867C] mt-3 leading-relaxed max-w-[250px]">
+            Se vino del Golfo a vivir al calor de Caucasia. Se sabe cada nota de cada perfume de la tienda y no deja que nadie salga oliendo a falso.
           </p>
         </div>
         {etiquetas.length > 0 && (
@@ -177,17 +178,26 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
         )}
       </aside>
 
+      {/* Presentación de Habibi (celular) */}
+      <div className="md:hidden flex items-end gap-4 px-5 pt-5 bg-[#0A0A09] border-b border-[#2F2E2B]">
+        <Habibi estado={estado} ancho={78} />
+        <div className="pb-4 min-w-0">
+          <p className="font-caveat text-[24px] leading-none text-[#C9A15A] -rotate-2">{LEMA_MASCOTA}</p>
+          <p className="text-[13px] text-[#8B867C] mt-2 leading-snug">Habibi se sabe cada nota de la tienda. Original y sellado, como él.</p>
+        </div>
+      </div>
+
       {/* La conversación, como una app de mensajería */}
       <div className="md:w-[68%] flex flex-col min-h-0 h-[620px] md:h-auto bg-[#151513]">
         <header className="flex items-center gap-3 px-4 md:px-6 py-3 border-b border-[#2F2E2B] bg-[#121211]">
-          <div className="relative w-11 h-11 rounded-full bg-[#2A2925] flex items-center justify-center flex-shrink-0">
-            <Huellita estado={estado} size={26} />
+          <div className="relative w-11 h-11 flex-shrink-0">
+            <CaraHabibi estado={estado} size={44} />
             <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#7FB069] ring-2 ring-[#121211]" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="text-[15px] font-semibold text-[#ECE6DA]">{NOMBRE_MASCOTA}</p>
             <p className={`text-xs ${escribiendo ? "text-[#9AA684]" : "text-[#8B867C]"}`}>
-              {escribiendo ? "escribiendo…" : "Asesor olfativo de Fraganti · en línea"}
+              {escribiendo ? "oliendo opciones…" : "Asesor olfativo de Fraganti · en línea"}
             </p>
           </div>
           <button
@@ -216,9 +226,7 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
               <div key={m.id} className={`flex items-end gap-2 burbuja-entra ${finDeGrupo ? "mb-4" : "mb-1"}`}>
                 <div className="w-8 flex-shrink-0">
                   {finDeGrupo && (
-                    <div className="w-8 h-8 rounded-full bg-[#2A2925] flex items-center justify-center">
-                      <Huellita size={19} estado={m.recomendaciones?.length ? "feliz" : "tranquila"} />
-                    </div>
+                    <CaraHabibi size={32} />
                   )}
                 </div>
                 <div className="min-w-0 max-w-[88%]">
@@ -241,9 +249,7 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
           })}
           {escribiendo && (
             <div className="flex items-end gap-2 burbuja-entra mb-4">
-              <div className="w-8 h-8 rounded-full bg-[#2A2925] flex items-center justify-center flex-shrink-0">
-                <Huellita size={19} estado="pensando" />
-              </div>
+              <CaraHabibi size={32} estado="pensando" className="flex-shrink-0" />
               <div className="bg-[#262522] rounded-[18px] rounded-bl-[5px] px-4 py-3.5 puntos-escribiendo flex gap-1" aria-label={`${NOMBRE_MASCOTA} está escribiendo`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-[#B8B2A6]" />
                 <span className="w-1.5 h-1.5 rounded-full bg-[#B8B2A6]" />
