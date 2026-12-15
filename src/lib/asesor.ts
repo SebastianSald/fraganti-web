@@ -86,7 +86,7 @@ export function perfilVacio(): PerfilAsesor {
 
 export const SALUDO_ASESOR: { texto: string; sugerencias: string[] } = {
   texto:
-    "¡Qué más pues! Soy Habibi, el perfume más elegante de Caucasia y el asesor de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
+    "¡Qué más pues! Soy Habibi, el perfume más elegante de por aquí y el asesor de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
     "aromas que te encantan o que no soportas, o un perfume que te guste.\nMe sé las notas de todo lo que tenemos, original y sellado como yo. ¿Y tú a qué hueles?",
   sugerencias: ["Para mí, algo dulce", "Un regalo para él", "Fresco para el día", "Algo como Sauvage"],
 };

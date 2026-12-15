@@ -39,7 +39,7 @@ async function preguntarIA(historial: Mensaje[], sugeridos: number[], genero: Pe
   if (!iaDisponible) return null;
   const mensajes = historial.slice(-12).map((m) => ({
     role: m.de === "cliente" ? "user" : "assistant",
-    content: m.texto + (m.recomendaciones?.length ? ` (Recomendé: ${m.recomendaciones.map((r) => `#${r.perfume.id} ${r.perfume.name.trim()}`).join(", ")})` : ""),
+    content: m.texto + (m.recomendaciones?.length ? ` (Recomendé: ${m.recomendaciones.map((r) => r.perfume.name.trim()).join(", ")})` : ""),
   }));
   try {
     const res = await fetch("/api/asesor", {
@@ -163,7 +163,7 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
           <p className="fr-label mt-6">Original y sellado</p>
           <h3 className="font-serif text-3xl text-[#ECE6DA] mt-1">{NOMBRE_MASCOTA}</h3>
           <p className="text-sm text-[#8B867C] mt-3 leading-relaxed max-w-[250px]">
-            Se vino del Golfo a vivir al calor de Caucasia. Se sabe cada nota de cada perfume de la tienda y no deja que nadie salga oliendo a falso.
+            Se vino del Golfo y se quedó en Fraganti. Se sabe cada nota de cada perfume de la tienda y no deja que nadie salga oliendo a falso.
           </p>
         </div>
         {etiquetas.length > 0 && (
