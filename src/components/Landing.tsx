@@ -1462,8 +1462,8 @@ export function Landing() {
           <FadeIn>
             <div className="mb-12">
               <p className="fr-label mb-3">Asesor olfativo</p>
-              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">¿No sabes por dónde empezar? Habla con Huellita</h2>
-              <p className="text-[#8B867C] max-w-xl">Nuestra huella sabe las notas de cada perfume. Cuéntale qué buscas, para quién es o un perfume que te guste, y te recomienda entre los que tenemos disponibles.</p>
+              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">¿No sabes por dónde empezar? Habla con Habibi</h2>
+              <p className="text-[#8B867C] max-w-xl">Nuestro perfume más creído se sabe las notas de toda la tienda. Cuéntale qué buscas, para quién es o un perfume que te guste, y te recomienda entre los que tenemos disponibles.</p>
             </div>
           </FadeIn>
 
