@@ -29,7 +29,7 @@ function descripcion(p: Perfume): string {
     p.inspiradoEn ? `Inspirado en ${p.inspiradoEn}.` : "",
     `${p.family}${p.concentracion ? ` · ${p.concentracion}` : ""} · ${p.genero}.`,
     p.notasCorta ? `Notas: ${p.notasCorta}.` : "",
-    "Perfumes originales y decants en Colombia — FRAGANTI.",
+    "Perfumes originales y decants en FRAGANTI, perfumería en Caucasia, Antioquia. Envíos a toda Colombia.",
   ].filter(Boolean).join(" ");
 }
 
@@ -59,6 +59,8 @@ function datosEstructurados(p: Perfume, url: string, imagen: string): string {
       highPrice: Math.max(...valores),
       offerCount: precios.length,
       availability: perfumeAgotado(p) ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+      // La tienda de index.html (mismo @id): así Google une el perfume con la ficha de Caucasia.
+      seller: { "@type": "Store", "@id": `${new URL(url).origin}/#tienda`, name: "FRAGANTI" },
     };
   }
   // "<" escapado para que ningún texto del catálogo pueda cerrar el <script>.

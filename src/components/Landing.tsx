@@ -13,6 +13,7 @@ import {
 } from "../data/perfumes";
 import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
 import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
+import { PREGUNTAS_FRECUENTES } from "../data/preguntasFrecuentes";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
 import { AsesorChat } from "./AsesorChat";
@@ -1723,6 +1724,28 @@ export function Landing() {
           </FadeIn>
         </section>
       )}
+
+      {/* PREGUNTAS FRECUENTES — las mismas de los datos estructurados de index.html */}
+      <section id="preguntas" className="pb-20 md:pb-28 px-6 lg:px-12 max-w-[1240px] mx-auto bg-[#121211] scroll-mt-16">
+        <FadeIn>
+          <div className="mb-10">
+            <p className="fr-label mb-3">Perfumería en Caucasia</p>
+            <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA]">Preguntas frecuentes</h2>
+          </div>
+        </FadeIn>
+        <div className="border-t border-[#2F2E2B]">
+          {PREGUNTAS_FRECUENTES.map((f) => (
+            <details key={f.pregunta} className="group border-b border-[#2F2E2B]">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[#ECE6DA] [&::-webkit-details-marker]:hidden">
+                <h3 className="font-medium text-base md:text-lg">{f.pregunta}</h3>
+                <span aria-hidden="true" className="text-[#9AA684] text-xl leading-none transition-transform duration-200 group-open:rotate-45">+</span>
+              </summary>
+              <p className="pb-5 pr-10 text-[#8B867C] text-sm md:text-base leading-relaxed max-w-3xl">{f.respuesta}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <footer className={`relative overflow-hidden bg-[#0A0A09] border-t border-[#2F2E2B] ${navidad ? "pt-28 md:pt-32" : "pt-20"} pb-10 px-6 lg:px-12 text-[#8B867C]`}>
         {navidad && <GuirnaldaNavidad className="absolute left-0 right-0 top-0" />}
         <div className="max-w-[1240px] mx-auto">
