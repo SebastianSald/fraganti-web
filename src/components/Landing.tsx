@@ -1091,6 +1091,7 @@ export function Landing() {
               >
                 Hablar con un asesor
               </a>
+              <a href="#test" className="fr-link text-[15px]">Pregúntale a Habibi</a>
             </div>
           </div>
 
@@ -1122,6 +1123,25 @@ export function Landing() {
           </figure>
         </div>
 
+      </section>
+
+      {/* ASESOR OLFATIVO: justo después de la portada, para no tener que bajar a buscarlo. La lógica está en src/lib/asesor.ts. */}
+      <section id="test" className="py-16 md:py-24 px-6 lg:px-12 bg-[#121211] border-t border-[#2F2E2B] scroll-mt-16">
+        <div className="max-w-[1240px] mx-auto">
+          <FadeIn>
+            <div className="mb-8 md:mb-10">
+              <p className="fr-label mb-3">Asesor olfativo</p>
+              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">¿No sabes por dónde empezar? Habla con Habibi</h2>
+              <p className="text-[#8B867C] max-w-xl">Nuestro perfume más creído se sabe las notas de toda la tienda. Cuéntale qué buscas, para quién es o un perfume que te guste, y te recomienda entre los que tenemos disponibles.</p>
+            </div>
+          </FadeIn>
+
+          <AsesorChat productos={PRODUCTS} onAbrir={abrirPerfume} />
+        </div>
+      </section>
+
+      {/* GUÍA DE REGALOS (temporada) Y POR QUÉ NOS ELIGEN */}
+      <section className="relative overflow-hidden bg-[#121211]">
         {navidad && <FranjaRegalos preciosDeTemporada={preciosDeTemporada} onPrecios={irATemporada} />}
 
         {/* Por qué nos eligen — tres razones, sin adornos */}
@@ -1454,21 +1474,6 @@ export function Landing() {
             <button onClick={limpiarFiltros} className="mt-4 text-[#9AA684] underline">Ver todos</button>
           </div>
         )}
-      </section>
-
-      {/* ASESOR OLFATIVO (antes test de 4 preguntas). La lógica está en src/lib/asesor.ts. */}
-      <section id="test" className="pt-4 pb-20 md:pb-28 px-6 lg:px-12 bg-[#121211] scroll-mt-16">
-        <div className="max-w-[1240px] mx-auto">
-          <FadeIn>
-            <div className="mb-12">
-              <p className="fr-label mb-3">Asesor olfativo</p>
-              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-4">¿No sabes por dónde empezar? Habla con Habibi</h2>
-              <p className="text-[#8B867C] max-w-xl">Nuestro perfume más creído se sabe las notas de toda la tienda. Cuéntale qué buscas, para quién es o un perfume que te guste, y te recomienda entre los que tenemos disponibles.</p>
-            </div>
-          </FadeIn>
-
-          <AsesorChat productos={PRODUCTS} onAbrir={abrirPerfume} />
-        </div>
       </section>
 
       {/* DECANTS — banda negra, sin foto de fondo ni degradados: los protagonistas son los frascos reales */}
