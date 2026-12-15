@@ -163,7 +163,7 @@ export function AsesorChat({ productos, onAbrir }: { productos: Perfume[]; onAbr
           <p className="fr-label mt-6">Original y sellado</p>
           <h3 className="font-serif text-3xl text-[#ECE6DA] mt-1">{NOMBRE_MASCOTA}</h3>
           <p className="text-sm text-[#8B867C] mt-3 leading-relaxed max-w-[250px]">
-            Se vino del Golfo a vivir al calor de Caucasia. Se sabe cada nota de cada perfume de la tienda y no deja que nadie salga oliendo a falso.
+            Un perfume que se vino del Golfo. Se sabe cada nota de la tienda y no deja que nadie salga oliendo a falso.
           </p>
         </div>
         {etiquetas.length > 0 && (

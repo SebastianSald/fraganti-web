@@ -86,8 +86,7 @@ export function perfilVacio(): PerfilAsesor {
 
 export const SALUDO_ASESOR: { texto: string; sugerencias: string[] } = {
   texto:
-    "¡Qué más pues! Soy Habibi, el perfume más elegante de Caucasia y el asesor de Fraganti. Cuéntame con tus palabras qué buscas: para quién es, cuándo lo usarías, " +
-    "aromas que te encantan o que no soportas, o un perfume que te guste.\nMe sé las notas de todo lo que tenemos, original y sellado como yo. ¿Y tú a qué hueles?",
+    "¡Hola! Soy Habibi, el perfume más creído de Fraganti, original y sellado.\nCuéntame qué buscas, para quién es o un perfume que te guste, y te recomiendo entre los que tenemos.",
   sugerencias: ["Para mí, algo dulce", "Un regalo para él", "Fresco para el día", "Algo como Sauvage"],
 };
 
@@ -761,7 +760,7 @@ const PREGUNTAS: Pregunta[] = [
   },
   {
     id: "presupuesto",
-    texto: "¿Cuánto quieres invertir, parce? Si prefieres probar primero, hay decants.",
+    texto: "¿Cuánto quieres invertir? Si prefieres probar primero, hay decants.",
     sugerencias: ["Hasta $150 mil", "Hasta $250 mil", "No importa", "Quiero un decant"],
     falta: (p) => !p.presupuesto && !p.decant,
   },
@@ -849,7 +848,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   }
   if (intencion === "gracias" && !nuevo) {
     return {
-      texto: "¡Con mucho gusto, parce! Aquí sigo si quieres ver más opciones o afinar la búsqueda. Toca cualquier perfume para ver sus notas y agregarlo al carrito.",
+      texto: "¡Con mucho gusto! Aquí sigo si quieres ver más opciones o afinar la búsqueda. Toca cualquier perfume para ver sus notas y agregarlo al carrito.",
       recomendaciones: [], sugerencias: sugerenciasDeAjuste(perfil), perfil,
     };
   }
@@ -882,7 +881,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
   const puedeRecomendar = senales >= 1 || intencion === "ayuda" || perfil.preguntado.length >= 2 || intencion === "otra" || intencion === "mas_barato";
   if (!puedeRecomendar && pregunta) {
     perfil.preguntado.push(pregunta.id);
-    const intro = nuevo ? (perfil.regalo && perfil.paraQuien ? `Un regalo para ${perfil.paraQuien}, qué detalle. ` : "Listo, parce. ") : "";
+    const intro = nuevo ? (perfil.regalo && perfil.paraQuien ? `Un regalo para ${perfil.paraQuien}, qué detalle. ` : "Listo. ") : "";
     return { texto: intro + pregunta.texto, recomendaciones: [], sugerencias: pregunta.sugerencias, perfil };
   }
 
