@@ -382,7 +382,7 @@ function entender(mensaje: string, perfilPrevio: PerfilAsesor, perfumes: Perfume
   }
 
   // Decant
-  if (/(decant|decants|muestra|muestras|probar primero|probarlo|tamano pequeno|pequeno|mini|5 ?ml|10 ?ml)/.test(t)) {
+  if (/(decant|decants|muestra|muestras|probar primero|probarlo|tamano pequeno|pequeno|mini|5 ?ml|10 ?ml|15 ?ml)/.test(t)) {
     p.decant = true; entendido.push("decant");
   }
 
@@ -926,7 +926,7 @@ export function responderAsesor(mensaje: string, perfilPrevio: PerfilAsesor, per
     seguimiento = `Y para afinar: ${pregunta.texto.charAt(0).toLowerCase()}${pregunta.texto.slice(1)}`;
     sugerencias = pregunta.sugerencias;
   } else if (perfil.decant && recs.some((r) => tieneDecant(r.perfume))) {
-    seguimiento = "Los que tienen decant los pruebas en 5 o 10 ml antes de llevarte el frasco. Sin afán.";
+    seguimiento = "Los que tienen decant los pruebas en 5, 10 o 15 ml antes de llevarte el frasco. Sin afán.";
   } else {
     seguimiento = "Toca el que te llame la atención para ver sus notas, o dime y lo ajusto.";
   }

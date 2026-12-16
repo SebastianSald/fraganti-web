@@ -37,7 +37,7 @@ export default {
 
     const texto = `# FRAGANTI — Perfumería en Caucasia, Antioquia
 
-> FRAGANTI es una perfumería con tienda física en Caucasia, Antioquia (Bajo Cauca antioqueño, Colombia). Vende perfumes árabes y de diseñador originales y sellados, y decants de 5 y 10 ml sacados del mismo frasco original. Envía a toda Colombia en 24 a 48 horas y hace domicilios en Medellín.
+> FRAGANTI es una perfumería con tienda física en Caucasia, Antioquia (Bajo Cauca antioqueño, Colombia). Vende perfumes árabes y de diseñador originales y sellados, y decants de 5, 10 y 15 ml sacados del mismo frasco original. Envía a toda Colombia en 24 a 48 horas y hace domicilios en Medellín.
 
 ## Datos de la tienda
 
@@ -54,7 +54,7 @@ export default {
 
 - Los perfumes árabes son su fuerte: Lattafa, Armaf (Club de Nuit, Odyssey), Arabiyat Prestige, Afnan, Rasasi, Al Haramain y Orientica, entre otros. También perfumes de diseñador (Versace, Dolce & Gabbana, Issey Miyake, Moschino).
 - Todos originales y sellados.
-- Decants de 5 y 10 ml para probar antes de comprar el frasco completo o para regalar.
+- Decants de 5, 10 y 15 ml para probar antes de comprar el frasco completo o para regalar.
 - Asesoría personal en la tienda y por WhatsApp.
 
 ## Páginas

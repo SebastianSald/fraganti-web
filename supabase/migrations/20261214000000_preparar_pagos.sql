@@ -81,7 +81,7 @@ begin
       continue;
     end if;
 
-    if v_formato in ('decant5', 'decant10') then
+    if v_formato in ('decant5', 'decant10', 'decant15') then
       v_stock := coalesce((v_formatos->v_formato->>'stock')::int, 0);
       if v_stock < v_cantidad then
         v_faltantes := v_faltantes || format('%s %s: pedidas %s, había %s', v_item->>'nombre', v_formato, v_cantidad, v_stock);

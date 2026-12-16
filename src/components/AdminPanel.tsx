@@ -596,8 +596,7 @@ function copiaParaNuevo(p: Perfume): Omit<Perfume, "id"> {
   resto.imagenAbierta = "";
   resto.isNew = true;
   resto.formatos.completo.tamanos = resto.formatos.completo.tamanos.map((t) => ({ ...t, id: nuevoTamanoVacio().id, stock: 0 }));
-  resto.formatos.decant5.stock = 0;
-  resto.formatos.decant10.stock = 0;
+  DECANT_KEYS.forEach((k) => { resto.formatos[k].stock = 0; });
   return resto;
 }
 

@@ -9,7 +9,7 @@ import {
   loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO,
   variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen,
   formatoEnOferta, perfumeEnOferta, porcentajeDescuento, rutaPerfume, idPerfumeDesdeRuta, idPerfumeDesdeUbicacion,
-  type Perfume, type Variante, type Genero,
+  DECANT_KEYS, type Perfume, type Variante, type Genero,
 } from "../data/perfumes";
 import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
 import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
@@ -95,7 +95,7 @@ function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: 
     {
       titulo: "Un detalle para descubrir",
       dibujo: <IlustracionDecant className="w-full h-full" />,
-      texto: "Un decant de 5 o 10 ml del frasco sellado: perfecto para el amigo secreto o para acompañar otro regalo.",
+      texto: "Un decant de 5, 10 o 15 ml del frasco sellado: perfecto para el amigo secreto o para acompañar otro regalo.",
       accion: <a href="#decants" className="fr-link text-sm">Ver decants</a>,
     },
     preciosDeTemporada
@@ -645,7 +645,7 @@ export function Landing() {
     }
 
     if (soloDecants) {
-      lista = lista.filter((p) => p.formatos.decant5.disponible || p.formatos.decant10.disponible);
+      lista = lista.filter((p) => DECANT_KEYS.some((k) => p.formatos[k].disponible));
     }
 
     if (soloOfertas) {
@@ -696,16 +696,16 @@ export function Landing() {
     return filteredProducts.slice(0, LIMITE_CATALOGO_INICIAL);
   }, [filteredProducts, mostrarTodoElCatalogo, hayFiltrosActivos]);
 
-  // Perfumes que sí se venden en decant (5ml o 10ml) — para la sección de Decants.
+  // Perfumes que sí se venden en decant (5, 10 o 15 ml) — para la sección de Decants.
   const productosConDecants = React.useMemo(
-    () => PRODUCTS.filter((p) => p.formatos.decant5.disponible || p.formatos.decant10.disponible),
+    () => PRODUCTS.filter((p) => DECANT_KEYS.some((k) => p.formatos[k].disponible)),
     [PRODUCTS]
   );
 
   const precioDecantMinimo = React.useMemo(() => {
     let minimo = Number.POSITIVE_INFINITY;
     productosConDecants.forEach((p) => {
-      (["decant5", "decant10"] as const).forEach((key) => {
+      DECANT_KEYS.forEach((key) => {
         const f = p.formatos[key];
         if (f.disponible) {
           const precio = parsePrecioCOP(f.precio);
@@ -1150,7 +1150,7 @@ export function Landing() {
           <ul className="max-w-[1240px] mx-auto px-6 lg:px-12 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-14">
             {[
               ["Sellados de fábrica", "Cada frasco llega cerrado, tal como sale de fábrica. Réplicas, nunca."],
-              ["Pruébalo antes en decant", "5 o 10 ml del mismo frasco sellado. Si te enamora, vas por el completo."],
+              ["Pruébalo antes en decant", "5, 10 o 15 ml del mismo frasco sellado. Si te enamora, vas por el completo."],
               ["En tus manos en 24 a 48 horas", "Envíos a toda Colombia y domicilios en Medellín. O ven a olerlos a la tienda en Caucasia."],
             ].map(([titulo, texto]) => (
               <li key={titulo}>
@@ -1483,7 +1483,7 @@ export function Landing() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 mb-12 md:mb-14 items-end">
             <FadeIn className="lg:col-span-7">
               <p className="fr-label mb-3">Prueba antes de comprar</p>
-              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-5">Decants de 5 y 10 ml</h2>
+              <h2 className="font-serif text-[clamp(28px,4vw,44px)] text-[#ECE6DA] mb-5">Decants de 5, 10 y 15 ml</h2>
               <p className="text-[#D9D1C3] text-[17px] leading-relaxed max-w-xl">
                 Llévate el perfume en pequeño, úsalo unos días y decide con calma. Si te enamora, vas por el frasco completo.
               </p>
@@ -1506,7 +1506,7 @@ export function Landing() {
           {productosConDecants.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8 md:gap-x-6 mb-12">
               {productosConDecants.slice(0, 8).map((p, index) => {
-                const key = (["decant5", "decant10"] as const).find((k) => p.formatos[k].disponible)!;
+                const key = DECANT_KEYS.find((k) => p.formatos[k].disponible)!;
                 const info = p.formatos[key];
                 return (
                   <FadeIn key={p.id} delay={index * 40}>
@@ -1520,7 +1520,7 @@ export function Landing() {
                           className="w-full h-full object-cover"
                         />
                         <span className="fr-label absolute top-2.5 left-2.5 bg-[#121211]/85 !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">
-                          {key === "decant5" ? "5 ml" : "10 ml"}
+                          {key.replace("decant", "")} ml
                         </span>
                       </div>
                       <p className="text-[#ECE6DA] text-[15px] truncate group-hover:text-[#9AA684] transition-colors duration-200">{p.name}</p>

@@ -59,7 +59,7 @@ function filaAPedido(row: any): Pedido {
 /** Lo único que el navegador manda al registrar un pedido: qué, qué tamaño y cuántos. */
 export interface ItemPedidoNuevo {
   perfumeId: number;
-  formato: string; // "completo:<id>", "decant5" o "decant10"
+  formato: string; // "completo:<id>", "decant5", "decant10" o "decant15"
   cantidad: number;
 }
 

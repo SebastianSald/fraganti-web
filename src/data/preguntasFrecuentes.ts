@@ -35,7 +35,7 @@ export const PREGUNTAS_FRECUENTES: PreguntaFrecuente[] = [
   {
     pregunta: "¿Qué es un decant?",
     respuesta:
-      "Es una porción de 5 o 10 ml sacada del frasco original sellado. Sirve para probar un perfume unos días, o como regalo, antes de comprar el frasco completo.",
+      "Es una porción de 5, 10 o 15 ml sacada del frasco original sellado. Sirve para probar un perfume unos días, o como regalo, antes de comprar el frasco completo.",
   },
   {
     pregunta: "¿Hacen envíos fuera de Caucasia?",

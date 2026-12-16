@@ -415,9 +415,9 @@ begin
     end if;
 
     v_info := null;
-    if v_formato in ('decant5', 'decant10') then
+    if v_formato in ('decant5', 'decant10', 'decant15') then
       v_info  := v_perfume.formatos -> v_formato;
-      v_label := case v_formato when 'decant5' then 'Decant 5ml' else 'Decant 10ml' end;
+      v_label := case v_formato when 'decant5' then 'Decant 5ml' when 'decant10' then 'Decant 10ml' else 'Decant 15ml' end;
     elsif v_formato like 'completo:%' then
       v_completo := v_perfume.formatos -> 'completo';
       if jsonb_typeof(v_completo -> 'tamanos') = 'array' then

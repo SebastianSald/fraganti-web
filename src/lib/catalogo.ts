@@ -15,7 +15,7 @@ export interface FragranceNotes {
 }
 
 /** Los decants tienen tamaño fijo. El frasco completo puede tener varios tamaños (ver TamanoCompleto). */
-export type FormatoDecantKey = "decant5" | "decant10";
+export type FormatoDecantKey = "decant5" | "decant10" | "decant15";
 
 export interface FormatoInfo {
   /** Si el negocio ofrece este perfume en este formato (aunque esté agotado). */
@@ -83,7 +83,7 @@ export interface Perfume {
   image: string;
   /**
    * Foto opcional de la botella/decant ABIERTO. Si existe, se muestra en vez
-   * de `image` cuando el cliente selecciona un decant (5ml o 10ml).
+   * de `image` cuando el cliente selecciona un decant (5, 10 o 15 ml).
    */
   imagenAbierta?: string;
   isNew?: boolean;
@@ -93,20 +93,23 @@ export interface Perfume {
     completo: { tamanos: TamanoCompleto[] };
     decant5: FormatoInfo;
     decant10: FormatoInfo;
+    decant15: FormatoInfo;
   };
 }
 
-export const DECANT_KEYS: FormatoDecantKey[] = ["decant5", "decant10"];
+export const DECANT_KEYS: FormatoDecantKey[] = ["decant5", "decant10", "decant15"];
 
 export const FORMATO_LABELS: Record<FormatoDecantKey, string> = {
   decant5: "Decant 5ml",
   decant10: "Decant 10ml",
+  decant15: "Decant 15ml",
 };
 
 export const FORMATOS_VACIOS = {
   completo: { tamanos: [] as TamanoCompleto[] },
   decant5: { disponible: false, precio: "", precioAntes: "", stock: 0 },
   decant10: { disponible: false, precio: "", precioAntes: "", stock: 0 },
+  decant15: { disponible: false, precio: "", precioAntes: "", stock: 0 },
 };
 
 /** Genera un id corto y estable para un tamaño nuevo. */
@@ -165,7 +168,7 @@ export function porcentajeDescuento(info: FormatoInfo): number | null {
  * Todas las variantes (tamaños de frasco completo + decants) que el negocio
  * ofrece para este perfume (disponible=true), en orden fijo: primero los
  * tamaños de frasco completo (en el orden en que están guardados), luego
- * decant 5ml y decant 10ml.
+ * decants de 5, 10 y 15 ml.
  */
 export function variantesOfrecidas(p: Perfume): Variante[] {
   const variantes: Variante[] = [];
@@ -321,6 +324,7 @@ export function normalizarPreciosFormatos(formatos: Perfume["formatos"]): Perfum
     completo: { tamanos: (formatos.completo?.tamanos || []).map(norm) },
     decant5: norm(formatos.decant5),
     decant10: norm(formatos.decant10),
+    decant15: norm(formatos.decant15 || FORMATOS_VACIOS.decant15),
   };
 }
 
@@ -355,6 +359,7 @@ export function filaASupaPerfume(row: any): Perfume {
       completo: normalizarCompleto(row.formatos?.completo),
       decant5: aplicarVencimientoOferta(row.formatos?.decant5 || FORMATOS_VACIOS.decant5),
       decant10: aplicarVencimientoOferta(row.formatos?.decant10 || FORMATOS_VACIOS.decant10),
+      decant15: aplicarVencimientoOferta(row.formatos?.decant15 || FORMATOS_VACIOS.decant15),
     },
     familias: [],
   });
@@ -390,6 +395,7 @@ export function jsonAPerfume(item: any): Perfume {
       completo: normalizarCompleto(item.formatos?.completo),
       decant5: aplicarVencimientoOferta(item.formatos?.decant5 || FORMATOS_VACIOS.decant5),
       decant10: aplicarVencimientoOferta(item.formatos?.decant10 || FORMATOS_VACIOS.decant10),
+      decant15: aplicarVencimientoOferta(item.formatos?.decant15 || FORMATOS_VACIOS.decant15),
     },
     familias: [],
   });

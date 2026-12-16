@@ -5,7 +5,7 @@ import { buscarCuponPorCodigo, calcularDescuento, type Cupon } from "../data/cup
 
 export interface CartItem {
   perfumeId: number;
-  /** Id de la variante comprada: "completo:<id>" (un tamaño de frasco) o "decant5"/"decant10". */
+  /** Id de la variante comprada: "completo:<id>" (un tamaño de frasco) o "decant5"/"decant10"/"decant15". */
   formato: string;
   /** Texto legible de la variante en el momento de agregarla, ej. "100ml" o "Decant 5ml". */
   label: string;
