@@ -19,6 +19,7 @@ import { loadCupones, crearCupon, actualizarCupon, eliminarCupon, type Cupon, ty
 import { loadResenas, crearResena, actualizarResena, eliminarResena, type Resena } from "../data/resenas";
 import { loadPedidos, actualizarEstadoPedido, ESTADO_LABELS, type Pedido, type EstadoPedido } from "../data/pedidos";
 import { ClientesPanel } from "./admin/ClientesPanel";
+import { LectorFragrantica } from "./admin/LectorFragrantica";
 
 // ============================================================================
 // Panel de administración — /admin
@@ -457,6 +458,8 @@ function PerfumeEditor<T extends Omit<Perfume, "id">>({ draft, setDraft }: { dra
   const familiasCalculadas = familiasDesdeNotas(draft.notas);
   return (
     <>
+          <LectorFragrantica draft={draft} setDraft={setDraft} />
+
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#B89250] mb-1">Nombre</label>
@@ -745,7 +748,7 @@ function NuevoPerfumePanel({
       <div className="flex items-center justify-between px-5 py-4 bg-[#FDFBF7] border-b border-[#F0EEE9]">
         <div>
           <h3 className="font-serif text-xl">Nuevo perfume</h3>
-          <p className="text-xs text-[#A0A0A0]">Llena los datos, sube la foto y pega las notas. No se publica hasta que le des a "Publicar".</p>
+          <p className="text-xs text-[#A0A0A0]">Sube capturas de Fragrantica para llenar los datos, agrega la foto, precios y stock. No se publica hasta que le des a "Publicar".</p>
         </div>
         <button type="button" onClick={cancelar} className="text-[#A0A0A0] hover:text-[#1A1A1A]" aria-label="Cancelar"><XIcon size={18} /></button>
       </div>

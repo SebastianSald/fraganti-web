@@ -13,7 +13,16 @@ se guarda directo en Supabase: la tienda se actualiza al instante.
 ### Agregar un perfume nuevo
 
 1. Clic en **"Agregar nuevo perfume"** (arriba de la lista).
-2. Escribe nombre, género y concentración.
+2. **Llenar desde fotos de Fragrantica:** en el recuadro de arriba elige,
+   arrastra o pega (Ctrl+V) 1 a 4 capturas de la ficha del perfume (donde se
+   vean el nombre y la pirámide) y dale a **"Leer y llenar"**. La IA llena
+   nombre, género, concentración, la pirámide con NUESTROS nombres de notas
+   en español y una frase corta propia. No pisa un nombre ni una frase que ya
+   hayas escrito, y tiene **"Deshacer"**. Si la IA no está disponible, sigue
+   funcionando "Pegar notas" (paso 4). Usa Vercel AI Gateway, como Habibi
+   (modelo cambiable con la variable `LECTOR_MODELO`; menos de USD 0,01 por
+   lectura) y solo responde a usuarios admin.
+   Lo que no se haya llenado, escríbelo a mano.
 3. **Foto:** clic en "Subir foto" y elige la imagen desde el computador o el
    celular. Se achica y se guarda sola en Supabase Storage (ya no hay que
    subir archivos a GitHub).
