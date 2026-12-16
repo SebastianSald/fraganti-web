@@ -34,6 +34,28 @@ async function leerSupabase<T>(ruta: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * ¿El token de sesión que manda el navegador es de un administrador?
+ * Pregunta a la función es_admin() de Supabase con el token del usuario
+ * (ver supabase/seguridad.sql). Token vencido, falso o de un cliente → false.
+ */
+export async function esAdmin(request: Request): Promise<boolean> {
+  const cfg = configSupabase();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!cfg || !token) return false;
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/es_admin`, {
+      method: "POST",
+      headers: { apikey: cfg.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+      body: "{}",
+    });
+    return res.ok && (await res.json()) === true;
+  } catch (e) {
+    console.error("[api] No se pudo revisar si es admin:", e);
+    return false;
+  }
+}
+
 /** Catálogo completo: Supabase primero; si falla, el JSON de respaldo del sitio. */
 export async function cargarCatalogo(origen: string): Promise<Perfume[]> {
   try {
