@@ -22,7 +22,7 @@ se guarda directo en Supabase: la tienda se actualiza al instante.
    funcionando "Pegar notas" (paso 4). Usa Vercel AI Gateway, como Habibi
    (modelo cambiable con la variable `LECTOR_MODELO`; menos de USD 0,01 por
    lectura) y solo responde a usuarios admin.
-   Si algo no salió, escribe tú nombre, género y concentración.
+   Lo que no se haya llenado, escríbelo a mano.
 3. **Foto:** clic en "Subir foto" y elige la imagen desde el computador o el
    celular. Se achica y se guarda sola en Supabase Storage (ya no hay que
    subir archivos a GitHub).
