@@ -582,3 +582,18 @@ end;
 $$;
 revoke all on function public.ajustar_puntos(uuid, int, text) from public;
 grant execute on function public.ajustar_puntos(uuid, int, text) to authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- 8. Cerrar funciones internas. Supabase da permiso de ejecutar a anon y
+--    authenticated en cada función nueva; estas no deben llamarse desde la
+--    página (saldo_puntos dejaría ver el saldo de otro cliente).
+-- ----------------------------------------------------------------------------
+revoke execute on function public.saldo_puntos(uuid) from anon, authenticated;
+revoke execute on function public.clientes_registrar_consentimiento() from public, anon, authenticated;
+revoke execute on function public.crear_perfil_cliente() from public, anon, authenticated;
+revoke execute on function public.pedidos_mover_puntos() from public, anon, authenticated;
+revoke execute on function public.admin_clientes() from anon;
+revoke execute on function public.ajustar_puntos(uuid, int, text) from anon;
+revoke execute on function public.mis_puntos() from anon;
+revoke execute on function public.eliminar_mi_cuenta() from anon;
