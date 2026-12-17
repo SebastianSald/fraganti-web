@@ -46,6 +46,7 @@ export default {
 - Teléfono y WhatsApp: ${NEGOCIO.telefono} (${NEGOCIO.whatsapp})
 - Google Maps: ${NEGOCIO.maps}
 - Instagram: ${NEGOCIO.instagram}
+- Facebook: ${NEGOCIO.facebook}
 - TikTok: ${NEGOCIO.tiktok}
 - Medios de pago: Nequi, llave Bre-B o coordinando por WhatsApp.
 - Zonas: tienda en Caucasia; envíos a los municipios del Bajo Cauca (Caucasia, Nechí, El Bagre, Zaragoza, Cáceres, Tarazá), al resto de Antioquia y a toda Colombia; domicilios en Medellín.
