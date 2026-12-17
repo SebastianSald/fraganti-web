@@ -18,6 +18,10 @@
       "destination": "/api/llms"
     },
     {
+      "source": "/catalogo-whatsapp.csv",
+      "destination": "/api/catalogo-whatsapp"
+    },
+    {
       "source": "/perfumeria-caucasia",
       "destination": "/perfumeria-caucasia.html"
     },
