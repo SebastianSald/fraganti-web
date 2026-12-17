@@ -10,6 +10,7 @@
 // Formato: CSV de Meta (https://www.facebook.com/business/help/120325381656392).
 // Una fila por cada forma de compra (cada frasco y cada decant), agrupadas por
 // perfume con item_group_id para que WhatsApp las muestre como variantes.
+// Los perfumes sin foto salen con el logo hasta que se les sube una.
 // ============================================================================
 
 import {
@@ -19,6 +20,8 @@ import {
 import { parsePrecioCOP } from "../src/lib/precio.js";
 import { cargarCatalogo } from "./_lib/servidor.js";
 import { SITIO } from "./_lib/negocio.js";
+
+const FOTO_PROVISIONAL = "/logo-fraganti-transparent.png";
 
 const COLUMNAS = [
   "id", "title", "description", "availability", "condition", "price", "sale_price",
@@ -66,8 +69,9 @@ function descripcion(p: Perfume): string {
 
 /** Filas del CSV para un perfume (una por variante con precio y foto). */
 export function filasPerfume(p: Perfume): Record<(typeof COLUMNAS)[number], string | number>[] {
-  const foto = resolverImagen(p.image);
-  if (!foto) return []; // Meta rechaza productos sin foto.
+  // Meta exige una foto: mientras el perfume no tenga, se usa el logo, y en
+  // cuanto se le pone una en el admin, la próxima lectura de Meta ya la trae.
+  const foto = resolverImagen(p.image) || FOTO_PROVISIONAL;
   const imagen = /^https?:/i.test(foto) ? foto : SITIO + foto;
   const variantes = variantesOfrecidas(p);
   const nombre = p.name.trim();
