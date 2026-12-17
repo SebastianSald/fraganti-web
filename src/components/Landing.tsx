@@ -19,7 +19,7 @@ import { QuickViewModal } from "./QuickViewModal";
 import { AsesorChat } from "./AsesorChat";
 import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
-import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, diasParaNochebuena, CuentaRegresivaGotica, CuentaRegresivaSencilla, estiloContador, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
+import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, diasParaNochebuena, CuentaRegresivaEspecial, CuentaRegresivaSencilla, estiloContador, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
 /** Precio de referencia para ordenar por precio: el más bajo entre todas las variantes que el perfume ofrezca. */
 function precioReferencia(p: Perfume): number {
@@ -76,7 +76,7 @@ function linkWhatsApp(mensaje = "Hola Fraganti, quiero asesoría para elegir un 
 /**
  * Guía de regalos de temporada, después del catálogo: una cinta cobre con su
  * moño y tres ideas para regalar. Solo sale en temporada. La cuenta regresiva
- * vive en la portada (ver CuentaRegresivaGotica en Navidad.tsx).
+ * vive en la portada (ver CuentaRegresivaEspecial en Navidad.tsx).
  */
 function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: boolean; onPrecios: () => void }) {
   const ideas: { titulo: string; texto: string; accion: React.ReactNode; dibujo: React.ReactNode }[] = [
@@ -1049,8 +1049,8 @@ export function Landing() {
                 <h1 className="fr-display text-[#ECE6DA]">
                   Regala una <br className="hidden sm:block" />huella.
                 </h1>
-                {estiloContador() === "gotico" ? (
-                  <CuentaRegresivaGotica dias={diasParaNochebuena()} className="mt-8 max-w-[34rem]" />
+                {estiloContador() === "especial" ? (
+                  <CuentaRegresivaEspecial dias={diasParaNochebuena()} className="mt-8 max-w-[34rem]" />
                 ) : (
                   <CuentaRegresivaSencilla dias={diasParaNochebuena()} className="mt-6" />
                 )}

@@ -559,29 +559,30 @@ export function IlustracionPila({ className = "", espejo = false }: { className?
 // ----------------------------------------------------------------------------
 // Cuenta regresiva de la portada.
 //
-// Dos versiones: "gotico" (noche de luna llena, árbol torcido con luces y
-// nieve; un guiño a las navidades góticas, con dibujo propio) y "sencilla"
-// (la frase de siempre). Para comparar: ?contador=gotico o ?contador=sencillo.
+// Dos versiones: "especial" (una hoja de calendario que se arranca, con letras
+// caprichosas y temblorosas de cuento navideño, fuente libre Mountains of
+// Christmas) y "sencilla" (la frase de siempre).
+// Para comparar: ?contador=especial o ?contador=sencillo.
 // ----------------------------------------------------------------------------
 
-export type EstiloContador = "gotico" | "sencillo";
+export type EstiloContador = "especial" | "sencillo";
 
 /** Versión que se muestra por defecto. Cambia aquí para dejar la otra. */
-export const CONTADOR_POR_DEFECTO: EstiloContador = "gotico";
+export const CONTADOR_POR_DEFECTO: EstiloContador = "especial";
 
 export function estiloContador(): EstiloContador {
   if (typeof window !== "undefined") {
     const valor = new URLSearchParams(window.location.search).get("contador");
-    if (valor === "gotico" || valor === "sencillo") return valor;
+    if (valor === "especial" || valor === "sencillo") return valor;
   }
   return CONTADOR_POR_DEFECTO;
 }
 
 function fraseCuenta(dias: number) {
-  if (dias > 1) return { antes: "Faltan", numero: String(dias), despues: "días para Nochebuena" };
-  if (dias === 1) return { antes: "Falta", numero: "1", despues: "día para Nochebuena" };
-  if (dias === 0) return { antes: "", numero: "", despues: "¡Hoy es Nochebuena!" };
-  return { antes: "", numero: "", despues: "Aún hay tiempo para los regalos de Reyes" };
+  if (dias > 1) return { antes: "Faltan", numero: String(dias), unidad: "días", despues: "para Nochebuena" };
+  if (dias === 1) return { antes: "Falta", numero: "1", unidad: "día", despues: "para Nochebuena" };
+  if (dias === 0) return { antes: "", numero: "", unidad: "", despues: "¡Hoy es Nochebuena!" };
+  return { antes: "", numero: "", unidad: "", despues: "Aún hay tiempo para los regalos de Reyes" };
 }
 
 /** La frase de siempre, en una línea, con el número en miel. */
@@ -590,7 +591,7 @@ export function CuentaRegresivaSencilla({ dias, className = "" }: { dias: number
   return (
     <p className={`text-[#ECE6DA] text-[19px] md:text-[22px] ${className}`} style={{ fontStretch: "112%", fontWeight: 600 }}>
       {f.numero ? (
-        <>{f.antes} <span className="fr-price" style={{ color: NAVIDAD.miel }}>{f.numero} días</span> para Nochebuena</>
+        <>{f.antes} <span className="fr-price" style={{ color: NAVIDAD.miel }}>{f.numero} {f.unidad}</span> {f.despues}</>
       ) : (
         <span style={{ color: NAVIDAD.miel }}>{f.despues}</span>
       )}
@@ -598,38 +599,16 @@ export function CuentaRegresivaSencilla({ dias, className = "" }: { dias: number
   );
 }
 
-/** Lápida de hueso con costuras, para cada cifra. */
-function LapidaCifra({ cifra, giro }: { cifra: string; giro: number }) {
-  return (
-    <span
-      className="relative inline-flex items-center justify-center w-[64px] h-[84px] md:w-[78px] md:h-[100px] fr-got-lapida"
-      style={{ transform: `rotate(${giro}deg)` }}
-    >
-      <svg viewBox="0 0 78 100" className="absolute inset-0 w-full h-full" aria-hidden="true">
-        <path d="M6 98V34C6 14 20 3 39 3C58 3 72 14 72 34V98Z" fill="#E6DDCB" />
-        <path d="M6 98V34C6 14 20 3 39 3C58 3 72 14 72 34V98Z" fill="none" stroke="#121211" strokeOpacity="0.25" strokeWidth="1.2" />
-        {/* Costura cobre alrededor, como un remiendo */}
-        <path d="M12 94V35C12 18 24 9 39 9C54 9 66 18 66 35V94" fill="none" stroke={NAVIDAD.cobre} strokeWidth="1.6" strokeDasharray="4 3.5" />
-        {/* Una grieta pequeña */}
-        <path d="M60 22l-5 6l3 4l-4 5" fill="none" stroke="#121211" strokeOpacity="0.35" strokeWidth="1" />
-        {/* Nieve acumulada arriba */}
-        <path d="M14 22C20 12 30 8 39 8C50 8 58 12 64 22C58 19 52 21 47 18C42 21 36 17 31 20C25 17 19 21 14 22Z" fill="#FFFFFF" opacity="0.9" />
-      </svg>
-      <span className="relative fr-got-cifra text-[54px] md:text-[66px] leading-none text-[#121211] translate-y-[6px]">{cifra}</span>
-    </span>
-  );
-}
-
 /** Copos de nieve que caen despacio (quietos si se pidió menos movimiento). */
-function Nieve({ copos = 26 }: { copos?: number }) {
+function Nieve({ copos = 22 }: { copos?: number }) {
   const lista = React.useMemo(() => {
     const azar = crearAzar(1031);
     return Array.from({ length: copos }, () => ({
       x: azar() * 100,
-      r: 1 + azar() * 2.2,
-      dur: 7 + azar() * 8,
-      retraso: -azar() * 15,
-      o: 0.35 + azar() * 0.5,
+      r: 1 + azar() * 1.8,
+      dur: 8 + azar() * 8,
+      retraso: -azar() * 16,
+      o: 0.25 + azar() * 0.45,
     }));
   }, [copos]);
   return (
@@ -637,7 +616,7 @@ function Nieve({ copos = 26 }: { copos?: number }) {
       {lista.map((c, i) => (
         <span
           key={i}
-          className="absolute top-0 rounded-full bg-white fr-got-copo"
+          className="absolute top-0 rounded-full bg-[#ECE6DA] fr-cal-copo"
           style={{ left: `${c.x}%`, width: c.r * 2, height: c.r * 2, opacity: c.o, animationDuration: `${c.dur}s`, animationDelay: `${c.retraso}s` }}
         />
       ))}
@@ -645,92 +624,75 @@ function Nieve({ copos = 26 }: { copos?: number }) {
   );
 }
 
-/** Paisaje de fondo: luna, colinas, árbol seco con luces y murciélagos, a la derecha (el texto va a la izquierda). */
-function PaisajeGotico() {
+/** Rizo fino de adorno, como el remate de una letra caprichosa. */
+function Rizo({ className = "", espejo = false }: { className?: string; espejo?: boolean }) {
   return (
-    <svg viewBox="0 0 480 170" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 w-full h-full" aria-hidden="true">
-      <defs>
-        <radialGradient id="fr-got-halo" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#F3E7C9" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#F3E7C9" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {/* Estrellas */}
-      {[[210, 24], [250, 52], [300, 18], [180, 60], [460, 100], [330, 70], [140, 20]].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="0.9" fill="#ECE6DA" opacity="0.7" className="fr-nav-brillo" style={{ animationDelay: `${i * 0.6}s` }} />
-      ))}
-      {/* Luna llena con halo */}
-      <circle cx="372" cy="56" r="62" fill="url(#fr-got-halo)" />
-      <circle cx="372" cy="56" r="32" fill="#EFE4C8" />
-      <circle cx="362" cy="47" r="6" fill="#D9CCAA" opacity="0.6" />
-      <circle cx="383" cy="66" r="4.5" fill="#D9CCAA" opacity="0.5" />
-      <circle cx="378" cy="40" r="2.5" fill="#D9CCAA" opacity="0.5" />
-      {/* Murciélagos cruzando la luna */}
-      {[[340, 30, 0.9], [318, 46, 0.6], [400, 24, 0.5]].map(([x, y, s], i) => (
-        <path key={i} transform={`translate(${x} ${y}) scale(${s})`} d="M0 0C-4 -6 -10 -6 -14 -2C-11 -2 -9 0 -8 2C-6 0 -3 0 0 3C3 0 6 0 8 2C9 0 11 -2 14 -2C10 -6 4 -6 0 0Z" fill="#0B0B0D" />
-      ))}
-      {/* Colinas */}
-      <path d="M0 140C60 122 120 136 190 126C260 116 310 136 370 126C420 118 455 130 480 124V170H0Z" fill="#1E2230" />
-      <path d="M0 156C80 144 150 158 230 150C310 142 370 160 430 152C455 149 470 151 480 152V170H0Z" fill="#14161E" />
-      {/* Árbol seco y torcido, con ramas que se enroscan */}
-      <g stroke="#0B0B0D" strokeLinecap="round" fill="none">
-        <path d="M440 170C444 146 436 130 446 112C452 100 448 88 454 78" strokeWidth="6" />
-        <path d="M446 112C430 106 418 108 412 98C408 90 414 85 420 89" strokeWidth="3.2" />
-        <path d="M450 96C462 92 470 96 474 86C476 80 471 76 467 79" strokeWidth="2.6" />
-        <path d="M454 78C452 68 459 62 457 54C456 49 451 49 451 53" strokeWidth="2.2" />
-        <path d="M442 132C426 130 416 134 406 126C402 122 405 117 410 120" strokeWidth="2.8" />
-      </g>
-      {/* Luces colgando entre las ramas */}
-      <path d="M420 89Q440 104 467 79" stroke="#2A2620" strokeWidth="0.9" fill="none" />
-      <path d="M410 120Q428 136 446 128" stroke="#2A2620" strokeWidth="0.9" fill="none" />
-      {([[428, 95, NAVIDAD.miel], [440, 98, NAVIDAD.baya], [452, 94, NAVIDAD.pinoClaro], [462, 86, NAVIDAD.miel],
-        [416, 126, NAVIDAD.baya], [428, 130, NAVIDAD.miel], [440, 129, NAVIDAD.pinoClaro]] as [number, number, string][]).map(([x, y, c], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y + 2} r="5.5" fill={c} opacity="0.3" className="fr-nav-brillo" style={{ animationDelay: `${(i * 0.45).toFixed(2)}s` }} />
-          <circle cx={x} cy={y + 2} r="2" fill={c} />
-        </g>
-      ))}
-      {/* Nieve en el suelo */}
-      <path d="M0 164C80 159 160 166 240 162C320 158 400 166 480 161V170H0Z" fill="#E6DDCB" opacity="0.2" />
+    <svg viewBox="0 0 120 24" className={className} aria-hidden="true" style={espejo ? { transform: "scaleX(-1)" } : undefined}>
+      <path d="M2 14C24 14 40 4 58 10C70 14 70 22 62 22C55 22 55 14 62 13C80 10 96 18 118 8" fill="none" stroke={NAVIDAD.cobre} strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="118" cy="8" r="1.8" fill={NAVIDAD.miel} />
     </svg>
   );
 }
 
+/** Hoja de calendario de pared, con argollas cobre, que se arranca cada día. */
+function HojaCalendario({ numero, unidad }: { numero: string; unidad: string }) {
+  return (
+    <div className="relative shrink-0 w-[96px] md:w-[118px] fr-cal-hoja" aria-hidden="true">
+      {/* Hojas de atrás (los días que faltan), un poco corridas */}
+      <div className="absolute inset-x-1 top-3 bottom-[-6px] rounded-[3px] bg-[#BFB5A2] rotate-[2.5deg]" />
+      <div className="absolute inset-x-0.5 top-2 bottom-[-3px] rounded-[3px] bg-[#D3CAB8] -rotate-[1.5deg]" />
+      <div className="relative rounded-[3px] bg-[#ECE6DA] pt-6 pb-3 text-center shadow-[0_8px_20px_rgba(0,0,0,.45)] overflow-hidden">
+        {/* Franja superior con las argollas */}
+        <div className="absolute inset-x-0 top-0 h-[18px]" style={{ background: NAVIDAD.baya }} />
+        <span className="absolute top-[-6px] left-[26%] w-[7px] h-[18px] rounded-full border-2" style={{ borderColor: NAVIDAD.cobre }} />
+        <span className="absolute top-[-6px] right-[26%] w-[7px] h-[18px] rounded-full border-2" style={{ borderColor: NAVIDAD.cobre }} />
+        <span className="fr-cal-letra block text-[64px] md:text-[80px] leading-[.9] text-[#121211]">{numero}</span>
+        <span className="fr-cal-letra block text-[17px] md:text-[20px] leading-none mt-1" style={{ color: NAVIDAD.baya }}>{unidad}</span>
+        {/* Esquina doblada, como si se fuera a arrancar */}
+        <span className="absolute bottom-0 right-0 w-5 h-5" style={{ background: "linear-gradient(135deg, #ECE6DA 50%, #BFB5A2 50%)" }} />
+      </div>
+    </div>
+  );
+}
+
 /**
- * Cuenta regresiva gótica: las cifras en lápidas de hueso con costuras
- * cobre, sobre una noche de luna llena con un árbol torcido lleno de luces.
- * Inspiración: las navidades "de Halloween"; todo el dibujo es propio.
+ * Cuenta regresiva especial: una hoja de calendario con el número de días y
+ * la frase en letras caprichosas y temblorosas, sobre un fondo de noche con
+ * nieve. Todo es dibujo propio, en los colores de la marca.
  */
-export function CuentaRegresivaGotica({ dias, className = "" }: { dias: number; className?: string }) {
+export function CuentaRegresivaEspecial({ dias, className = "" }: { dias: number; className?: string }) {
   const f = fraseCuenta(dias);
-  const cifras = f.numero.split("");
-  const giros = [-4, 3, -2];
+  const texto = f.numero ? `${f.antes} ${f.numero} ${f.unidad} ${f.despues}` : f.despues;
   return (
     <div
       className={`relative overflow-hidden rounded-[3px] border ${className}`}
-      style={{ borderColor: "rgba(196,149,106,.35)", background: "linear-gradient(180deg, #0F1119 0%, #1A1B26 60%, #15161D 100%)" }}
+      style={{ borderColor: "rgba(196,149,106,.35)", background: "radial-gradient(120% 140% at 85% 0%, #24301F 0%, #161B14 45%, #121211 100%)" }}
       role="timer"
-      aria-label={f.numero ? `${f.antes} ${f.numero} ${f.despues}` : f.despues}
+      aria-label={texto}
     >
       <style>{`
-        @keyframes fr-got-caer { from { transform: translate3d(0,-10px,0); } to { transform: translate3d(14px,230px,0); } }
-        @keyframes fr-got-flotar { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
-        .fr-got-copo { animation: fr-got-caer linear infinite; }
-        .fr-got-lapida { animation: fr-got-flotar 5s ease-in-out infinite; }
-        .fr-got-cifra { font-family: "Mountains of Christmas", "Archivo", serif; font-weight: 700; }
-        @media (prefers-reduced-motion: reduce) { .fr-got-copo, .fr-got-lapida { animation: none; } }
+        @keyframes fr-cal-caer { from { transform: translate3d(0,-10px,0); } to { transform: translate3d(12px,220px,0); } }
+        @keyframes fr-cal-mecer { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(1.5deg); } }
+        .fr-cal-copo { animation: fr-cal-caer linear infinite; }
+        .fr-cal-hoja { transform-origin: 50% 0; animation: fr-cal-mecer 6s ease-in-out infinite; }
+        .fr-cal-letra { font-family: "Mountains of Christmas", "Archivo", serif; font-weight: 700; }
+        .fr-cal-tiembla > span { display: inline-block; }
+        @media (prefers-reduced-motion: reduce) { .fr-cal-copo, .fr-cal-hoja { animation: none; } }
       `}</style>
-      <PaisajeGotico />
       <Nieve />
-      <div className="relative px-5 py-6 md:px-7 md:py-7 min-h-[150px] md:min-h-[170px] flex items-center gap-4 md:gap-6">
-        {cifras.length > 0 && (
-          <div className="flex items-end gap-1.5 md:gap-2 shrink-0" aria-hidden="true">
-            {cifras.map((c, i) => <LapidaCifra key={i} cifra={c} giro={giros[i % giros.length]} />)}
-          </div>
-        )}
-        <div className="min-w-0" aria-hidden="true">
-          {f.antes && <p className="fr-got-cifra text-[22px] md:text-[26px] leading-none" style={{ color: NAVIDAD.miel }}>{f.antes}</p>}
-          <p className="fr-got-cifra text-[23px] md:text-[32px] leading-[1.05] max-w-[11ch] sm:max-w-none text-[#ECE6DA] mt-1 [text-shadow:0_2px_8px_rgba(0,0,0,.6)]">{f.despues}</p>
+      <div className="relative px-5 py-6 md:px-7 md:py-7 flex items-center gap-5 md:gap-7" aria-hidden="true">
+        {f.numero && <HojaCalendario numero={f.numero} unidad={f.unidad} />}
+        <div className="min-w-0">
+          {f.numero && <p className="fr-cal-letra text-[22px] md:text-[28px] leading-none" style={{ color: NAVIDAD.miel }}>Cuenta regresiva</p>}
+          <p className="fr-cal-letra fr-cal-tiembla text-[28px] md:text-[38px] leading-[1.05] text-[#ECE6DA] mt-1">
+            {/* Cada letra un poquito torcida, para que se vea temblorosa y hecha a mano */}
+            {Array.from(f.despues).map((letra, i) => (
+              <span key={i} style={{ transform: `rotate(${[-3, 2, -1, 3, -2, 1][i % 6]}deg) translateY(${[0, -1, 1, 0, -2, 1][i % 6]}px)` }}>
+                {letra === " " ? "\u00A0" : letra}
+              </span>
+            ))}
+          </p>
+          <Rizo className="mt-2 w-[150px] md:w-[190px] h-auto" />
         </div>
       </div>
     </div>
