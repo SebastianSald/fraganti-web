@@ -555,3 +555,146 @@ export function IlustracionPila({ className = "", espejo = false }: { className?
     </svg>
   );
 }
+
+// ----------------------------------------------------------------------------
+// Cuenta regresiva de la portada.
+//
+// Dos versiones: "especial" (una hoja de calendario que se arranca, con letras
+// caprichosas y temblorosas de cuento navideño, fuente libre Mountains of
+// Christmas) y "sencilla" (la frase de siempre).
+// Para comparar: ?contador=especial o ?contador=sencillo.
+// ----------------------------------------------------------------------------
+
+export type EstiloContador = "especial" | "sencillo";
+
+/** Versión que se muestra por defecto. Cambia aquí para dejar la otra. */
+export const CONTADOR_POR_DEFECTO: EstiloContador = "especial";
+
+export function estiloContador(): EstiloContador {
+  if (typeof window !== "undefined") {
+    const valor = new URLSearchParams(window.location.search).get("contador");
+    if (valor === "especial" || valor === "sencillo") return valor;
+  }
+  return CONTADOR_POR_DEFECTO;
+}
+
+function fraseCuenta(dias: number) {
+  if (dias > 1) return { antes: "Faltan", numero: String(dias), unidad: "días", despues: "para Nochebuena" };
+  if (dias === 1) return { antes: "Falta", numero: "1", unidad: "día", despues: "para Nochebuena" };
+  if (dias === 0) return { antes: "", numero: "", unidad: "", despues: "¡Hoy es Nochebuena!" };
+  return { antes: "", numero: "", unidad: "", despues: "Aún hay tiempo para los regalos de Reyes" };
+}
+
+/** La frase de siempre, en una línea, con el número en miel. */
+export function CuentaRegresivaSencilla({ dias, className = "" }: { dias: number; className?: string }) {
+  const f = fraseCuenta(dias);
+  return (
+    <p className={`text-[#ECE6DA] text-[19px] md:text-[22px] ${className}`} style={{ fontStretch: "112%", fontWeight: 600 }}>
+      {f.numero ? (
+        <>{f.antes} <span className="fr-price" style={{ color: NAVIDAD.miel }}>{f.numero} {f.unidad}</span> {f.despues}</>
+      ) : (
+        <span style={{ color: NAVIDAD.miel }}>{f.despues}</span>
+      )}
+    </p>
+  );
+}
+
+/** Copos de nieve que caen despacio (quietos si se pidió menos movimiento). */
+function Nieve({ copos = 22 }: { copos?: number }) {
+  const lista = React.useMemo(() => {
+    const azar = crearAzar(1031);
+    return Array.from({ length: copos }, () => ({
+      x: azar() * 100,
+      r: 1 + azar() * 1.8,
+      dur: 8 + azar() * 8,
+      retraso: -azar() * 16,
+      o: 0.25 + azar() * 0.45,
+    }));
+  }, [copos]);
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {lista.map((c, i) => (
+        <span
+          key={i}
+          className="absolute top-0 rounded-full bg-[#ECE6DA] fr-cal-copo"
+          style={{ left: `${c.x}%`, width: c.r * 2, height: c.r * 2, opacity: c.o, animationDuration: `${c.dur}s`, animationDelay: `${c.retraso}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Rizo fino de adorno, como el remate de una letra caprichosa. */
+function Rizo({ className = "", espejo = false }: { className?: string; espejo?: boolean }) {
+  return (
+    <svg viewBox="0 0 120 24" className={className} aria-hidden="true" style={espejo ? { transform: "scaleX(-1)" } : undefined}>
+      <path d="M2 14C24 14 40 4 58 10C70 14 70 22 62 22C55 22 55 14 62 13C80 10 96 18 118 8" fill="none" stroke={NAVIDAD.cobre} strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="118" cy="8" r="1.8" fill={NAVIDAD.miel} />
+    </svg>
+  );
+}
+
+/** Hoja de calendario de pared, con argollas cobre, que se arranca cada día. */
+function HojaCalendario({ numero, unidad }: { numero: string; unidad: string }) {
+  return (
+    <div className="relative shrink-0 w-[96px] md:w-[118px] fr-cal-hoja" aria-hidden="true">
+      {/* Hojas de atrás (los días que faltan), un poco corridas */}
+      <div className="absolute inset-x-1 top-3 bottom-[-6px] rounded-[3px] bg-[#BFB5A2] rotate-[2.5deg]" />
+      <div className="absolute inset-x-0.5 top-2 bottom-[-3px] rounded-[3px] bg-[#D3CAB8] -rotate-[1.5deg]" />
+      <div className="relative rounded-[3px] bg-[#ECE6DA] pt-6 pb-3 text-center shadow-[0_8px_20px_rgba(0,0,0,.45)] overflow-hidden">
+        {/* Franja superior con las argollas */}
+        <div className="absolute inset-x-0 top-0 h-[18px]" style={{ background: NAVIDAD.baya }} />
+        <span className="absolute top-[-6px] left-[26%] w-[7px] h-[18px] rounded-full border-2" style={{ borderColor: NAVIDAD.cobre }} />
+        <span className="absolute top-[-6px] right-[26%] w-[7px] h-[18px] rounded-full border-2" style={{ borderColor: NAVIDAD.cobre }} />
+        <span className="fr-cal-letra block text-[64px] md:text-[80px] leading-[.9] text-[#121211]">{numero}</span>
+        <span className="fr-cal-letra block text-[17px] md:text-[20px] leading-none mt-1" style={{ color: NAVIDAD.baya }}>{unidad}</span>
+        {/* Esquina doblada, como si se fuera a arrancar */}
+        <span className="absolute bottom-0 right-0 w-5 h-5" style={{ background: "linear-gradient(135deg, #ECE6DA 50%, #BFB5A2 50%)" }} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Cuenta regresiva especial: una hoja de calendario con el número de días y
+ * la frase en letras caprichosas y temblorosas, sobre un fondo de noche con
+ * nieve. Todo es dibujo propio, en los colores de la marca.
+ */
+export function CuentaRegresivaEspecial({ dias, className = "" }: { dias: number; className?: string }) {
+  const f = fraseCuenta(dias);
+  const texto = f.numero ? `${f.antes} ${f.numero} ${f.unidad} ${f.despues}` : f.despues;
+  return (
+    <div
+      className={`relative overflow-hidden rounded-[3px] border ${className}`}
+      style={{ borderColor: "rgba(196,149,106,.35)", background: "radial-gradient(120% 140% at 85% 0%, #24301F 0%, #161B14 45%, #121211 100%)" }}
+      role="timer"
+      aria-label={texto}
+    >
+      <style>{`
+        @keyframes fr-cal-caer { from { transform: translate3d(0,-10px,0); } to { transform: translate3d(12px,220px,0); } }
+        @keyframes fr-cal-mecer { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(1.5deg); } }
+        .fr-cal-copo { animation: fr-cal-caer linear infinite; }
+        .fr-cal-hoja { transform-origin: 50% 0; animation: fr-cal-mecer 6s ease-in-out infinite; }
+        .fr-cal-letra { font-family: "Mountains of Christmas", "Archivo", serif; font-weight: 700; }
+        .fr-cal-tiembla > span { display: inline-block; }
+        @media (prefers-reduced-motion: reduce) { .fr-cal-copo, .fr-cal-hoja { animation: none; } }
+      `}</style>
+      <Nieve />
+      <div className="relative px-5 py-6 md:px-7 md:py-7 flex items-center gap-5 md:gap-7" aria-hidden="true">
+        {f.numero && <HojaCalendario numero={f.numero} unidad={f.unidad} />}
+        <div className="min-w-0">
+          {f.numero && <p className="fr-cal-letra text-[22px] md:text-[28px] leading-none" style={{ color: NAVIDAD.miel }}>Cuenta regresiva</p>}
+          <p className="fr-cal-letra fr-cal-tiembla text-[28px] md:text-[38px] leading-[1.05] text-[#ECE6DA] mt-1">
+            {/* Cada letra un poquito torcida, para que se vea temblorosa y hecha a mano */}
+            {Array.from(f.despues).map((letra, i) => (
+              <span key={i} style={{ transform: `rotate(${[-3, 2, -1, 3, -2, 1][i % 6]}deg) translateY(${[0, -1, 1, 0, -2, 1][i % 6]}px)` }}>
+                {letra === " " ? "\u00A0" : letra}
+              </span>
+            ))}
+          </p>
+          <Rizo className="mt-2 w-[150px] md:w-[190px] h-auto" />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -19,7 +19,7 @@ import { QuickViewModal } from "./QuickViewModal";
 import { AsesorChat } from "./AsesorChat";
 import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
-import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, IlustracionPila, diasParaNochebuena, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
+import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, diasParaNochebuena, CuentaRegresivaEspecial, CuentaRegresivaSencilla, estiloContador, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
 /** Precio de referencia para ordenar por precio: el más bajo entre todas las variantes que el perfume ofrezca. */
 function precioReferencia(p: Perfume): number {
@@ -45,6 +45,9 @@ const OPCIONES_ORDEN: { value: OrdenCatalogo; label: string }[] = [
 const CONTACT = {
   whatsappNumber: "+573242695225",
   instagramUrl: "https://www.instagram.com/fraganti.co",
+  // Página de Facebook (dic. 2026). Si cambia, cámbiala también en index.html,
+  // public/perfumeria-caucasia.html y api/_lib/negocio.ts.
+  facebookUrl: "https://www.facebook.com/fraganti.co",
   tiktokUrl: "https://www.tiktok.com/@fraganti.co",
   storeAddress: "Cl. 11 # 14B-4, Barrio Pueblo Nuevo, Caucasia, Antioquia",
   // z=19 para acercar el mapa a nivel de calle/cuadra, mostrando solo Caucasia
@@ -71,16 +74,11 @@ function linkWhatsApp(mensaje = "Hola Fraganti, quiero asesoría para elegir un 
 }
 
 /**
- * Franja de temporada bajo la portada: una cinta cobre con su moño, la cuenta
- * regresiva a Nochebuena y tres ideas para regalar. Solo sale en temporada.
+ * Guía de regalos de temporada, después del catálogo: una cinta cobre con su
+ * moño y tres ideas para regalar. Solo sale en temporada. La cuenta regresiva
+ * vive en la portada (ver CuentaRegresivaEspecial en Navidad.tsx).
  */
 function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: boolean; onPrecios: () => void }) {
-  const dias = diasParaNochebuena();
-  const cuenta =
-    dias > 1 ? <>Faltan <span className="fr-price" style={{ color: NAVIDAD.miel }}>{dias} días</span> para Nochebuena</>
-    : dias === 1 ? <>Mañana es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
-    : dias === 0 ? <>Hoy es <span style={{ color: NAVIDAD.miel }}>Nochebuena</span></>
-    : <>Felices fiestas: aún hay tiempo para <span style={{ color: NAVIDAD.miel }}>los regalos de Reyes</span></>;
   const ideas: { titulo: string; texto: string; accion: React.ReactNode; dibujo: React.ReactNode }[] = [
     {
       titulo: "¿No sabes cuál regalar?",
@@ -121,17 +119,10 @@ function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: 
         <MonoRegalo size={92} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[45%]" />
       </div>
       <div className="max-w-[1240px] mx-auto px-6 lg:px-12 relative pt-16 pb-12 md:pt-20 md:pb-14">
-        <div className="flex items-end justify-center gap-6 lg:gap-10">
-          <IlustracionPila className="hidden md:block w-[140px] lg:w-[170px] shrink-0" />
-          <div className="pb-1">
-            <IlustracionPila className="md:hidden w-[120px] mx-auto mb-3" />
-            <p className="fr-label text-center mb-2">Guía de regalos</p>
-            <p className="text-center text-[#ECE6DA] text-[19px] md:text-[22px]" style={{ fontStretch: "112%", fontWeight: 600 }}>
-              {cuenta}
-            </p>
-          </div>
-          <IlustracionPila espejo className="hidden md:block w-[140px] lg:w-[170px] shrink-0" />
-        </div>
+        <p className="fr-label text-center mb-2">Guía de regalos</p>
+        <h2 className="text-center text-[#ECE6DA] text-[22px] md:text-[26px]" style={{ fontStretch: "112%", fontWeight: 600 }}>
+          Ideas para regalar esta Navidad
+        </h2>
         <ul className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#2F2E2B] border border-[#2F2E2B] rounded-[2px] overflow-hidden">
           {ideas.map((idea) => (
             <li key={idea.titulo} className="bg-[#161614]/95 p-6 md:p-7 flex flex-col gap-2">
@@ -146,6 +137,14 @@ function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: 
         </ul>
       </div>
     </div>
+  );
+}
+
+function FacebookIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z" />
+    </svg>
   );
 }
 
@@ -734,17 +733,15 @@ export function Landing() {
     if (window.location.hash !== "#ofertas" && idPerfumeDesdeRuta(window.location.pathname) === null) {
       window.history.replaceState(window.history.state, "", "#ofertas");
     }
+    // Baja directo a los perfumes en oferta (el título "Ofertas" queda justo
+    // encima de la primera fila), sin quedarse en el buscador y los filtros.
+    // Se espera un poco más para que la lista ya esté filtrada y pintada.
     setTimeout(() => {
-      document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
-    }, 50);
+      const destino = document.getElementById("ofertas") ?? document.getElementById("coleccion");
+      destino?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
   };
   const irATemporada = irAOfertas;
-
-  // Perfumes en oferta con stock (para el número junto a la pestaña).
-  const cantidadOfertas = React.useMemo(
-    () => PRODUCTS.filter((p) => perfumeEnOferta(p) && !perfumeAgotado(p)).length,
-    [PRODUCTS],
-  );
 
   // Al quitar el filtro de ofertas, el link deja de decir #ofertas.
   const habiaOfertas = useRef(false);
@@ -953,11 +950,6 @@ export function Landing() {
             >
               <Tag size={14} aria-hidden="true" />
               Ofertas
-              {cantidadOfertas > 0 && (
-                <span className="fr-price text-[11px] leading-none px-1.5 py-0.5 rounded-[2px] bg-[var(--fr-oferta)] text-[#121211]" aria-label={`${cantidadOfertas} perfumes en oferta`}>
-                  {cantidadOfertas}
-                </span>
-              )}
             </a>
             <a href="#decants" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Decants</a>
             <a href="#test" className="text-[#D9D1C3] hover:text-[#ECE6DA] transition-colors duration-200">Asesor olfativo</a>
@@ -970,6 +962,9 @@ export function Landing() {
             <div className="flex items-center gap-3 pr-3 md:pr-4 border-r border-[#2F2E2B]">
               <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram de Fraganti" className="hover:text-[#9AA684] transition-colors duration-200">
                 <Instagram size={16} />
+              </a>
+              <a href={CONTACT.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook de Fraganti" className="hover:text-[#9AA684] transition-colors duration-200">
+                <FacebookIcon size={15} />
               </a>
               <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok de Fraganti" className="hover:text-[#9AA684] transition-colors duration-200">
                 <TikTokIcon size={15} />
@@ -1009,7 +1004,6 @@ export function Landing() {
               className="font-serif text-lg text-[color:var(--fr-oferta)] py-3 border-b border-[#2F2E2B] flex items-center gap-2"
             >
               <Tag size={16} aria-hidden="true" /> Ofertas
-              {cantidadOfertas > 0 && <span className="fr-price text-xs px-1.5 py-0.5 rounded-[2px] bg-[var(--fr-oferta)] text-[#121211]">{cantidadOfertas}</span>}
             </a>
             {[
               ["#coleccion", "Catálogo"],
@@ -1055,6 +1049,11 @@ export function Landing() {
                 <h1 className="fr-display text-[#ECE6DA]">
                   Regala una <br className="hidden sm:block" />huella.
                 </h1>
+                {estiloContador() === "especial" ? (
+                  <CuentaRegresivaEspecial dias={diasParaNochebuena()} className="mt-8 max-w-[34rem]" />
+                ) : (
+                  <CuentaRegresivaSencilla dias={diasParaNochebuena()} className="mt-6" />
+                )}
                 {preciosDeTemporada && (
                   <p
                     className="mt-6 inline-block px-3 py-1.5 rounded-[2px] text-[14px] text-[#121211]"
@@ -1138,27 +1137,6 @@ export function Landing() {
           </FadeIn>
 
           <AsesorChat productos={PRODUCTS} onAbrir={abrirPerfume} />
-        </div>
-      </section>
-
-      {/* GUÍA DE REGALOS (temporada) Y POR QUÉ NOS ELIGEN */}
-      <section className="relative overflow-hidden bg-[#121211]">
-        {navidad && <FranjaRegalos preciosDeTemporada={preciosDeTemporada} onPrecios={irATemporada} />}
-
-        {/* Por qué nos eligen — tres razones, sin adornos */}
-        <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
-          <ul className="max-w-[1240px] mx-auto px-6 lg:px-12 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-14">
-            {[
-              ["Sellados de fábrica", "Cada frasco llega cerrado, tal como sale de fábrica. Réplicas, nunca."],
-              ["Pruébalo antes en decant", "5 o 10 ml del mismo frasco sellado. Si te enamora, vas por el completo."],
-              ["En tus manos en 24 a 48 horas", "Envíos a toda Colombia y domicilios en Medellín. O ven a olerlos a la tienda en Caucasia."],
-            ].map(([titulo, texto]) => (
-              <li key={titulo}>
-                <h2 className="text-[17px] text-[#ECE6DA] mb-1.5" style={{ fontStretch: "112%", fontWeight: 600 }}>{titulo}</h2>
-                <p className="text-[15px] text-[#8B867C] leading-relaxed">{texto}</p>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -1390,8 +1368,7 @@ export function Landing() {
           <div id="ofertas" className="mb-8 -mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 scroll-mt-24">
             <h3 className="font-serif text-2xl text-[color:var(--fr-oferta)] flex items-center gap-2"><Tag size={18} aria-hidden="true" /> Ofertas</h3>
             <p className="text-[15px] text-[#8B867C]">
-              {filteredProducts.filter((p) => !perfumeAgotado(p)).length} perfumes con descuento
-              {preciosDeTemporada ? " · precios de temporada hasta el 6 de enero" : ""}
+              {preciosDeTemporada ? "Precios de temporada hasta el 6 de enero" : "Perfumes con descuento"}
             </p>
           </div>
         )}
@@ -1477,6 +1454,27 @@ export function Landing() {
         )}
       </section>
 
+      {/* GUÍA DE REGALOS (temporada) Y POR QUÉ NOS ELIGEN — después del catálogo, para que el catálogo quede arriba */}
+      <section className="relative overflow-hidden bg-[#121211]">
+        {navidad && <FranjaRegalos preciosDeTemporada={preciosDeTemporada} onPrecios={irATemporada} />}
+
+        {/* Por qué nos eligen — tres razones, sin adornos */}
+        <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
+          <ul className="max-w-[1240px] mx-auto px-6 lg:px-12 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-14">
+            {[
+              ["Sellados de fábrica", "Cada frasco llega cerrado, tal como sale de fábrica. Réplicas, nunca."],
+              ["Pruébalo antes en decant", "5 o 10 ml del mismo frasco sellado. Si te enamora, vas por el completo."],
+              ["En tus manos en 24 a 48 horas", "Envíos a toda Colombia y domicilios en Medellín. O ven a olerlos a la tienda en Caucasia."],
+            ].map(([titulo, texto]) => (
+              <li key={titulo}>
+                <h2 className="text-[17px] text-[#ECE6DA] mb-1.5" style={{ fontStretch: "112%", fontWeight: 600 }}>{titulo}</h2>
+                <p className="text-[15px] text-[#8B867C] leading-relaxed">{texto}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* DECANTS — banda negra, sin foto de fondo ni degradados: los protagonistas son los frascos reales */}
       <section id="decants" className="relative py-20 md:py-28 bg-[#0A0A09] border-y border-[#2F2E2B] scroll-mt-16">
         <div className="max-w-[1240px] mx-auto px-6 lg:px-12">
@@ -1539,6 +1537,7 @@ export function Landing() {
             <p className="text-[#8B867C] text-sm flex items-center gap-2">
               Comparte tu decant y etiquétanos
               <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-[#ECE6DA] hover:text-[#9AA684] transition-colors duration-200"><Instagram size={14} /></a>
+              <a href={CONTACT.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="text-[#ECE6DA] hover:text-[#9AA684] transition-colors duration-200"><FacebookIcon size={13} /></a>
               <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="text-[#ECE6DA] hover:text-[#9AA684] transition-colors duration-200"><TikTokIcon size={13} /></a>
               @fraganti.co
             </p>
@@ -1769,6 +1768,9 @@ export function Landing() {
               <div className="flex space-x-4">
                 <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-10 h-10 rounded-full border border-[#2F2E2B] flex items-center justify-center hover:bg-[#ECE6DA] hover:text-[#121211] hover:border-[#ECE6DA] transition-all">
                   <Instagram size={18} />
+                </a>
+                <a href={CONTACT.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="w-10 h-10 rounded-full border border-[#2F2E2B] flex items-center justify-center hover:bg-[#ECE6DA] hover:text-[#121211] hover:border-[#ECE6DA] transition-all">
+                  <FacebookIcon size={18} />
                 </a>
                 <a href={CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="w-10 h-10 rounded-full border border-[#2F2E2B] flex items-center justify-center hover:bg-[#ECE6DA] hover:text-[#121211] hover:border-[#ECE6DA] transition-all">
                   <TikTokIcon size={18} />

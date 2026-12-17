@@ -11,6 +11,7 @@ export const NEGOCIO = {
   telefono: "+57 324 269 5225",
   whatsapp: "https://wa.me/573242695225",
   instagram: "https://www.instagram.com/fraganti.co",
+  facebook: "https://www.facebook.com/fraganti.co",
   tiktok: "https://www.tiktok.com/@fraganti.co",
   maps: "https://maps.google.com/?cid=10125917876656422839",
 };
