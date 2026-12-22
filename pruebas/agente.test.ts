@@ -106,7 +106,13 @@ test("si la IA tiene una duda pregunta, y un precio distinto al de la página se
   assert.equal(ultimo(), "¿A cuánto quedó cada uno?");
   assert.equal((await m.db.chat(VENDE)).propuesta, null);
   await llega(VENDE, "dos asad a 170");
-  assert.match(ultimo(), /\$340\.000, a \$170\.000 cada uno y en la página está a \$180\.000/);
+  assert.match(ultimo(), /\$340\.000, a \$170\.000 cada uno; en la página está a \$180\.000/);
+});
+
+test("si la IA falla, el equipo sabe que no se guardó nada", async () => {
+  ia = [new Error("sin cupo")];
+  await llega(VENDE, "vendí un asad");
+  assert.match(ultimo(), /no guardé nada/);
 });
 
 test("un lote repetido no descuenta dos veces", async () => {

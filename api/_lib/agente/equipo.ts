@@ -129,12 +129,12 @@ function textoPropuesta(p: Propuesta, perfumes: Perfume[]): string {
     const despues = l.tipo === "ajuste" ? l.cantidad : l.tipo === "entrada" ? antes + l.cantidad : soloRegistro ? antes : Math.max(0, antes - l.cantidad);
     stock.set(clave, despues);
     if (l.tipo === "venta" && !soloRegistro && l.cantidad > antes) {
-      notas.push(`Ojo: de ${l.nombre} la página solo tenía ${antes}.`);
+      notas.push(antes > 0 ? `Ojo: de ${l.nombre} la página solo tenía ${antes}.` : `Ojo: ${l.nombre} ya aparecía agotado en la página.`);
     }
     const queda = soloRegistro ? "" : despues === 0 ? " (queda agotado)" : ` (quedarían ${despues})`;
     if (l.tipo === "venta") {
       const lista = precioDe(v.info);
-      const rebaja = lista > 0 && lista !== l.precio ? `, a ${formatearCOP(l.precio)} cada uno y en la página está a ${formatearCOP(lista)}` : "";
+      const rebaja = lista > 0 && lista !== l.precio ? `${l.cantidad > 1 ? `, a ${formatearCOP(l.precio)} cada uno` : ""}; en la página está a ${formatearCOP(lista)}` : "";
       return `• ${l.cantidad} ${l.nombre}, ${formatearCOP(l.precio * l.cantidad)}${rebaja}${queda}`;
     }
     return l.tipo === "entrada" ? `• Llegan ${l.cantidad} ${l.nombre}${queda}` : `• ${l.nombre}: dejar en ${l.cantidad}`;
@@ -183,13 +183,20 @@ export async function atenderEquipo(m: Mundo, contacto: string): Promise<string>
 
   const vigente = chat.propuesta && m.ahora().getTime() - Date.parse(chat.propuesta.creada) < VENCE_MS ? chat.propuesta : null;
   const directa = vigente ? respuestaDirecta(texto) : null;
-  const orden: Orden = directa
+  let orden: Orden;
+  try {
+    orden = directa
     ? { accion: directa, lineas: [], medioPago: "", periodo: "hoy", precio: 0, pregunta: "" }
     : await ia.generar<Orden>(
         instrucciones(perfumes, vigente, m.ahora()),
         [...historial.slice(0, corte).map((x) => ({ role: x.autor === "contacto" ? "user" as const : "assistant" as const, content: x.texto })), { role: "user" as const, content: texto }],
         ESQUEMA,
       );
+  } catch (err) {
+    // Todavía no se ha tocado nada, así que se puede repetir sin riesgo.
+    console.error("[whatsapp] La IA no contestó al equipo:", err);
+    return "No pude procesarlo ahora y no guardé nada. ¿Me lo repites en un minuto?";
+  }
 
   switch (orden.accion) {
     case "confirmar": {

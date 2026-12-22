@@ -86,7 +86,7 @@ Datos de la tienda:
 - Ahora es ${fechaHora(ahora)} y la tienda está ${tiendaAbierta(ahora) ? "ABIERTA" : "CERRADA"}.
 
 Pon "pasarAPersona" en true, con un "motivo" corto, cuando:
-- pida hablar con alguien, o esté molesto;
+- pida hablar con alguien, o esté molesto (preguntar si eres un robot NO es pedir una persona);
 - diga que ya pagó o pregunte si llegó su pago;
 - quiera el costo de un envío, un descuento, un precio especial, comprar al por mayor, o apartar o pagar por cuotas;
 - tenga un reclamo, un cambio, una devolución o pregunte por un pedido anterior;
