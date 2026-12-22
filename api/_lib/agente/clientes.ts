@@ -109,16 +109,45 @@ export function cifras(texto: string): number[] {
   return res;
 }
 
+const normal = (t: string) =>
+  ` ${t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+/**
+ * Perfumes que nombra un texto. Gana el nombre más largo: "Yara Elixir" no
+ * cuenta como "Yara". Si solo dice una parte ("el Hawas"), valen todos los que la tengan.
+ */
+export function mencionados(texto: string, perfumes: Perfume[]): Perfume[] {
+  let resto = normal(texto);
+  const res = new Set<Perfume>();
+  const nombres = perfumes.flatMap((p) => {
+    const completo = normal(p.name);
+    const sinMarca = ` ${completo.trim().split(" ").slice(1).join(" ")} `;
+    return [completo, ...(sinMarca.trim().length >= 4 ? [sinMarca] : [])].map((n) => ({ n, p }));
+  }).sort((a, b) => b.n.length - a.n.length);
+  for (const { n, p } of nombres) {
+    if (!resto.includes(n)) continue;
+    res.add(p);
+    resto = resto.split(n).join(" | ");
+  }
+  for (const p of perfumes) {
+    if (normal(p.name).trim().split(" ").some((w) => w.length >= 4 && resto.includes(` ${w} `))) res.add(p);
+  }
+  return [...res];
+}
+
 /** Devuelve qué está mal en la respuesta de la IA, o "" si se puede enviar. */
 export function revisar(s: Salida, perfumes: Perfume[], dichoPorCliente: string, datosPago: string): string {
   if (!s.mensajes.some((t) => t.trim())) return "No escribiste ningún mensaje.";
   const validas = new Set([...cifras(dichoPorCliente), ...cifras(datosPago)]);
-  for (const p of perfumes) for (const v of variantesOfrecidas(p)) {
+  const texto = s.mensajes.join("\n");
+  const nombrados = mencionados(texto, perfumes);
+  for (const p of nombrados.length ? nombrados : perfumes) for (const v of variantesOfrecidas(p)) {
     validas.add(precioDe(v.info));
     validas.add(parsePrecioCOP(v.info.precioAntes));
   }
-  const mala = cifras(s.mensajes.join("\n")).find((n) => !validas.has(n));
-  if (mala !== undefined) return `Mencionaste ${formatearCOP(mala)}, que no es un precio del catálogo. Usa los precios exactos y no sumes.`;
+  const mala = cifras(texto).find((n) => !validas.has(n));
+  if (mala !== undefined) return `Mencionaste ${formatearCOP(mala)}, que no es el precio de ese perfume. Usa los precios exactos y no sumes.`;
+  if (s.fotoDe && nombrados.length && !nombrados.some((p) => p.id === s.fotoDe)) return "La foto (fotoDe) es de un perfume distinto al que nombras. Copia bien el id.";
   for (const l of s.pedido) {
     const p = perfumes.find((x) => x.id === l.perfumeId);
     const v = p && variantesOfrecidas(p).find((x) => x.id === l.formato);

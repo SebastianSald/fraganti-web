@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { atender, recibir } from "../api/_lib/agente/agente.js";
-import { cifras, revisar } from "../api/_lib/agente/clientes.js";
+import { cifras, mencionados, revisar } from "../api/_lib/agente/clientes.js";
 import { respuestaDirecta } from "../api/_lib/agente/equipo.js";
 import { rango, tiendaAbierta } from "../api/_lib/agente/horario.js";
 import type { Evento, Mundo } from "../api/_lib/agente/tipos.js";
@@ -183,7 +183,7 @@ test("un precio inventado se corrige; si insiste, pasa a una persona", async () 
   ia = [respuesta({ mensajes: ["El Asad vale $150.000"] }), respuesta({ mensajes: ["El Asad vale $180.000"] })];
   await llega(CLIENTE, "precio del asad?");
   assert.match(ultimo(), /180\.000/);
-  assert.match(sistemas[1], /\$150\.000, que no es un precio/);
+  assert.match(sistemas[1], /\$150\.000, que no es el precio/);
   ia = [respuesta({ mensajes: ["Te lo dejo en 150 mil"] }), respuesta({ mensajes: ["Te lo dejo en 150 mil"] })];
   await llega(CLIENTE, "rebaja?");
   assert.ok(!enviados.some((x) => x.texto.includes("150")));
@@ -259,7 +259,7 @@ test("horario, cifras y respuestas directas", () => {
   assert.deepEqual(cifras("$195.000, 210000, 170 mil y 100 ml").sort(), [170000, 195000, 210000]);
   assert.equal(respuestaDirecta("Sí, guárdalo"), "confirmar");
   assert.equal(respuestaDirecta("si pero fueron dos"), null);
-  assert.equal(revisar(respuesta({ mensajes: ["Con 250 mil te alcanza"] }) as any, [], "tengo 250", ""), "Mencionaste $250.000, que no es un precio del catálogo. Usa los precios exactos y no sumes.");
+  assert.equal(revisar(respuesta({ mensajes: ["Con 250 mil te alcanza"] }) as any, [], "tengo 250", ""), "Mencionaste $250.000, que no es el precio de ese perfume. Usa los precios exactos y no sumes.");
 });
 
 test("firma y formatos del webhook", () => {
@@ -281,4 +281,20 @@ test("firma y formatos del webhook", () => {
   const meta = (field: string, value: object) => ({ entry: [{ changes: [{ field, value: { metadata: { phone_number_id: "9" }, ...value } }] }] });
   assert.equal(leerEventos(meta("messages", { contacts: [{ profile: { name: "Leo" } }], messages: [{ id: "y", from_user_id: "CO.123", type: "text", text: { body: "hey" } }] }), "9")[0].contacto, "CO.123");
   assert.equal(leerEventos(meta("smb_message_echoes", { message_echoes: [{ id: "z", to: CLIENTE, type: "text", text: { body: "voy" } }] }), "9")[0].autor, "persona");
+});
+
+test("cada precio y foto tiene que ser del perfume que se nombra", () => {
+  const p = (id: number, name: string, precio: string) => filaASupaPerfume({ id, name, notas: {}, formatos: { completo: { tamanos: [frasco(`t${id}`, 100, 2, precio)] }, decant5: decant(0, ""), decant10: decant(0, "") } });
+  const ps = [p(1, "Lattafa Yara Elixir", "$220.000"), p(2, "Lattafa Yara", "$190.000"), p(3, "Hawas For Him", "$230.000")];
+  const ids = (t: string) => mencionados(t, ps).map((x) => x.id).sort();
+  assert.deepEqual(ids("el Lattafa Yara"), [2]);
+  assert.deepEqual(ids("el Yara Elixir"), [1]);
+  assert.deepEqual(ids("Yara y Yara Elixir"), [1, 2]);
+  assert.deepEqual(ids("el Hawas"), [3]);
+  const r = (mensajes: string[], fotoDe = 0) => revisar(respuesta({ mensajes, fotoDe }) as any, ps, "", "");
+  assert.match(r(["El Lattafa Yara está en $220.000"]), /no es el precio/);
+  assert.equal(r(["El Lattafa Yara está en $190.000"]), "");
+  assert.equal(r(["El Yara está en $190.000 y el Yara Elixir en $220.000"]), "");
+  assert.equal(r(["El Hawas vale 230 mil"]), "");
+  assert.match(r(["Te mando la foto del Lattafa Yara"], 1), /foto/);
 });
