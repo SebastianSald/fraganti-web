@@ -25,6 +25,11 @@ const NOMBRE_TIPO: Record<string, string> = {
 /** No esperan respuesta. */
 const SIN_RESPUESTA = new Set(["reaction", "sticker", "system", "unsupported", "revoke", "edit"]);
 
+/** La bienvenida o la ausencia de la app, aunque llegue tarde o antes que el mensaje del cliente. */
+export function esAutomatico(texto: string): boolean {
+  return /gracias por (escribir|comunicar|contactar)/i.test(texto) && (/fraganti/i.test(texto) || texto.length > 80);
+}
+
 const pausa = (m: Mundo) => new Date(m.ahora().getTime() + PAUSA_PERSONA_MS).toISOString();
 
 /** Guarda el mensaje. Devuelve true si hay que atenderlo con atender(). */
@@ -34,9 +39,11 @@ export async function recibir(m: Mundo, e: Evento): Promise<boolean> {
 
   if (e.autor === "persona") {
     const previo = (await db.historial(e.contacto, 1))[0];
+    const inmediato = previo?.autor === "contacto" && Math.abs(e.hora - Date.parse(previo.creado_en) / 1000) <= AUTOMATICO_S;
+    // No se guarda: si quedara como último mensaje del chat, el agente creería que ya alguien contestó.
+    if (inmediato || esAutomatico(e.texto)) return false;
     const nuevo = await db.guardarMensaje(e.id, e.contacto, "persona", e.texto || `(envió ${NOMBRE_TIPO[e.tipo] ?? "un archivo"})`);
-    const automatico = previo?.autor === "contacto" && Math.abs(e.hora - Date.parse(previo.creado_en) / 1000) <= AUTOMATICO_S;
-    if (nuevo && !esEquipo && !automatico) await db.actualizarChat(e.contacto, { persona_hasta: pausa(m) });
+    if (nuevo && !esEquipo) await db.actualizarChat(e.contacto, { persona_hasta: pausa(m) });
     return false;
   }
 

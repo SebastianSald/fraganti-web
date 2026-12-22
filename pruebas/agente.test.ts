@@ -219,6 +219,24 @@ test("si alguien contesta desde la app el agente se calla, pero no por la bienve
   assert.equal(enviados.length, 1);
 });
 
+test("la bienvenida automática no calla al agente, llegue antes, durante o después", async () => {
+  const auto = "Hola 👋🏼 gracias por escribir a Fraganti.\nEn este momento no estamos disponibles, pero tu mensaje es muy importante para nosotros.";
+  const tarde = { autor: "persona" as const, hora: Date.now() / 1000 + 60 };
+  const dice = (t: string) => ({ mensajes: [t], fotoDe: 0, pedido: [], pasarAPersona: false, motivo: "" });
+  await recibir(m, evento(CLIENTE, auto, tarde));
+  ia = [dice("uno")];
+  await llega(CLIENTE, "hola");
+  assert.equal(enviados.length, 1);
+  m.esperar = async () => { await recibir(m, evento(CLIENTE, auto, tarde)); };
+  ia = [dice("dos")];
+  await llega(CLIENTE, "tienen Asad?");
+  assert.equal(enviados.length, 2);
+  // Una persona de verdad sí lo calla, aunque sea mientras el agente espera.
+  m.esperar = async () => { await recibir(m, evento(CLIENTE, "Hola, ya te ayudo", tarde)); };
+  await llega(CLIENTE, "y el 9pm?");
+  assert.equal(enviados.length, 2);
+});
+
 test("mensajes seguidos se contestan una sola vez, y los repetidos no cuentan", async () => {
   const a = evento(CLIENTE, "hola"), b = evento(CLIENTE, "tienen asad?");
   await recibir(m, a); await recibir(m, b);

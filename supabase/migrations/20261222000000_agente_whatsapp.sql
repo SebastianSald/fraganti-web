@@ -1,5 +1,5 @@
 -- ============================================================================
--- AGENTE DE WHATSAPP — ⚠️ NO APLICADA TODAVÍA. Ver docs/AGENTE-WHATSAPP.md.
+-- AGENTE DE WHATSAPP — aplicada el 21 de diciembre de 2026. Ver docs/AGENTE-WHATSAPP.md.
 --
 -- Solo AGREGA tablas y funciones: no cambia ni borra nada de lo que existe.
 -- Todo es exclusivo del servidor (service_role): ni la tienda ni el navegador
