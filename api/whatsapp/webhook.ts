@@ -55,7 +55,7 @@ export default {
 
     const mundo: Mundo = {
       db: crearDb(urlDb.replace(/\/+$/, ""), llaveDb),
-      ia: crearIA(env("AGENTE_MODELO") ?? "google/gemini-2.5-flash"),
+      ia: crearIA(env("AGENTE_MODELO")),
       wa: crearWhatsApp({
         url: env("WHATSAPP_API_URL") ?? "https://api.kapso.ai/meta/whatsapp/v24.0",
         llave, numeroId, plantillaAviso: env("WHATSAPP_PLANTILLA_AVISO"),

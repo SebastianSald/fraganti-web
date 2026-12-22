@@ -26,7 +26,7 @@ Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 | `AGENTE_CLIENTES` | `apagado` (por defecto), `fuera_de_horario` o `siempre` |
 | `WHATSAPP_DATOS_PAGO` | Opcional. Texto con los datos de pago. Sin él, los da una persona |
 | `WHATSAPP_PLANTILLA_AVISO` | Opcional. Plantilla aprobada, en español y con una variable, para que los avisos lleguen siempre |
-| `AGENTE_MODELO` | Opcional. Por defecto `google/gemini-2.5-flash` |
+| `AGENTE_MODELO` | Opcional. Modelo que se intenta primero; si falla, siguen los de `api/_lib/agente/ia.ts` |
 
 4. **Webhook en Kapso**, para ese número: `https://fraganti.vercel.app/api/whatsapp/webhook`, tipo Kapso, con los eventos de mensaje recibido y mensaje enviado.
 
@@ -37,6 +37,7 @@ Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 - Vender un decant queda en el historial, pero no cambia su disponibilidad. Para agotarlo: "se acabó el decant de…".
 - "Deshacer" anula lo último que guardó esa misma persona en las últimas 24 horas.
 - Los pedidos de la página no descuentan inventario. Hay que registrarlos por mensaje.
+- El plan gratis de AI Gateway solo permite unas pocas respuestas por minuto. Antes de abrirlo a clientes hay que comprar saldo en Vercel › AI Gateway.
 - Los mensajes se borran a los 90 días.
 - Para apagarlo todo, se pausa el webhook en Kapso.
 
