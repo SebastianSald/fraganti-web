@@ -74,11 +74,14 @@ function mundoDePrueba(e: Estado, perfumes: Perfume[], salida: { tipo: "texto" |
 async function responder(request: Request): Promise<Response> {
   const cuerpo = await request.text();
   if (cuerpo.length > 200_000) return json({ error: "La conversación es muy larga. Empieza de nuevo." }, 413);
-  const { rol, texto, estado } = JSON.parse(cuerpo) as { rol: string; texto: string; estado: Estado | null };
+  return turno(new URL(request.url).origin, JSON.parse(cuerpo));
+}
+
+async function turno(origen: string, { rol, texto, estado }: { rol: string; texto: string; estado: Estado | null }): Promise<Response> {
   if (typeof texto !== "string" || !texto.trim()) return json({ error: "Escribe un mensaje." }, 400);
   const e: Estado = estado ?? { mensajes: [], persona_hasta: null, propuesta: null, movimientos: [] };
   const salida: { tipo: "texto" | "foto" | "aviso"; texto: string }[] = [];
-  const m = mundoDePrueba(e, await cargarCatalogo(new URL(request.url).origin), salida);
+  const m = mundoDePrueba(e, await cargarCatalogo(origen), salida);
   const ev: Evento = { id: randomUUID(), contacto: rol === "equipo" ? EQUIPO : CLIENTE, nombre: "Cliente de prueba", autor: "contacto", tipo: "text", texto: texto.trim().slice(0, 1000), hora: Date.now() / 1000 };
   if (await recibir(m, ev)) await atender(m, ev);
   return json({ salida, estado: e });
@@ -87,6 +90,19 @@ async function responder(request: Request): Promise<Response> {
 export default {
   async fetch(request: Request): Promise<Response> {
     if (env("VERCEL_ENV") !== "preview" && env("PROBAR_AGENTE") !== "si") return json({ error: "No encontrado." }, 404);
+    const url = new URL(request.url);
+    const guion = url.searchParams.getAll("m").slice(0, 8);
+    if (request.method === "GET" && guion.length) {
+      // Corre una conversación completa: ?rol=equipo&m=vendí un asad&m=sí
+      const charla: unknown[] = [];
+      let estado: Estado | null = null;
+      for (const texto of guion) {
+        const r: any = await (await turno(url.origin, { rol: url.searchParams.get("rol") ?? "cliente", texto, estado })).json();
+        estado = r.estado;
+        charla.push({ texto, respuesta: r.salida });
+      }
+      return json(charla);
+    }
     if (request.method !== "POST") return json({ error: "Usa POST." }, 405, { Allow: "POST" });
     try {
       return await responder(request);
