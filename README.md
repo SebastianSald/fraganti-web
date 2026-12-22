@@ -132,8 +132,12 @@ npm run dev
 api/                       ← funciones del servidor (Vercel)
   perfume-page.ts            página de cada perfume con vista previa para redes
   pagos/crear.ts, webhook.ts pasarela de pago (preparadas, no activas)
+  whatsapp/webhook.ts        agente de WhatsApp (preparado, no activo)
+  _lib/agente/               ventas del equipo y conversación con clientes
   _lib/servidor.ts           lectura del catálogo desde el servidor
 docs/PAGOS.md              ← plan para activar el pago en línea
+docs/AGENTE-WHATSAPP.md    ← cómo encender el agente de WhatsApp
+pruebas/                   ← pruebas del agente (npm run probar:agente)
 supabase/                  ← SQL (migrations/ = pagos, NO aplicado todavía)
 public/
   data/perfumes.json         catálogo de respaldo

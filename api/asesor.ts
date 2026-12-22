@@ -104,7 +104,7 @@ function validar(raw: any): { error: string } | { mensajes: Mensaje[]; sugeridos
   return { mensajes, sugeridos, genero };
 }
 
-function lineaPerfume(p: Perfume, marcado: boolean): string {
+export function lineaPerfume(p: Perfume, marcado: boolean): string {
   const formatos = variantesOfrecidas(p)
     .filter((v) => v.info.stock > 0)
     .map((v) => {
