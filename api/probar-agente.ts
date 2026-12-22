@@ -13,7 +13,7 @@ import type { Chat, Evento, MensajeGuardado, Movimiento, Mundo, Propuesta } from
 import { cargarCatalogo, env, json } from "./_lib/servidor.js";
 
 type MovimientoPrueba = Movimiento & { lote: string; perfumeId: number; formato: string; cambio: number };
-interface Estado { mensajes: MensajeGuardado[]; persona_hasta: string | null; propuesta: Propuesta | null; movimientos: MovimientoPrueba[] }
+interface Estado { mensajes: MensajeGuardado[]; persona_hasta: string | null; avisado_en: string | null; propuesta: Propuesta | null; movimientos: MovimientoPrueba[] }
 
 const EQUIPO = "573000000001", CLIENTE = "573000000002", AVISOS = "573000000003";
 
@@ -39,7 +39,7 @@ function mundoDePrueba(e: Estado, perfumes: Perfume[], salida: { tipo: "texto" |
     },
     db: {
       guardarMensaje: async (id, _c, autor, texto) => { e.mensajes.push({ id, autor, texto, creado_en: new Date().toISOString() }); return true; },
-      chat: async (contacto): Promise<Chat> => ({ contacto, nombre: "", persona_hasta: e.persona_hasta, ignorar: false, propuesta: e.propuesta }),
+      chat: async (contacto): Promise<Chat> => ({ contacto, nombre: "", persona_hasta: e.persona_hasta, avisado_en: e.avisado_en, ignorar: false, propuesta: e.propuesta }),
       actualizarChat: async (_c, cambios) => { Object.assign(e, cambios); },
       historial: async (_c, n) => e.mensajes.slice(-n),
       catalogo: async () => perfumes,
@@ -79,7 +79,7 @@ async function responder(request: Request): Promise<Response> {
 
 async function turno(origen: string, { rol, texto, estado }: { rol: string; texto: string; estado: Estado | null }): Promise<Response> {
   if (typeof texto !== "string" || !texto.trim()) return json({ error: "Escribe un mensaje." }, 400);
-  const e: Estado = estado ?? { mensajes: [], persona_hasta: null, propuesta: null, movimientos: [] };
+  const e: Estado = estado ?? { mensajes: [], persona_hasta: null, avisado_en: null, propuesta: null, movimientos: [] };
   const salida: { tipo: "texto" | "foto" | "aviso"; texto: string }[] = [];
   const m = mundoDePrueba(e, await cargarCatalogo(origen), salida);
   const ev: Evento = { id: randomUUID(), contacto: rol === "equipo" ? EQUIPO : CLIENTE, nombre: "Cliente de prueba", autor: "contacto", tipo: "text", texto: texto.trim().slice(0, 1000), hora: Date.now() / 1000 };

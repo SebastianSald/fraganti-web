@@ -17,7 +17,7 @@
       if (b.foto) { const i = document.createElement("img"); i.src = b.foto; i.alt = "Foto del perfume"; d.append(i); } else d.textContent = b.texto;
       chat.append(d);
     }
-    if (ocupado) { const d = document.createElement("div"); d.className = "m"; d.textContent = "escribiendo..."; chat.append(d); }
+    if (ocupado) { const d = document.createElement("div"); d.className = "m"; d.textContent = "escribiendo... (a veces tarda hasta un minuto)"; chat.append(d); }
     chat.scrollTop = chat.scrollHeight;
     for (const r of roles) { r.setAttribute("aria-pressed", String(r.dataset.rol === rol)); r.disabled = ocupado; }
     enviar.disabled = ocupado;
@@ -44,7 +44,7 @@
       c.estado = datos.estado;
       for (const s of datos.salida) {
         if (s.tipo === "foto") c.burbujas.push({ clase: "", foto: s.texto });
-        else if (s.tipo === "aviso") c.burbujas.push({ clase: "nota", texto: "Aviso que te llegaría a ti: " + s.texto + "\n\nDesde aquí el agente se calla y contestan ustedes. Para seguir probando, toca \"Empezar de nuevo\"." });
+        else if (s.tipo === "aviso") c.burbujas.push({ clase: "nota", texto: "Aviso que te llegaría a ti: " + s.texto + "\n\nEl agente sigue contestando hasta que uno de ustedes escriba en el chat." });
         else c.burbujas.push({ clase: "", texto: s.texto });
       }
       if (!datos.salida.length) c.burbujas.push({ clase: "nota", texto: "El agente no contesta este mensaje." });
