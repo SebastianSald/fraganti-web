@@ -3,7 +3,7 @@
 Contesta desde el mismo número de la tienda, sin dejar de usar la app de WhatsApp Business.
 
 - **Al equipo** (`WHATSAPP_EQUIPO`) le registra ventas, llegadas y ajustes, y le responde cuánto queda o cuánto se vendió. Siempre muestra un resumen y espera un "sí" antes de guardar.
-- **A los clientes** les recomienda, les da precios y les toma el pedido. Pasa el chat a una persona cuando hay pagos, envíos, descuentos, reclamos, fotos o dudas. Viene **apagado**.
+- **A los clientes** les recomienda, les da precios y les toma el pedido. Cuando hay pagos, envíos, descuentos, reclamos, fotos o dudas le avisa al equipo, y sigue atendiendo mientras alguien llega. Viene **apagado**.
 
 Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 
@@ -23,7 +23,7 @@ Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 | `WHATSAPP_AVISOS` | Celulares que reciben el aviso cuando un cliente necesita una persona |
 | `WHATSAPP_PRUEBAS` | Opcional. Celulares que prueban el agente de clientes aunque esté apagado |
 | `WHATSAPP_IGNORADOS` | Opcional. Celulares a los que nunca contesta (familia, proveedores) |
-| `AGENTE_CLIENTES` | `apagado` (por defecto), `fuera_de_horario` o `siempre` |
+| `AGENTE_CLIENTES` | `apagado` (por defecto), `siempre` (a cualquier hora, lo que quiere la tienda) o `fuera_de_horario` |
 | `WHATSAPP_DATOS_PAGO` | Opcional. Texto con los datos de pago. Sin él, los da una persona |
 | `WHATSAPP_PLANTILLA_AVISO` | Opcional. Plantilla aprobada, en español y con una variable, para que los avisos lleguen siempre |
 | `AGENTE_MODELO` | Opcional. Modelo que se intenta primero; si falla, siguen los de `api/_lib/agente/ia.ts` |
@@ -32,7 +32,7 @@ Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 
 ## Para tener en cuenta
 
-- Si alguien contesta un chat desde la app, el agente se calla 12 horas en ese chat.
+- Si alguien contesta un chat desde la app, el agente se calla en ese chat y vuelve una hora después del último mensaje de esa persona.
 - Sin `WHATSAPP_PLANTILLA_AVISO`, un aviso solo llega si esa persona le escribió al número en las últimas 24 horas.
 - Vender un decant queda en el historial, pero no cambia su disponibilidad. Para agotarlo: "se acabó el decant de…".
 - "Deshacer" anula lo último que guardó esa misma persona en las últimas 24 horas.

@@ -30,6 +30,7 @@ create table if not exists public.wa_chats (
   contacto text primary key,                -- celular (o id de WhatsApp si lo oculta)
   nombre text not null default '',
   persona_hasta timestamptz,                -- hasta esta hora atiende una persona
+  avisado_en timestamptz,                   -- último aviso al equipo por este chat
   ignorar boolean not null default false,   -- contactos personales
   propuesta jsonb,                          -- movimiento del equipo sin confirmar
   actualizado_en timestamptz not null default now()
