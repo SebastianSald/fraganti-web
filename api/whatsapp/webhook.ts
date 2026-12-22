@@ -53,6 +53,9 @@ export default {
       return json({ error: "Cuerpo inválido." }, 400);
     }
 
+    // Sin números ni textos: solo para saber qué llega si algo no se reconoce.
+    console.log(`[whatsapp] ${request.headers.get("x-webhook-event") ?? "aviso"}: ${eventos.length} mensaje(s) por atender`);
+
     const mundo: Mundo = {
       db: crearDb(urlDb.replace(/\/+$/, ""), llaveDb),
       ia: crearIA(env("AGENTE_MODELO")),

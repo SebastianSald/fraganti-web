@@ -10,7 +10,7 @@ Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 ## Encenderlo
 
 1. **Conectar el número** en [Kapso](https://kapso.com) con la opción *WhatsApp Business App*.
-2. **Crear las tablas**: correr `supabase/migrations/20261222000000_agente_whatsapp.sql` en Supabase.
+2. **Crear las tablas**: `supabase/migrations/20261222000000_agente_whatsapp.sql` (ya aplicada en Supabase).
 3. **Variables en Vercel** (solo Production, marcadas como sensibles). Después de cambiarlas hay que volver a desplegar.
 
 | Variable | Qué es |

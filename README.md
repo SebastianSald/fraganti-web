@@ -138,7 +138,7 @@ api/                       ← funciones del servidor (Vercel)
 docs/PAGOS.md              ← plan para activar el pago en línea
 docs/AGENTE-WHATSAPP.md    ← cómo encender el agente de WhatsApp
 pruebas/                   ← pruebas del agente (npm run probar:agente)
-supabase/                  ← SQL (migrations/ = pagos, NO aplicado todavía)
+supabase/                  ← SQL (migrations/: la de pagos NO está aplicada todavía)
 public/
   data/perfumes.json         catálogo de respaldo
   images/                    fotos
