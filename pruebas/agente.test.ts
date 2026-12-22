@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { atender, recibir } from "../api/_lib/agente/agente.js";
-import { cifras, mencionados, revisar } from "../api/_lib/agente/clientes.js";
+import { cifras, extremosDePrecio, mencionados, revisar } from "../api/_lib/agente/clientes.js";
 import { respuestaDirecta } from "../api/_lib/agente/equipo.js";
 import { rango, tiendaAbierta } from "../api/_lib/agente/horario.js";
 import type { Evento, Mundo } from "../api/_lib/agente/tipos.js";
@@ -303,4 +303,13 @@ test("cada precio y foto tiene que ser del perfume que se nombra", () => {
   assert.equal(r(["El Yara está en $190.000 y el Yara Elixir en $220.000"]), "");
   assert.equal(r(["El Hawas vale 230 mil"]), "");
   assert.match(r(["Te mando la foto del Lattafa Yara"], 1), /foto/);
+});
+
+test("el más barato sale del catálogo, sin contar agotados", () => {
+  const p = (id: number, name: string, genero: string, stock: number, precio: string) => filaASupaPerfume({ id, name, genero, notas: {}, formatos: { completo: { tamanos: [frasco(`t${id}`, 100, stock, precio)] }, decant5: decant(id === 3 ? 1 : 0, id === 3 ? "$25.000" : ""), decant10: decant(0, "") } });
+  const t = extremosDePrecio([p(1, "Caro", "Femenino", 1, "$300.000"), p(2, "Agotado", "Femenino", 0, "$50.000"), p(3, "Barato", "Masculino", 1, "$99.000")]);
+  assert.match(t, /Frascos en general\. Más baratos, en orden: Barato 100ml \$99\.000, Caro 100ml \$300\.000\. Más caros, en orden: Caro/);
+  assert.match(t, /para mujer\. Más baratos, en orden: Caro/);
+  assert.match(t, /Decants\. Más baratos, en orden: Barato Decant 5ml \$25\.000/);
+  assert.ok(!t.includes("Agotado"));
 });
