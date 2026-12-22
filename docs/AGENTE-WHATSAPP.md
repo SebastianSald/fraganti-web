@@ -18,7 +18,7 @@ Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 | `KAPSO_API_KEY` | Llave de API de Kapso |
 | `WHATSAPP_NUMERO_ID` | El *phone number ID* que muestra Kapso |
 | `WHATSAPP_WEBHOOK_SECRETO` | El secreto del webhook del paso 4 |
-| `SUPABASE_SERVICE_ROLE_KEY` | Llave secreta de Supabase. Nunca con el prefijo `VITE_` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Llave secreta de Supabase (`sb_secret_…`, o la antigua `service_role`). Nunca con el prefijo `VITE_` |
 | `WHATSAPP_EQUIPO` | Celulares que registran ventas, separados por comas |
 | `WHATSAPP_AVISOS` | Celulares que reciben el aviso cuando un cliente necesita una persona |
 | `WHATSAPP_PRUEBAS` | Opcional. Celulares que prueban el agente de clientes aunque esté apagado |

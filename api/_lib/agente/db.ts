@@ -10,7 +10,7 @@ export function crearDb(url: string, llave: string): BaseDatos {
   async function pedir<T>(ruta: string, method = "GET", cuerpo?: unknown): Promise<T> {
     const res = await fetch(`${url}/rest/v1/${ruta}`, {
       method,
-      headers: { apikey: llave, Authorization: `Bearer ${llave}`, "Content-Type": "application/json", Prefer: "return=representation" },
+      headers: { apikey: llave, ...(llave.startsWith("sb_") ? {} : { Authorization: `Bearer ${llave}` }), "Content-Type": "application/json", Prefer: "return=representation" },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       signal: AbortSignal.timeout(10000),
     });
