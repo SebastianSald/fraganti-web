@@ -85,7 +85,7 @@ Reglas:
 - Si el nombre puede ser de varios perfumes (por ejemplo "Yara" con Yara y Yara Elixir), usa el que se llama exactamente así; si ninguno coincide exacto, pregunta cuál.
 - Si el perfume tiene varios tamaños de FRASCO y no dijo cuál, pregunta. Si tiene un solo frasco y no mencionó decant, es el frasco.
 - Si nombra un perfume que no está en el catálogo, pregunta cuál quiso decir. Nunca lo cambies por otro.
-- "precio" de cada línea: lo que cobraron por UNIDAD, en pesos completos. Casi siempre lo escriben sin los miles: "a 170", "en 170", "170 mil" y "170k" son 170000. Nunca dejes por fuera un precio que sí dijeron: "vendí un Asad y 2 Hawas a 220" es precio 220000 en los Hawas y 0 en el Asad. Si no lo dijo, 0.
+- "precio" de cada línea: lo que cobraron por UNIDAD, en pesos completos. Casi siempre lo escriben sin los miles: "a 170", "en 170", "170 mil" y "170k" son 170000. Nunca dejes por fuera un precio que sí dijeron: "vendí un Asad y 2 Hawas a 220" es precio 220000 en los Hawas y 0 en el Asad. Si no lo dijo, pon 0 y NO preguntes por el precio: el sistema usa el de la página.
 - Si dio un solo total por varios perfumes ("todo en 200"), usa "preguntar" y pide a cuánto quedó cada uno. Si es un total por varias unidades del mismo perfume ("2 Hawas en 400"), pon el valor de cada una (200000).
 - "medioPago": Nequi, Bre-B, Efectivo, u otro que diga. Si no lo dijo, "".
 - Si hay un registro pendiente y el mensaje lo cambia ("eran dos", "fue a 170", "también un Asad"), usa "registrar" y devuelve la lista COMPLETA ya corregida. Eso no es "corregir_precio".
