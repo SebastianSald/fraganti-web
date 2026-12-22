@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Probar el agente de Fraganti</title>
+<link rel="stylesheet" href="/probar-agente.css">
+</head>
+<body>
+<header>
+  <h1>Probar el agente de Fraganti</h1>
+  <p>Es una prueba: no se guarda nada en la tienda ni se envían mensajes de WhatsApp.</p>
+  <div class="roles" role="group" aria-label="Escribir como">
+    <button type="button" data-rol="equipo" aria-pressed="true">Soy de la tienda</button>
+    <button type="button" data-rol="cliente" aria-pressed="false">Soy un cliente</button>
+  </div>
+</header>
+<main id="chat" aria-live="polite"></main>
+<footer>
+  <div id="ideas"></div>
+  <form id="forma">
+    <input id="texto" autocomplete="off" maxlength="1000" placeholder="Escribe un mensaje" aria-label="Mensaje">
+    <button type="submit">Enviar</button>
+  </form>
+  <button type="button" id="nuevo">Empezar de nuevo</button>
+</footer>
+<script src="/probar-agente.js"></script>
+</body>
+</html>
