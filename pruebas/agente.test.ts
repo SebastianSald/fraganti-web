@@ -55,7 +55,7 @@ beforeEach(async () => {
     },
     db: {
       guardarMensaje: async (id, c, a, t, nombre = "") => (await filas("select wa_guardar_mensaje($1,$2,$3,$4,$5) r", [id, c, a, t, nombre]))[0].r,
-      chat: async (c) => (await filas("select contacto, nombre, persona_hasta::text, ignorar, propuesta from wa_chats where contacto=$1", [c]))[0],
+      chat: async (c) => (await filas("select contacto, nombre, persona_hasta::text, avisado_en::text, ignorar, propuesta from wa_chats where contacto=$1", [c]))[0],
       actualizarChat: async (c, x) => { for (const [k, v] of Object.entries(x)) await pg.query(`update wa_chats set ${k}=$2 where contacto=$1`, [c, k === "propuesta" && v ? JSON.stringify(v) : v]); },
       historial: async (c, k) => (await filas("select id, autor, texto, creado_en from wa_mensajes where contacto=$1 order by orden desc limit $2", [c, k])).reverse(),
       catalogo: async () => (await filas("select * from perfumes order by id")).map(filaASupaPerfume),
@@ -190,16 +190,22 @@ test("un precio inventado se corrige; si insiste, pasa a una persona", async () 
   assert.equal(avisos.length, 1);
 });
 
-test("después de pasar a una persona el agente se calla 12 horas", async () => {
-  ia = [respuesta({ mensajes: ["Ya te atiende alguien"], pasarAPersona: true, motivo: "pide descuento" })];
+test("mientras llega una persona el agente avisa una vez y sigue contestando", async () => {
+  ia = [respuesta({ mensajes: ["Ya les aviso"], pasarAPersona: true, motivo: "pide descuento" }), respuesta({ mensajes: ["Quedamos en Pueblo Nuevo"], pasarAPersona: true, motivo: "descuento" })];
   await llega(CLIENTE, "me haces descuento?");
   assert.match(avisos[0], /Ana \(\+573009999999\).*pide descuento.*me haces descuento/);
-  await llega(CLIENTE, "hola?");
-  assert.equal(enviados.length, 1);
-  reloj = new Date(reloj.getTime() + 13 * 3600e3);
-  ia = [respuesta({})];
-  await llega(CLIENTE, "hola");
+  await llega(CLIENTE, "y dónde quedan?");
   assert.equal(enviados.length, 2);
+  assert.equal(avisos.length, 1, "no repite el aviso enseguida");
+  await llega(CLIENTE, "", { tipo: "image" });
+  assert.equal(avisos.length, 2, "un comprobante siempre se avisa");
+  await recibir(m, evento(CLIENTE, "Hola, te dejo en 170", { autor: "persona", hora: Date.now() / 1000 + 60 }));
+  await llega(CLIENTE, "listo");
+  assert.equal(enviados.length, 3, "se calla cuando alguien entra al chat");
+  reloj = new Date(reloj.getTime() + 61 * 60e3);
+  ia = [respuesta({})];
+  await llega(CLIENTE, "sigues ahí?");
+  assert.equal(enviados.length, 4, "vuelve una hora después");
 });
 
 test("si alguien contesta desde la app el agente se calla, pero no por la bienvenida automática", async () => {

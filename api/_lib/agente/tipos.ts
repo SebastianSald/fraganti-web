@@ -22,6 +22,7 @@ export interface Chat {
   contacto: string;
   nombre: string;
   persona_hasta: string | null;
+  avisado_en: string | null;
   ignorar: boolean;
   propuesta: Propuesta | null;
 }
@@ -52,7 +53,7 @@ export interface BaseDatos {
   /** false si el mensaje ya estaba guardado. */
   guardarMensaje(id: string, contacto: string, autor: MensajeGuardado["autor"], texto: string, nombre?: string): Promise<boolean>;
   chat(contacto: string): Promise<Chat>;
-  actualizarChat(contacto: string, cambios: Partial<Pick<Chat, "persona_hasta" | "propuesta">>): Promise<void>;
+  actualizarChat(contacto: string, cambios: Partial<Pick<Chat, "persona_hasta" | "avisado_en" | "propuesta">>): Promise<void>;
   /** Del más viejo al más nuevo. */
   historial(contacto: string, cuantos: number): Promise<MensajeGuardado[]>;
   catalogo(): Promise<Perfume[]>;

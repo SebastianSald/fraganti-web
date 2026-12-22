@@ -24,7 +24,7 @@ export function crearDb(url: string, llave: string): BaseDatos {
       pedir<boolean>("rpc/wa_guardar_mensaje", "POST", { p_id: id, p_contacto: contacto, p_autor: autor, p_texto: texto, p_nombre: nombre }),
     async chat(contacto) {
       const filas = await pedir<Chat[]>(`wa_chats?contacto=eq.${q(contacto)}`);
-      return filas[0] ?? { contacto, nombre: "", persona_hasta: null, ignorar: false, propuesta: null };
+      return filas[0] ?? { contacto, nombre: "", persona_hasta: null, avisado_en: null, ignorar: false, propuesta: null };
     },
     async actualizarChat(contacto, cambios) {
       await pedir(`wa_chats?contacto=eq.${q(contacto)}`, "PATCH", cambios);

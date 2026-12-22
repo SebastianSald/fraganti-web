@@ -10,11 +10,13 @@ import { atenderEquipo } from "./equipo.js";
 import { tiendaAbierta } from "./horario.js";
 import type { Evento, Mundo } from "./tipos.js";
 
-/** Cuánto se calla el agente cuando una persona atiende el chat. */
-const PAUSA_PERSONA_MS = 12 * 60 * 60 * 1000;
+/** El agente solo se calla cuando alguien de la tienda contesta, y vuelve una hora después de su último mensaje. */
+const PAUSA_PERSONA_MS = 60 * 60 * 1000;
+/** Mientras nadie llega al chat no se repite el aviso al equipo antes de esto (salvo pedidos y comprobantes). */
+const ENTRE_AVISOS_MS = 10 * 60 * 1000;
 /** Si la "persona" contestó en menos de esto, fue el mensaje automático de la app. */
 const AUTOMATICO_S = 3;
-/** Respuestas del agente a un cliente en 24 horas antes de pasarlo a una persona. */
+/** Respuestas del agente a un cliente en 24 horas antes de dejarlo solo en manos del equipo. */
 const TOPE_DIARIO = 40;
 
 const NOMBRE_TIPO: Record<string, string> = {
@@ -53,8 +55,11 @@ function atiendeClientes(m: Mundo, contacto: string): boolean {
   return clientes === "siempre" || (clientes === "fuera_de_horario" && !tiendaAbierta(m.ahora()));
 }
 
-async function pasarAPersona(m: Mundo, e: Evento, motivo: string): Promise<void> {
-  await m.db.actualizarChat(e.contacto, { persona_hasta: pausa(m) });
+/** Avisa al equipo. El agente sigue contestando hasta que alguien entre al chat. Devuelve si avisó. */
+async function avisarEquipo(m: Mundo, e: Evento, motivo: string, urgente = false): Promise<boolean> {
+  const antes = (await m.db.chat(e.contacto)).avisado_en;
+  if (!urgente && antes && m.ahora().getTime() - Date.parse(antes) < ENTRE_AVISOS_MS) return false;
+  await m.db.actualizarChat(e.contacto, { avisado_en: m.ahora().toISOString() });
   const quien = e.nombre || "Un cliente";
   const numero = /^\d+$/.test(e.contacto) ? ` (+${e.contacto})` : "";
   const ultimo = (await m.db.historial(e.contacto, 10)).filter((x) => x.autor === "contacto").at(-1)?.texto ?? "";
@@ -66,6 +71,7 @@ async function pasarAPersona(m: Mundo, e: Evento, motivo: string): Promise<void>
       console.error("[whatsapp] No se pudo avisar al equipo:", err);
     }
   }
+  return true;
 }
 
 export async function atender(m: Mundo, e: Evento): Promise<void> {
@@ -108,9 +114,9 @@ export async function atender(m: Mundo, e: Evento): Promise<void> {
       (x) => x.autor === "agente" && Date.parse(x.creado_en) > m.ahora().getTime() - 24 * 60 * 60 * 1000,
     ).length;
     const r = adjunto
-      ? { textos: [textoTraspaso(m.ahora())], foto: null, aviso: `envió ${NOMBRE_TIPO[e.tipo] ?? "un archivo"} (puede ser un comprobante)` }
+      ? { textos: [textoTraspaso(m.ahora())], foto: null, aviso: `envió ${NOMBRE_TIPO[e.tipo] ?? "un archivo"} (puede ser un comprobante)`, urgente: true }
       : deHoy >= TOPE_DIARIO
-        ? { textos: [textoTraspaso(m.ahora())], foto: null, aviso: "la conversación se hizo muy larga" }
+        ? { textos: [], foto: null, aviso: "la conversación se hizo muy larga y el agente dejó de contestar", urgente: false }
         : await atenderCliente(m, e.contacto);
 
     // Mientras pensaba, pudo llegar otro mensaje o contestar una persona.
@@ -120,10 +126,10 @@ export async function atender(m: Mundo, e: Evento): Promise<void> {
       await db.guardarMensaje(id, e.contacto, "agente", `(foto de ${r.foto.pie})`);
     }
     for (const t of r.textos) await decir(t);
-    if (r.aviso) await pasarAPersona(m, e, r.aviso);
+    if (r.aviso) await avisarEquipo(m, e, r.aviso, r.urgente);
   } catch (err) {
     // Un cliente nunca se queda sin que alguien se entere.
     console.error("[whatsapp] Falló un mensaje de cliente:", err);
-    await pasarAPersona(m, e, "el agente tuvo un problema técnico y no le contestó");
+    if (await avisarEquipo(m, e, "el agente tuvo un problema técnico y no le contestó")) await decir(textoTraspaso(m.ahora())).catch(() => {});
   }
 }
