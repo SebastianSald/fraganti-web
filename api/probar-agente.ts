@@ -30,7 +30,7 @@ function mundoDePrueba(e: Estado, perfumes: Perfume[], salida: { tipo: "texto" |
     ajustes: { equipo: [EQUIPO], avisos: [AVISOS], ignorados: [], pruebas: [], clientes: "siempre", datosPago: "", esperaClienteMs: 0, esperaEquipoMs: 0 },
     ahora: () => new Date(),
     esperar: async () => {},
-    ia: crearIA(env("AGENTE_MODELO") ?? "google/gemini-2.5-flash"),
+    ia: crearIA(env("AGENTE_MODELO")),
     wa: {
       texto: async (_a, texto) => { salida.push({ tipo: "texto", texto }); return randomUUID(); },
       imagen: async (_a, url) => { salida.push({ tipo: "foto", texto: url }); return randomUUID(); },
