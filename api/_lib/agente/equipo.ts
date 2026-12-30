@@ -3,13 +3,14 @@
 // ajustes y consultas de inventario.
 //
 // La IA solo TRADUCE el mensaje a una orden. El código revisa que el perfume y
-// el tamaño existan, arma el resumen con los datos reales y no guarda nada
+// el tamaño existan (o los propone como nuevos, cada uno en su sección), arma el resumen con los datos reales y no guarda nada
 // hasta que la persona responde que sí.
 // ============================================================================
 
 import { randomUUID } from "node:crypto";
-import { precioDe, variantesOfrecidas, type Perfume, type Variante } from "../../../src/lib/catalogo.js";
-import { formatearCOP } from "../../../src/lib/precio.js";
+import { FORMATO_LABELS, GENEROS_CATALOGO, generarIdTamano, precioDe, variantesOfrecidas, type FormatoDecantKey, type Perfume, type Variante } from "../../../src/lib/catalogo.js";
+import { formatearCOP, parsePrecioCOP } from "../../../src/lib/precio.js";
+import { SITIO } from "../negocio.js";
 import { fechaHora, rango, type Periodo } from "./horario.js";
 import type { Linea, Movimiento, Mundo, Propuesta, TipoMovimiento } from "./tipos.js";
 
@@ -19,6 +20,7 @@ const VENCE_MS = 2 * 60 * 60 * 1000;
 interface Orden {
   accion: "registrar" | "confirmar" | "cancelar" | "consultar" | "agotados" | "resumen" | "deshacer" | "corregir_precio" | "preguntar" | "ayuda" | "ignorar";
   lineas: { tipo: TipoMovimiento; perfumeId: number; formato: string; cantidad: number; precio: number }[];
+  nuevos?: { perfumeId: number; nombre: string; presentacion: "frasco" | "decant"; ml: number; cantidad: number; precio: number; genero: string }[];
   medioPago: string;
   periodo: Periodo;
   precio: number;
@@ -45,19 +47,38 @@ const ESQUEMA = {
         additionalProperties: false,
       },
     },
+    nuevos: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          perfumeId: { type: "integer" },
+          nombre: { type: "string" },
+          presentacion: { type: "string", enum: ["frasco", "decant"] },
+          ml: { type: "integer" },
+          cantidad: { type: "integer" },
+          precio: { type: "integer" },
+          genero: { type: "string", enum: ["", "Masculino", "Femenino", "Unisex"] },
+        },
+        required: ["perfumeId", "nombre", "presentacion", "ml", "cantidad", "precio", "genero"],
+        additionalProperties: false,
+      },
+    },
     medioPago: { type: "string" },
     periodo: { type: "string", enum: ["hoy", "ayer", "semana", "mes"] },
     precio: { type: "integer" },
     pregunta: { type: "string" },
     inventarioCompleto: { type: "boolean" },
   },
-  required: ["accion", "lineas", "medioPago", "periodo", "precio", "pregunta", "inventarioCompleto"],
+  required: ["accion", "lineas", "nuevos", "medioPago", "periodo", "precio", "pregunta", "inventarioCompleto"],
   additionalProperties: false,
 };
 
 const AYUDA = `Escríbeme como hablas normalmente, por ejemplo:
 • "vendí un Asad y dos 9pm de 100, Nequi"
 • "llegaron 3 Yara"
+• "agrega Lattafa Eclaire de 100 ml, 2 unidades a 210"
+• "agrega decant de Asad de 5 ml a 25 y de 10 ml a 42"
 • "se acabó el decant de Nautica"
 • "¿cuántos Hawas quedan?"
 • "¿cuánto vendimos hoy?"
@@ -86,21 +107,29 @@ Reglas:
 - Usa solo los perfumeId y formatos del catálogo, copiados tal cual.
 - Si el nombre puede ser de varios perfumes (por ejemplo "Yara" con Yara y Yara Elixir), usa el que se llama exactamente así; si ninguno coincide exacto, pregunta cuál.
 - Si el perfume tiene varios tamaños de FRASCO y no dijo cuál, pregunta. Si tiene un solo frasco y no mencionó decant, es el frasco.
-- Si nombra un perfume que no está en el catálogo, pregunta cuál quiso decir. Nunca lo cambies por otro.
+- Si vendió, ajustó o pregunta por un perfume que no está en el catálogo, pregunta cuál quiso decir. Nunca lo cambies por otro.
+- "nuevos": cuando LLEGA o pide AGREGAR algo que el catálogo no tiene. Usa accion "registrar" y pon ahí una línea por presentación, no en "lineas". Hay tres casos:
+  1. Perfume que no está en el catálogo: perfumeId 0 y el nombre completo bien escrito, sin tamaño ni la palabra decant.
+  2. Decant de un perfume del catálogo que no tiene ese decant en su lista: su perfumeId, presentacion "decant". Nunca lo sumes al frasco.
+  3. Frasco de un tamaño que ese perfume no tiene en su lista: su perfumeId, presentacion "frasco".
+  Si la presentación ya está en el catálogo, aunque tenga stock 0, no es nueva: es una "entrada" normal en "lineas".
+- En "nuevos": presentacion es "decant" solo si lo dice o si son 5 o 10 ml; si no, "frasco". Copia ml, cantidad y precio de venta solo si los dijo; lo que no dijo va en 0 y NO lo preguntes, el sistema pregunta. "genero" solo si lo dijo; si no, "".
 - "precio" de cada línea: lo que cobraron por UNIDAD, en pesos completos. Casi siempre lo escriben sin los miles: "a 170", "en 170", "170 mil" y "170k" son 170000. Nunca dejes por fuera un precio que sí dijeron: "vendí un Asad y 2 Hawas a 220" es precio 220000 en los Hawas y 0 en el Asad. Si no lo dijo, pon 0 y NO preguntes por el precio: el sistema usa el de la página.
 - Si dio un solo total por varios perfumes ("todo en 200"), usa "preguntar" y pide a cuánto quedó cada uno. Si es un total por varias unidades del mismo perfume ("2 Hawas en 400"), pon el valor de cada una (200000).
 - "medioPago": Nequi, Bre-B, Efectivo, u otro que diga. Si no lo dijo, "".
 - Si hay un registro pendiente y el mensaje lo cambia ("eran dos", "fue a 170", "también un Asad"), usa "registrar" y devuelve la lista COMPLETA ya corregida. Eso no es "corregir_precio".
 - "inventarioCompleto": true solo si manda el conteo de TODO lo que hay en la tienda ("inventario de perfumes…", "esto es todo lo que hay"), aunque sea al responder una duda sobre esa lista. Registra solo lo que venga en la lista; el sistema pregunta por lo que falte. En los demás casos, false.
 - Si tu último mensaje preguntó cuáles ya no tiene, los que nombre como vendidos o agotados son ajuste con cantidad 0. Si dice que todos, son todos los de esa lista. Si dice que sí los tiene, usa "ignorar".
-- Campos que no apliquen: lineas [], medioPago "", periodo "hoy", precio 0, pregunta "".
+- Campos que no apliquen: lineas [], nuevos [], medioPago "", periodo "hoy", precio 0, pregunta "".
 
 Ahora: ${fechaHora(ahora)}.
-Registro pendiente: ${propuesta ? JSON.stringify({ medioPago: propuesta.medio, lineas: propuesta.lineas }) : "ninguno"}
+Registro pendiente: ${propuesta ? JSON.stringify({ medioPago: propuesta.medio, lineas: propuesta.lineas.filter((l) => !l.nuevo), nuevos: propuesta.lineas.filter((l) => l.nuevo).map((l) => ({ perfumeId: l.perfumeId ?? 0, nombre: l.nuevo!.nombre, presentacion: esDecant(l.formato) ? "decant" : "frasco", ml: l.nuevo!.ml, cantidad: l.cantidad, precio: parsePrecioCOP(l.nuevo!.precio), genero: l.nuevo!.genero })) }) : "ninguno"}
 
 Catálogo (perfumeId | nombre | formato = tamaño, precio, stock):
 ${catalogo}`;
 }
+
+const esDecant = (formato: string) => formato === "decant5" || formato === "decant10";
 
 const limpio = (t: string) =>
   t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
@@ -121,11 +150,58 @@ const buscar = (perfumes: Perfume[], l: Pick<Linea, "perfumeId" | "formato">): V
   return p ? variantesOfrecidas(p).find((v) => v.id === l.formato) ?? null : null;
 };
 
+/** true si todas las palabras de un nombre están en el otro ("Asad" y "Lattafa Asad"). */
+function parecidos(a: string, b: string): boolean {
+  const [x, y] = [limpio(a).split(" "), limpio(b).split(" ")].sort((p, q) => p.length - q.length);
+  return x.every((w) => y.includes(w));
+}
+
+/**
+ * Convierte lo que la IA marcó como nuevo en líneas de llegada. El código decide
+ * la sección: un decant siempre va a decant5/decant10 y un frasco a los tamaños
+ * completos. Si falta un dato devuelve la pregunta.
+ */
+function lineasNuevas(nuevos: NonNullable<Orden["nuevos"]>, perfumes: Perfume[]): Linea[] | string {
+  const lineas: Linea[] = [];
+  for (const n of nuevos) {
+    const escrito = n.nombre.replace(/\s+/g, " ").trim().slice(0, 120);
+    const p = n.perfumeId > 0 ? perfumes.find((x) => x.id === n.perfumeId) : perfumes.find((x) => limpio(x.name) === limpio(escrito));
+    if (n.perfumeId > 0 && !p) return "No estoy seguro de haber entendido. ¿Me repites el perfume, el tamaño y cuántos?";
+    const nombre = p ? p.name.trim() : escrito;
+    if (!limpio(nombre)) return "¿Cómo se llama el perfume que quieres agregar?";
+    const decant = n.presentacion === "decant";
+    if (decant && n.ml !== 5 && n.ml !== 10) {
+      return n.ml > 0 ? `En la página los decants son de 5 o 10 ml. ¿De cuál es el de ${nombre}?` : `¿El decant de ${nombre} es de 5 o de 10 ml?`;
+    }
+    if (!decant && !(n.ml > 0 && n.ml <= 1000)) return `¿De cuántos ml es el frasco de ${nombre}?`;
+    if (!decant && n.ml <= 10) return `¿${nombre} de ${n.ml} ml es un decant o un frasco completo? Los frascos tan pequeños no los puedo agregar por aquí.`;
+    // Un decant sin cantidad es 1: ahí el stock solo dice si hay o no hay.
+    const cantidad = n.cantidad > 0 ? n.cantidad : decant ? 1 : 0;
+    if (!cantidad) return `¿Cuántos frascos de ${nombre} de ${n.ml} ml llegaron?`;
+    if (cantidad > 500) return "No estoy seguro de haber entendido. ¿Me repites el perfume, el tamaño y cuántos?";
+
+    const clave = (n.ml === 5 ? "decant5" : "decant10") as FormatoDecantKey;
+    const label = decant ? FORMATO_LABELS[clave] : `${n.ml}ml`;
+    const ya = p && variantesOfrecidas(p).find((v) => (decant ? v.id === clave : !v.esDecant && v.label === label));
+    if (p && ya) {
+      lineas.push({ tipo: "entrada", perfumeId: p.id, formato: ya.id, nombre: `${nombre} ${ya.label}`, cantidad, precio: 0 });
+      continue;
+    }
+    const dicho = n.precio > 0 && n.precio < 1000 ? n.precio * 1000 : n.precio;
+    if (!(dicho > 0)) return `¿A cuánto se vende ${nombre} ${label}?`;
+    lineas.push({
+      tipo: "entrada", perfumeId: p?.id ?? null, formato: decant ? clave : `completo:${generarIdTamano()}`, nombre: `${nombre} ${label}`, cantidad, precio: 0,
+      nuevo: { nombre, ml: n.ml, precio: formatearCOP(dicho), genero: GENEROS_CATALOGO.find((g) => g.toLowerCase() === n.genero.toLowerCase()) ?? "" },
+    });
+  }
+  return lineas;
+}
+
 function textoPropuesta(p: Propuesta, perfumes: Perfume[]): string {
   // El stock se va llevando en orden, por si el mismo tamaño aparece en dos líneas.
   const stock = new Map<string, number>();
   const notas: string[] = [];
-  const lineas = p.lineas.map((l) => {
+  const lineas = p.lineas.filter((l) => !l.nuevo).map((l) => {
     const v = buscar(perfumes, l)!;
     const clave = `${l.perfumeId}/${l.formato}`;
     const antes = stock.get(clave) ?? v.info.stock;
@@ -143,11 +219,20 @@ function textoPropuesta(p: Propuesta, perfumes: Perfume[]): string {
     }
     return l.tipo === "entrada" ? `• Llegan ${l.cantidad} ${l.nombre}${queda}` : `• ${l.nombre}: dejar en ${l.cantidad}`;
   });
+  // Lo nuevo va agrupado por la sección de la página donde va a salir.
+  const nuevas = p.lineas.filter((l) => l.nuevo);
+  const seccion = (titulo: string, ls: Linea[]) =>
+    ls.length ? [titulo, ...ls.map((l) => `• ${l.nombre}, ${l.nuevo!.precio}, ${l.cantidad} ${l.cantidad === 1 ? "unidad" : "unidades"}`)] : [];
+  for (const nombre of new Set(nuevas.filter((l) => l.perfumeId === null).map((l) => l.nuevo!.nombre))) {
+    const parecido = perfumes.find((x) => parecidos(x.name, nombre));
+    if (parecido) notas.push(`Ojo: ya existe ${parecido.name.trim()}. Si es el mismo que ${nombre}, dímelo y lo corrijo.`);
+  }
   const ventas = p.lineas.filter((l) => l.tipo === "venta");
   const total = ventas.reduce((s, l) => s + l.precio * l.cantidad, 0);
   return [
-    "Anoto esto:",
-    ...lineas,
+    ...(lineas.length ? ["Anoto esto:", ...lineas] : []),
+    ...seccion("Nuevo en Catálogo (frascos completos):", nuevas.filter((l) => !esDecant(l.formato))),
+    ...seccion("Nuevo en Decants:", nuevas.filter((l) => esDecant(l.formato))),
     ventas.length ? `Total ${formatearCOP(total)}${p.medio ? `, ${p.medio}` : ""}` : "",
     ...notas,
     "¿Lo guardo?",
@@ -207,8 +292,10 @@ export async function atenderEquipo(m: Mundo, contacto: string): Promise<string>
       if (!vigente) return "No tengo nada pendiente por guardar. Cuéntame otra vez qué se vendió.";
       await db.registrar(vigente, contacto);
       await db.actualizarChat(contacto, { propuesta: null });
+      const sinFicha = [...new Set(vigente.lineas.filter((l) => l.nuevo && l.perfumeId === null).map((l) => l.nuevo!.nombre))];
       return [
         "Listo, guardado. La página ya quedó actualizada.",
+        ...(sinFicha.length ? [`Falta ponerle foto y notas, y revisar el género, a ${sinFicha.join(", ")}: ${SITIO}/admin`] : []),
         ...(vigente.faltan?.length
           ? ["", "Estos no venían en tu lista y siguen apareciendo disponibles:", ...vigente.faltan.map((n) => `• ${n}`), "¿Cuáles ya no tienes?"]
           : []),
@@ -226,8 +313,11 @@ export async function atenderEquipo(m: Mundo, contacto: string): Promise<string>
         const cantidadOk = Number.isInteger(l.cantidad) && l.cantidad <= 500 && (l.tipo === "ajuste" ? l.cantidad >= 0 : l.cantidad > 0);
         if (!v || !cantidadOk) return "No estoy seguro de haber entendido. ¿Me repites el perfume, el tamaño y cuántos?";
         const nombre = `${perfumes.find((p) => p.id === l.perfumeId)!.name.trim()} ${v.label}`;
-        lineas.push({ ...l, nombre, precio: l.tipo === "venta" ? (l.precio > 0 ? l.precio : precioDe(v.info)) : 0 });
+        lineas.push({ tipo: l.tipo, perfumeId: l.perfumeId, formato: l.formato, cantidad: l.cantidad, nombre, precio: l.tipo === "venta" ? (l.precio > 0 ? l.precio : precioDe(v.info)) : 0 });
       }
+      const nuevas = lineasNuevas(orden.nuevos ?? [], perfumes);
+      if (typeof nuevas === "string") return nuevas;
+      lineas.push(...nuevas);
       if (!lineas.length) return "No estoy seguro de haber entendido. ¿Me repites el perfume, el tamaño y cuántos?";
       const propuesta: Propuesta = { lote: randomUUID(), medio: orden.medioPago.trim().slice(0, 40), lineas, creada: m.ahora().toISOString() };
       if (orden.inventarioCompleto) {
