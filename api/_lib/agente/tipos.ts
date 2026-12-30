@@ -43,7 +43,11 @@ export interface Linea {
 }
 
 /** Movimiento del equipo que espera un "sí". */
-export interface Propuesta { lote: string; medio: string; lineas: Linea[]; creada: string }
+export interface Propuesta {
+  lote: string; medio: string; lineas: Linea[]; creada: string;
+  /** Si mandó el inventario completo: frascos con stock que no venían en su lista. */
+  faltan?: string[];
+}
 
 export interface Movimiento {
   tipo: TipoMovimiento; nombre: string; cantidad: number; precio_unitario: number; medio_pago: string; creado_en: string;

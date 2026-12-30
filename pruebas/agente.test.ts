@@ -379,3 +379,16 @@ test("dice bien cuándo abre la tienda", () => {
   assert.equal(proximaApertura(new Date("2026-12-27T01:00:00Z")), "el lunes a las 9:00 a. m."); // sábado 8 p. m.
   assert.equal(proximaApertura(new Date("2026-12-27T12:00:00Z")), "mañana lunes a las 9:00 a. m."); // domingo temprano
 });
+
+test("con el inventario completo pregunta por los frascos que no venían en la lista", async () => {
+  ia = [{ ...orden({ lineas: [linea(1, "completo:as", 2, "ajuste"), linea(2, "completo:a", 1, "ajuste")] }), inventarioCompleto: true }];
+  await llega(VENDE, "INVENTARIO: Asad x2, 9pm 100ml x1");
+  await llega(VENDE, "si");
+  assert.match(ultimo(), /guardado[\s\S]*no venían en tu lista[\s\S]*• Afnan 9pm 150ml\n• Nautica Voyage 100ml\n[\s\S]*¿Cuáles ya no tienes\?/);
+  assert.ok(!ultimo().includes("Asad"));
+  assert.equal((await stock(3)).completo.tamanos[0].stock, 2, "no los borra sin preguntar");
+  ia = [orden({ lineas: [linea(1, "completo:as", 1)] })];
+  await llega(VENDE, "vendí un asad");
+  await llega(VENDE, "si");
+  assert.ok(!ultimo().includes("no venían"));
+});
