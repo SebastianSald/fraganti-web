@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { variantesOfrecidas, type Perfume } from "../src/lib/catalogo.js";
 import { atender, recibir } from "./_lib/agente/agente.js";
+import { sinFrasco } from "./_lib/agente/clientes.js";
 import { crearIA } from "./_lib/agente/ia.js";
 import type { Chat, Evento, MensajeGuardado, Movimiento, Mundo, Propuesta } from "./_lib/agente/tipos.js";
 import { cargarCatalogo, env, json } from "./_lib/servidor.js";
@@ -91,6 +92,7 @@ export default {
   async fetch(request: Request): Promise<Response> {
     if (env("VERCEL_ENV") !== "preview" && env("PROBAR_AGENTE") !== "si") return json({ error: "No encontrado." }, 404);
     const url = new URL(request.url);
+    if (url.searchParams.has("lista")) return json(sinFrasco(await cargarCatalogo(url.origin)).split("\n"));
     const guion = url.searchParams.getAll("m").slice(0, 8);
     if (request.method === "GET" && guion.length) {
       // Corre una conversación completa: ?rol=equipo&m=vendí un asad&m=sí
