@@ -10,6 +10,8 @@ import {
   perfumeAgotado, precioDe, resolverImagen, variantesOfrecidas, type Perfume,
 } from "../../../src/lib/catalogo.js";
 import { formatearCOP, parsePrecioCOP } from "../../../src/lib/precio.js";
+import { generoPermitido, similitudEntrePerfumes } from "../../../src/lib/asesor.js";
+import { claveNota } from "../../../src/data/notas.js";
 import { PREGUNTAS_FRECUENTES } from "../../../src/data/preguntasFrecuentes.js";
 import { lineaPerfume } from "../../asesor.js";
 import { NEGOCIO, SITIO } from "../negocio.js";
@@ -77,13 +79,48 @@ export function extremosDePrecio(perfumes: Perfume[]): string {
   ].filter(Boolean).join("\n");
 }
 
+const frascosCon = (p: Perfume) => variantesOfrecidas(p).filter((v) => !v.esDecant && v.info.stock > 0);
+
+/**
+ * Qué ofrecer en lugar de un perfume sin frasco: primero los que se inspiran en el
+ * mismo perfume (sin mirar el género) y después los de notas parecidas.
+ */
+export function reemplazos(p: Perfume, perfumes: Perfume[], cuantos = 2): { perfume: Perfume; motivo: string }[] {
+  const inspiracion = claveNota(p.inspiradoEn || "").trim();
+  const notas = (x: Perfume) => [...x.notas.salida, ...x.notas.corazon, ...x.notas.fondo];
+  const suyas = new Set(notas(p).map(claveNota));
+  return perfumes
+    .filter((x) => x.id !== p.id && frascosCon(x).length > 0)
+    .map((x) => {
+      const mismo = !!inspiracion && claveNota(x.inspiradoEn || "").trim() === inspiracion;
+      const comunes = [...new Set(notas(x).filter((n) => suyas.has(claveNota(n))).map((n) => n.toLowerCase()))].slice(0, 4);
+      return { perfume: x, mismo, comunes, parecido: similitudEntrePerfumes(p, x, perfumes) };
+    })
+    .filter((x) => x.mismo || (x.comunes.length >= 2 && generoPermitido(x.perfume, p.genero)))
+    .sort((a, b) => Number(b.mismo) - Number(a.mismo) || b.parecido - a.parecido)
+    .slice(0, cuantos)
+    .map(({ perfume, mismo, comunes }) => ({
+      perfume,
+      motivo: mismo ? `también se inspira en ${p.inspiradoEn!.trim()}` : `comparte ${comunes.join(", ")}`,
+    }));
+}
+
+/** Los que no tienen frasco, con lo que sí queda y su reemplazo ya escogido. */
+export function sinFrasco(perfumes: Perfume[]): string {
+  const conPrecio = (vs: ReturnType<typeof variantesOfrecidas>) => vs.map((v) => `${v.label} ${v.info.precio}`).join(", ");
+  return perfumes.filter((p) => !frascosCon(p).length).map((p) => {
+    const decants = variantesOfrecidas(p).filter((v) => v.esDecant && v.info.stock > 0);
+    const otros = reemplazos(p, perfumes).map((r) => `${r.perfume.name.trim()} ${conPrecio(frascosCon(r.perfume))} (${r.motivo})`);
+    return `- ${p.name.trim()}: ${decants.length ? `queda en ${conPrecio(decants)}` : "no queda nada, ni en decant"}. ${otros.length ? `Reemplazos: ${otros.join("; ")}` : "Sin reemplazo claro: pregunta qué aromas le gustan"}.`;
+  }).join("\n");
+}
+
 export function instruccionesCliente(perfumes: Perfume[], datosPago: string, ahora: Date): string {
   const hay = perfumes.filter((p) => !perfumeAgotado(p));
   const lineas = hay.map((p) => {
     const formatos = variantesOfrecidas(p).filter((v) => v.info.stock > 0).map((v) => v.id).join(", ");
     return `${lineaPerfume(p, false)} | formatos: ${formatos}`;
   }).join("\n");
-  const agotados = perfumes.filter(perfumeAgotado).map((p) => p.name.trim()).join(", ");
   return `Atiendes el WhatsApp de Fraganti, una perfumería de Caucasia (Antioquia, Colombia) que vende perfumes árabes y de diseñador, originales y sellados, y decants de 5 y 10 ml sacados del frasco original.
 
 Cómo escribes:
@@ -100,7 +137,9 @@ Qué haces:
 - Recomiendas 1 o 2 perfumes del catálogo, con el precio y un motivo real según sus notas. Respeta género, gustos y presupuesto. Si nombra un perfume famoso que no tenemos, dilo y ofrece el que se inspira en ese o el más parecido.
 - Si preguntan por el más barato, el más económico o el más caro, responde EXACTAMENTE con el primero de la lista "Precios en orden" que corresponda (mujer, hombre, unisex o decant), con su precio. No lo cambies por otro que te parezca mejor. Si no aclaran, di el frasco más barato y también el decant más barato. Solo después puedes sugerir otra opción.
 - Si dan un presupuesto, no ofrezcas nada que lo pase.
-- Si piden uno agotado, dilo y ofrece uno parecido que sí haya.
+- Si piden un perfume que está en "Sin frasco", no lo dejes en un "no hay". Dile que en frasco no lo tienes ahora; si queda en decant, ofrécelo con su precio; y recomienda el primer reemplazo de su lista con el precio y el porqué, por ejemplo: "también se inspira en el mismo perfume" o las notas que comparten. Si no le convence, ofrece el segundo.
+- Al recomendar un reemplazo di que va por la misma línea, no que huele igual. Di que un perfume se inspira en otro SOLO si aparece escrito aquí. Si el cliente dijo que es para hombre o para mujer y el reemplazo es del otro género, acláralo con naturalidad.
+- No digas cuándo vuelve a llegar un perfume: no lo sabes. Si quiere esperarlo, pasa el chat.
 - Si preguntan cuánto dura o qué tanto proyecta, explica en general que depende de la piel, el clima y la aplicación, y qué notas del perfume suelen quedarse más. No prometas horas.
 - Si piden foto, pon el id en "fotoDe" (si no, 0).
 - Cuando el cliente confirme qué quiere llevar (perfume, tamaño y cantidad), llena "pedido". El sistema agrega solo el resumen con el total${datosPago ? " y los datos de pago" : ""}: no los escribas ni sumes. En los demás turnos, "pedido" va vacío. No repitas un pedido que ya se resumió, salvo que lo cambie.
@@ -134,7 +173,8 @@ ${extremosDePrecio(hay)}
 Catálogo disponible (nombre [id] | inspiración | género | familias | notas | tamaños y precios | formatos):
 ${lineas}
 
-Agotados: ${agotados || "ninguno"}`;
+Sin frasco (lo que queda y con qué reemplazarlo):
+${sinFrasco(perfumes) || "ninguno"}`;
 }
 
 /** Cifras de dinero en un texto: "$195.000", "195.000", "195000", "195 mil", "195k". */

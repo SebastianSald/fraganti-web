@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { atender, recibir } from "../api/_lib/agente/agente.js";
-import { cifras, extremosDePrecio, mencionados, revisar } from "../api/_lib/agente/clientes.js";
+import { cifras, extremosDePrecio, mencionados, reemplazos, revisar, sinFrasco } from "../api/_lib/agente/clientes.js";
 import { respuestaDirecta } from "../api/_lib/agente/equipo.js";
 import { rango, tiendaAbierta } from "../api/_lib/agente/horario.js";
 import type { Evento, Mundo } from "../api/_lib/agente/tipos.js";
@@ -330,4 +330,24 @@ test("el más barato sale del catálogo, sin contar agotados", () => {
   assert.match(t, /para mujer\. Más baratos, en orden: Caro/);
   assert.match(t, /Decants\. Más baratos, en orden: Barato Decant 5ml \$25\.000/);
   assert.ok(!t.includes("Agotado"));
+});
+
+test("sin frasco: ofrece el decant y primero el que se inspira en el mismo perfume", () => {
+  const p = (id: number, name: string, genero: string, inspirado_en: string, stock: number, fondo: string[], d5 = 0) => filaASupaPerfume({
+    id, name, genero, inspirado_en, notas: { salida: ["Bergamota"], corazon: ["Piña"], fondo },
+    formatos: { completo: { tamanos: [frasco(`t${id}`, 100, stock, `$${id}00.000`)] }, decant5: decant(d5, d5 ? "$32.000" : ""), decant10: decant(0, "") },
+  });
+  const ps = [
+    p(1, "Aqua Dubai", "Unisex", "Louis Vuitton Imagination", 0, ["Vainilla"], 1),
+    p(2, "Marwa", "Femenino", "Louis Vuitton Imagination ", 2, ["Té negro"]),
+    p(3, "Gold", "Unisex", "", 1, ["Vainilla"]),
+    p(4, "Agotado Igual", "Unisex", "Louis Vuitton Imagination", 0, ["Vainilla"]),
+    p(5, "Solo Hombre", "Masculino", "Creed Aventus", 0, ["Vainilla"]),
+  ];
+  assert.deepEqual(reemplazos(ps[0], ps).map((r) => r.perfume.id), [2, 3]);
+  assert.deepEqual(reemplazos(ps[4], ps).map((r) => r.perfume.id), [3], "por notas no se cruza al otro género");
+  const t = sinFrasco(ps);
+  assert.match(t, /Aqua Dubai: queda en Decant 5ml \$32\.000\. Reemplazos: Marwa 100ml \$200\.000 \(también se inspira en Louis Vuitton Imagination\); Gold 100ml \$300\.000 \(comparte /);
+  assert.match(t, /Agotado Igual: no queda nada, ni en decant/);
+  assert.ok(!t.includes("- Marwa"));
 });

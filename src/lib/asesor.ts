@@ -22,8 +22,8 @@
 import {
   perfumeAgotado, perfumeEnOferta, variantesOfrecidas, precioDe,
   type Perfume, type Genero,
-} from "./catalogo";
-import { ACORDES, acordesDePerfume, acordeDeNota, claveNota, type AcordeId } from "../data/notas";
+} from "./catalogo.js";
+import { ACORDES, acordesDePerfume, acordeDeNota, claveNota, type AcordeId } from "../data/notas.js";
 
 // ----------------------------------------------------------------------------
 // Tipos
