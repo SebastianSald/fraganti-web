@@ -11,7 +11,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { atender, recibir } from "../api/_lib/agente/agente.js";
 import { cifras, extremosDePrecio, mencionados, reemplazos, revisar, sinFrasco } from "../api/_lib/agente/clientes.js";
 import { respuestaDirecta } from "../api/_lib/agente/equipo.js";
-import { rango, tiendaAbierta } from "../api/_lib/agente/horario.js";
+import { proximaApertura, rango, tiendaAbierta } from "../api/_lib/agente/horario.js";
 import type { Evento, Mundo } from "../api/_lib/agente/tipos.js";
 import { firmaValida, leerEventos } from "../api/_lib/agente/whatsapp.js";
 import { filaASupaPerfume } from "../src/lib/catalogo.js";
@@ -34,12 +34,12 @@ const FILAS = [
   { id: 4, name: "Toy Boy Tester", formatos: { completo: { stock: 1, precio: "$235.000", disponible: true }, decant5: decant(0, ""), decant10: decant(0, "") } },
 ];
 
-let m: Mundo, enviados: { a: string; texto: string }[], avisos: string[], ia: any[], sistemas: string[], reloj: Date, n = 0;
+let m: Mundo, enviados: { a: string; texto: string }[], avisos: string[], escribieron: string[], ia: any[], sistemas: string[], reloj: Date, n = 0;
 
 beforeEach(async () => {
   await pg.exec("truncate movimientos_inventario, wa_chats, wa_mensajes; delete from perfumes;");
   for (const f of FILAS) await pg.query("insert into perfumes (id, name, notas, formatos) values ($1, $2, '{\"salida\":[],\"corazon\":[],\"fondo\":[]}', $3)", [f.id, f.name, JSON.stringify(f.formatos)]);
-  enviados = []; avisos = []; ia = []; sistemas = [];
+  enviados = []; avisos = []; escribieron = []; ia = []; sistemas = [];
   reloj = new Date("2026-12-22T15:00:00Z"); // martes, 10 a. m. en Colombia
   const filas = async (sql: string, p: unknown[] = []) => (await pg.query<any>(sql, p)).rows;
   m = {
@@ -50,7 +50,7 @@ beforeEach(async () => {
     wa: {
       texto: async (a, texto) => { enviados.push({ a, texto }); return `ag${++n}`; },
       imagen: async (a, url) => { enviados.push({ a, texto: url }); return `ag${++n}`; },
-      aviso: async (_a, t) => { avisos.push(t); },
+      aviso: async (_a, t) => { (t.includes("le escribió a Fraganti") ? escribieron : avisos).push(t); },
       escribiendo: async () => {},
     },
     db: {
@@ -354,4 +354,28 @@ test("sin frasco: ofrece el decant y primero el que se inspira en el mismo perfu
   assert.match(t, /Aqua Dubai: queda en Decant 5ml \$32\.000\. Reemplazos: Marwa 100ml \$200\.000 \(también se inspira en Louis Vuitton Imagination\); Gold 100ml \$300\.000 \(comparte /);
   assert.match(t, /Agotado Igual: no queda nada, ni en decant/);
   assert.ok(!t.includes("- Marwa"));
+});
+
+test("avisa cada vez que un cliente empieza a escribir, no por cada mensaje", async () => {
+  ia = [respuesta({}), respuesta({})];
+  await llega(CLIENTE, "hola");
+  await llega(CLIENTE, "tienen asad?");
+  assert.equal(escribieron.length, 1);
+  assert.match(escribieron[0], /^Ana \(\+573009999999\) le escribió a Fraganti: "hola"$/);
+  await pg.exec("update wa_mensajes set creado_en = creado_en - interval '31 minutes'");
+  m.ajustes.clientes = "apagado";
+  await llega(CLIENTE, "volví");
+  assert.equal(escribieron.length, 2, "también avisa con el agente apagado");
+  ia = [orden({ accion: "ayuda" })];
+  await llega(VENDE, "hola");
+  m.ajustes.ignorados = ["573007777777"];
+  await llega("573007777777", "hola");
+  assert.equal(escribieron.length, 2, "ni el equipo ni los ignorados");
+});
+
+test("dice bien cuándo abre la tienda", () => {
+  assert.equal(proximaApertura(new Date("2026-12-30T04:03:00Z")), "mañana miércoles a las 9:00 a. m."); // martes 11 p. m.
+  assert.equal(proximaApertura(new Date("2026-12-30T12:00:00Z")), "hoy a las 9:00 a. m.");
+  assert.equal(proximaApertura(new Date("2026-12-27T01:00:00Z")), "el lunes a las 9:00 a. m."); // sábado 8 p. m.
+  assert.equal(proximaApertura(new Date("2026-12-27T12:00:00Z")), "mañana lunes a las 9:00 a. m."); // domingo temprano
 });

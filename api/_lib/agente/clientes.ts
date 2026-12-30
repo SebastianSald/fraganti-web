@@ -15,7 +15,7 @@ import { claveNota } from "../../../src/data/notas.js";
 import { PREGUNTAS_FRECUENTES } from "../../../src/data/preguntasFrecuentes.js";
 import { lineaPerfume } from "../../asesor.js";
 import { NEGOCIO, SITIO } from "../negocio.js";
-import { fechaHora, tiendaAbierta } from "./horario.js";
+import { fechaHora, proximaApertura, tiendaAbierta } from "./horario.js";
 import type { MensajeIA, Mundo } from "./tipos.js";
 
 export interface RespuestaCliente {
@@ -161,7 +161,7 @@ Datos de la tienda:
 - Se paga por Nequi, Bre-B o en efectivo en la tienda. ${datosPago ? "" : "Los datos para pagar los da una persona."}
 - Página con fotos y precios: ${SITIO}
 ${PREGUNTAS_FRECUENTES.map((p) => `- ${p.pregunta} ${p.respuesta}`).join("\n")}
-- Ahora es ${fechaHora(ahora)} y la tienda está ${tiendaAbierta(ahora) ? "ABIERTA" : "CERRADA"}.
+- Ahora es ${fechaHora(ahora)} y la tienda está ${tiendaAbierta(ahora) ? "ABIERTA" : `CERRADA. Abre ${proximaApertura(ahora)}`}.
 
 Pon "pasarAPersona" en true, con un "motivo" corto, cuando:
 - pida hablar con alguien, o esté molesto (preguntar si eres un robot NO es pedir una persona);
@@ -170,7 +170,7 @@ Pon "pasarAPersona" en true, con un "motivo" corto, cuando:
 - tenga un reclamo, un cambio, una devolución o pregunte por un pedido anterior;
 - hable de algo ya acordado o conversado antes que no aparece en el historial (no adivines);
 - pregunte algo que no está aquí, o que no sea de la tienda, y no puedas ayudar con seguridad.
-En ese caso dile que ya le avisas al equipo y que alguien le responde${tiendaAbierta(ahora) ? " en un momento" : " apenas abramos, y cuándo es eso"}. No prometas nada más.
+En ese caso dile que ya le avisas al equipo y que alguien le responde${tiendaAbierta(ahora) ? " en un momento" : ` apenas abramos, ${proximaApertura(ahora)}`}. No prometas nada más.
 Tú sigues atendiendo mientras esa persona llega: en el mismo mensaje y en los siguientes responde lo que sí sabes, recomienda y ayuda a avanzar la compra. Si ya le dijiste que avisaste, no lo repitas en cada mensaje ni vuelvas a poner "pasarAPersona" por lo mismo; solo si pide algo nuevo que tú no puedes resolver. Si insiste en lo pendiente, dile con calma que el equipo ya está avisado.
 En el historial, algunos mensajes de la tienda los escribió una persona del equipo. Respeta lo que haya acordado y no lo contradigas.
 

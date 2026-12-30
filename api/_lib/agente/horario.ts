@@ -11,6 +11,15 @@ export function tiendaAbierta(ahora: Date): boolean {
   return c.getUTCDay() !== 0 && c.getUTCHours() >= 9 && c.getUTCHours() < 19;
 }
 
+/** "hoy a las 9:00 a. m.", "mañana miércoles a las 9:00 a. m." o "el lunes a las 9:00 a. m.". No conoce festivos. */
+export function proximaApertura(ahora: Date): string {
+  const c = enColombia(ahora);
+  let dias = c.getUTCHours() < 9 ? 0 : 1;
+  if ((c.getUTCDay() + dias) % 7 === 0) dias++;
+  const dia = DIAS[(c.getUTCDay() + dias) % 7];
+  return `${dias === 0 ? "hoy" : dias === 1 ? `mañana ${dia}` : `el ${dia}`} a las 9:00 a. m.`;
+}
+
 /** "lunes 21/12, 7:30 p. m." */
 export function fechaHora(ahora: Date): string {
   const c = enColombia(ahora);
