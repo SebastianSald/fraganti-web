@@ -14,6 +14,8 @@ import type { Evento, Mundo } from "./tipos.js";
 const PAUSA_PERSONA_MS = 60 * 60 * 1000;
 /** Mientras nadie llega al chat no se repite el aviso al equipo antes de esto (salvo pedidos y comprobantes). */
 const ENTRE_AVISOS_MS = 10 * 60 * 1000;
+/** Un cliente que vuelve a escribir después de este silencio cuenta como conversación nueva y se avisa otra vez. */
+const CONVERSACION_NUEVA_MS = 30 * 60 * 1000;
 /** Si la "persona" contestó en menos de esto, fue el mensaje automático de la app. */
 const AUTOMATICO_S = 3;
 /** Respuestas del agente a un cliente en 24 horas antes de dejarlo solo en manos del equipo. */
@@ -62,29 +64,45 @@ function atiendeClientes(m: Mundo, contacto: string): boolean {
   return clientes === "siempre" || (clientes === "fuera_de_horario" && !tiendaAbierta(m.ahora()));
 }
 
-/** Avisa al equipo. El agente sigue contestando hasta que alguien entre al chat. Devuelve si avisó. */
-async function avisarEquipo(m: Mundo, e: Evento, motivo: string, urgente = false): Promise<boolean> {
-  const antes = (await m.db.chat(e.contacto)).avisado_en;
-  if (!urgente && antes && m.ahora().getTime() - Date.parse(antes) < ENTRE_AVISOS_MS) return false;
-  await m.db.actualizarChat(e.contacto, { avisado_en: m.ahora().toISOString() });
-  const quien = e.nombre || "Un cliente";
-  const numero = /^\d+$/.test(e.contacto) ? ` (+${e.contacto})` : "";
-  const ultimo = (await m.db.historial(e.contacto, 10)).filter((x) => x.autor === "contacto").at(-1)?.texto ?? "";
-  const aviso = `${quien}${numero} necesita una persona: ${motivo}. Último mensaje: "${ultimo.slice(0, 200)}"`;
+const quienEs = (e: Evento) => `${e.nombre || "Un cliente"}${/^\d+$/.test(e.contacto) ? ` (+${e.contacto})` : ""}`;
+
+async function mandarAviso(m: Mundo, texto: string): Promise<void> {
   for (const n of m.ajustes.avisos) {
     try {
-      await m.wa.aviso(n, aviso);
+      await m.wa.aviso(n, texto);
     } catch (err) {
       console.error("[whatsapp] No se pudo avisar al equipo:", err);
     }
   }
+}
+
+/** Le cuenta al equipo que alguien escribió: una vez por conversación, no por cada mensaje. */
+async function avisarQueEscribieron(m: Mundo, e: Evento): Promise<void> {
+  const historial = await m.db.historial(e.contacto, 30);
+  const i = historial.findIndex((x) => x.id === e.id);
+  if (i < 0) return;
+  const desde = Date.parse(historial[i].creado_en) - CONVERSACION_NUEVA_MS;
+  if (historial.slice(0, i).some((x) => x.autor !== "agente" && Date.parse(x.creado_en) > desde)) return;
+  await mandarAviso(m, `${quienEs(e)} le escribió a Fraganti: "${historial[i].texto.slice(0, 200)}"`);
+}
+
+/** Avisa al equipo que hace falta una persona. El agente sigue contestando hasta que alguien entre al chat. Devuelve si avisó. */
+async function avisarEquipo(m: Mundo, e: Evento, motivo: string, urgente = false): Promise<boolean> {
+  const antes = (await m.db.chat(e.contacto)).avisado_en;
+  if (!urgente && antes && m.ahora().getTime() - Date.parse(antes) < ENTRE_AVISOS_MS) return false;
+  await m.db.actualizarChat(e.contacto, { avisado_en: m.ahora().toISOString() });
+  const ultimo = (await m.db.historial(e.contacto, 10)).filter((x) => x.autor === "contacto").at(-1)?.texto ?? "";
+  await mandarAviso(m, `${quienEs(e)} necesita una persona: ${motivo}. Último mensaje: "${ultimo.slice(0, 200)}"`);
   return true;
 }
 
 export async function atender(m: Mundo, e: Evento): Promise<void> {
   const { db, wa, ajustes } = m;
   const esEquipo = ajustes.equipo.includes(e.contacto);
-  if (!esEquipo && (ajustes.ignorados.includes(e.contacto) || !atiendeClientes(m, e.contacto))) return;
+  if (!esEquipo && ajustes.ignorados.includes(e.contacto)) return;
+  // Aunque el agente esté apagado o ya haya una persona en el chat.
+  if (!esEquipo) await avisarQueEscribieron(m, e).catch((err) => console.error("[whatsapp] Falló el aviso de mensaje nuevo:", err));
+  if (!esEquipo && !atiendeClientes(m, e.contacto)) return;
 
   /** ¿Sigue siendo el último mensaje del chat? Si llegó otro, ese se encarga de contestar todo junto. */
   const vigente = async () => (await db.historial(e.contacto, 1))[0]?.id === e.id;

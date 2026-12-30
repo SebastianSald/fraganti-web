@@ -20,7 +20,7 @@ Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.
 | `WHATSAPP_WEBHOOK_SECRETO` | El secreto del webhook del paso 4 |
 | `SUPABASE_SERVICE_ROLE_KEY` | Llave secreta de Supabase (`sb_secret_…`, o la antigua `service_role`). Nunca con el prefijo `VITE_` |
 | `WHATSAPP_EQUIPO` | Celulares que registran ventas, separados por comas |
-| `WHATSAPP_AVISOS` | Celulares que reciben el aviso cuando un cliente necesita una persona |
+| `WHATSAPP_AVISOS` | Celulares que reciben un aviso cuando un cliente escribe (uno por conversación: se repite tras 30 minutos de silencio) y cuando necesita una persona |
 | `WHATSAPP_PRUEBAS` | Opcional. Celulares que prueban el agente de clientes aunque esté apagado |
 | `WHATSAPP_IGNORADOS` | Opcional. Celulares a los que nunca contesta (familia, proveedores) |
 | `AGENTE_CLIENTES` | `apagado` (por defecto), `siempre` (a cualquier hora, lo que quiere la tienda) o `fuera_de_horario` |
