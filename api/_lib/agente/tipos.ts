@@ -31,15 +31,20 @@ export interface MensajeGuardado { id: string; autor: "contacto" | "agente" | "p
 
 export type TipoMovimiento = "venta" | "entrada" | "ajuste";
 
+/** Algo que todavía no está en la página y se crea al guardar la llegada. */
+export interface Nuevo { nombre: string; ml: number; precio: string; genero: string }
+
 export interface Linea {
   tipo: TipoMovimiento;
-  perfumeId: number;
+  /** null = perfume nuevo, se crea con los datos de `nuevo`. */
+  perfumeId: number | null;
   /** "completo:<id>", "decant5" o "decant10", igual que en la tienda. */
   formato: string;
   nombre: string;
   cantidad: number;
   /** Pesos por unidad. Solo importa en las ventas. */
   precio: number;
+  nuevo?: Nuevo;
 }
 
 /** Movimiento del equipo que espera un "sí". */

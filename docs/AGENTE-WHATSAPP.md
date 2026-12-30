@@ -3,6 +3,7 @@
 Contesta desde el mismo número de la tienda, sin dejar de usar la app de WhatsApp Business.
 
 - **Al equipo** (`WHATSAPP_EQUIPO`) le registra ventas, llegadas y ajustes, y le responde cuánto queda o cuánto se vendió. Siempre muestra un resumen y espera un "sí" antes de guardar.
+  - También añade lo que no existe: un perfume nuevo, otro tamaño de frasco o un decant (5 o 10 ml). Los frascos salen en el Catálogo y los decants en Decants. Si falta el tamaño, la cantidad o el precio, lo pregunta. "deshacer" lo quita. La foto, las notas y el género se ponen en `/admin`. Necesita la migración `20261230000000_agente_whatsapp_nuevos.sql`.
 - **A los clientes** les recomienda, les da precios y les toma el pedido. Cuando hay pagos, envíos, descuentos, reclamos, fotos o dudas le avisa al equipo, y sigue atendiendo mientras alguien llega. Viene **apagado**.
 
 Las respuestas automáticas de la app (bienvenida y ausencia) no se tocan.

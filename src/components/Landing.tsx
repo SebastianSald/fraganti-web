@@ -224,13 +224,20 @@ function ProductCard({
           aria-label={`Ver detalles de ${product.name}`}
           className="product-image-container relative block w-full aspect-[4/5] mb-3 sm:mb-5 bg-[#1D1C1A] rounded-[2px] overflow-hidden"
         >
-          <img
-            src={resolverImagen(imagenActual)}
-            alt={product.name}
-            loading={delay < 450 ? "eager" : "lazy"}
-            decoding="async"
-            className={`w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
-          />
+          {imagenActual ? (
+            <img
+              src={resolverImagen(imagenActual)}
+              alt={product.name}
+              loading={delay < 450 ? "eager" : "lazy"}
+              decoding="async"
+              className={`w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
+            />
+          ) : (
+            // Recién añadido por WhatsApp: sale con la huella hasta que se le suba la foto.
+            <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+              <span className="fr-huella block w-[34%] aspect-[3/5] text-[#5E5A53]" />
+            </span>
+          )}
           {enOferta && !agotado && preciosDeTemporadaVigentes() ? (
             <span className="fr-label absolute top-3 left-3 bg-[var(--fr-oferta)] !text-[#121211] pl-1.5 pr-2 py-0.5 rounded-[2px] inline-flex items-center gap-1">
               <MonoRegalo size={16} /> Precio de temporada
@@ -255,9 +262,11 @@ function ProductCard({
 
         <div className="flex flex-col flex-grow">
           <div className="flex items-center gap-2 mb-2 sm:mb-2.5 min-w-0">
-            <span className="border border-[#9AA684] text-[#9AA684] text-[11px] sm:text-[12px] leading-none px-2 py-1 rounded-[2px] truncate" style={{ fontStretch: "85%", fontWeight: 500 }}>
-              {product.family}
-            </span>
+            {product.family && (
+              <span className="border border-[#9AA684] text-[#9AA684] text-[11px] sm:text-[12px] leading-none px-2 py-1 rounded-[2px] truncate" style={{ fontStretch: "85%", fontWeight: 500 }}>
+                {product.family}
+              </span>
+            )}
             {product.concentracion && <span className="fr-label hidden sm:inline">{product.concentracion}</span>}
           </div>
           <h3 className="font-serif text-[16px] sm:text-[20px] leading-snug text-[#ECE6DA] mb-1" style={{ fontStretch: "112%" }}>

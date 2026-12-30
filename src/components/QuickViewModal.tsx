@@ -213,18 +213,20 @@ export function QuickViewModal({ product, preferirDecant = false, catalogo, onAb
                   AGOTADO
                 </span>
               )}
-              <img
-                src={resolverImagen(imagenActual)}
-                alt={product.name}
-                className={`absolute inset-0 w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
-              />
+              {imagenActual && (
+                <img
+                  src={resolverImagen(imagenActual)}
+                  alt={product.name}
+                  className={`absolute inset-0 w-full h-full object-cover ${agotado ? "grayscale" : ""}`}
+                />
+              )}
             </div>
           </div>
 
           {/* Details */}
           <div className="p-6 sm:p-8 md:p-10 flex flex-col">
             <span className="text-[#B89250] text-xs font-semibold tracking-widest uppercase mb-2 pr-28 md:pr-0">
-              {product.family}{product.concentracion ? ` · ${product.concentracion}` : ""} · {product.genero}
+              {[product.family, product.concentracion, product.genero].filter(Boolean).join(" · ")}
             </span>
             <h2 id="detalle-perfume-titulo" className="font-serif text-3xl md:text-4xl leading-tight text-[#1A1A1A] mb-1">{product.name}</h2>
             {product.inspiradoEn && (
