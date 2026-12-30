@@ -340,11 +340,15 @@ export function MonoRegalo({ size = 40, className = "" }: { size?: number; class
   );
 }
 
-/** Días que faltan para Nochebuena (24 de diciembre), en hora de Colombia. */
+/**
+ * Días que faltan para la Nochebuena de esta temporada, en hora de Colombia.
+ * El año sale de TEMPORADA_NAVIDAD: así en enero da negativo (ya pasó) y no
+ * empieza a contar para la del año siguiente.
+ */
 export function diasParaNochebuena(hoy: string = hoyEnColombia()): number {
   const [a, m, d] = hoy.split("-").map(Number);
   const hoyUtc = Date.UTC(a, m - 1, d);
-  const nochebuena = Date.UTC(a, 11, 24);
+  const nochebuena = Date.UTC(Number(TEMPORADA_NAVIDAD.desde.slice(0, 4)), 11, 24);
   return Math.round((nochebuena - hoyUtc) / 86400000);
 }
 
