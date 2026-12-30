@@ -16,6 +16,7 @@ import { loadResenas, resumenResenas, type Resena } from "../data/resenas";
 import { PREGUNTAS_FRECUENTES } from "../data/preguntasFrecuentes";
 import { CartDrawer } from "./CartDrawer";
 import { QuickViewModal } from "./QuickViewModal";
+import { SeccionMomentos } from "./Momentos";
 import { AsesorChat } from "./AsesorChat";
 import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
@@ -718,6 +719,17 @@ export function Landing() {
     }, 50);
   };
 
+  // Sección "¿Para qué momento lo quieres?": filtra el catálogo por las familias de ese momento.
+  const frascosDisponiblesDe = (familias: string[]) =>
+    PRODUCTS.filter((p) => !sinStock(frascosDe(p)) && familias.some((f) => p.familias.includes(f))).length;
+  const filtrarPorMomento = (familias: string[]) => {
+    limpiarFiltros();
+    setFiltroFamilias(familias);
+    setTimeout(() => {
+      document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
+    }, 50);
+  };
+
   const resumenGoogle = React.useMemo(() => resumenResenas(RESENAS), [RESENAS]);
 
   // Foto de la portada: el último perfume que se haya subido con foto y que tenga stock.
@@ -1398,8 +1410,10 @@ export function Landing() {
         )}
       </section>
 
-      {/* POR QUÉ NOS ELIGEN — después del catálogo, para que el catálogo quede arriba */}
+      {/* ELEGIR POR MOMENTO Y POR QUÉ NOS ELIGEN — después del catálogo, para que el catálogo quede arriba */}
       <section className="relative overflow-hidden bg-[#121211]">
+        <SeccionMomentos cuantos={frascosDisponiblesDe} onElegir={filtrarPorMomento} />
+
         {/* Por qué nos eligen — tres razones, sin adornos */}
         <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
           <ul className="max-w-[1240px] mx-auto px-6 lg:px-12 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-14">
