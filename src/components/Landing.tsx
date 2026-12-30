@@ -19,6 +19,7 @@ import { QuickViewModal } from "./QuickViewModal";
 import { AsesorChat } from "./AsesorChat";
 import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
+import { RelojAnoNuevo, esTiempoDeAnoNuevo } from "./RelojAnoNuevo";
 import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, diasParaNochebuena, CuentaRegresivaEspecial, CuentaRegresivaSencilla, estiloContador, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
 /** Precio de referencia para ordenar por precio: el más bajo entre todas las variantes que el perfume ofrezca. */
@@ -1049,7 +1050,9 @@ export function Landing() {
                 <h1 className="fr-display text-[#ECE6DA]">
                   Regala una <br className="hidden sm:block" />huella.
                 </h1>
-                {estiloContador() === "especial" ? (
+                {esTiempoDeAnoNuevo() ? (
+                  <RelojAnoNuevo className="mt-8 max-w-[34rem]" />
+                ) : estiloContador() === "especial" ? (
                   <CuentaRegresivaEspecial dias={diasParaNochebuena()} className="mt-8 max-w-[34rem]" />
                 ) : (
                   <CuentaRegresivaSencilla dias={diasParaNochebuena()} className="mt-6" />
