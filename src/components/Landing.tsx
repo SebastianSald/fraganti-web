@@ -2,13 +2,13 @@ import React, { useState, useEffect, useRef } from "react";
 import { 
   Menu, X, Search, ShoppingBag, ChevronRight, Phone, 
   MessageCircle, ArrowDown, MapPin, Clock, 
-  Instagram, Check, Droplets, Star, SlidersHorizontal, Tag, User
+  Instagram, Check, Star, SlidersHorizontal, Tag, User
 } from "lucide-react";
 import { useCliente } from "../context/ClienteContext";
 import {
   loadPerfumes, FAMILIAS_CATALOGO, GENEROS_CATALOGO, CONCENTRACIONES_CATALOGO,
-  variantesOfrecidas, perfumeAgotado, primeraVarianteDisponible, resolverImagen,
-  formatoEnOferta, perfumeEnOferta, porcentajeDescuento, rutaPerfume, idPerfumeDesdeRuta, idPerfumeDesdeUbicacion,
+  variantesOfrecidas, perfumeAgotado, resolverImagen,
+  formatoEnOferta, porcentajeDescuento, rutaPerfume, idPerfumeDesdeRuta, idPerfumeDesdeUbicacion,
   type Perfume, type Variante, type Genero,
 } from "../data/perfumes";
 import { useCart, parsePrecioCOP, formatearCOP } from "../context/CartContext";
@@ -20,11 +20,19 @@ import { AsesorChat } from "./AsesorChat";
 import { buscarPerfumes } from "../lib/busqueda";
 import { acordeDeNota, ACORDES } from "../data/notas";
 import { RelojAnoNuevo, esTiempoDeAnoNuevo } from "./RelojAnoNuevo";
-import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, IlustracionRegalos, IlustracionDecant, IlustracionFrasco, diasParaNochebuena, CuentaRegresivaEspecial, CuentaRegresivaSencilla, estiloContador, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
+import { GuirnaldaNavidad, LucesNavidad, EsferaColgante, EstilosNavidad, MonoRegalo, diasParaNochebuena, CuentaRegresivaEspecial, CuentaRegresivaSencilla, estiloContador, esTemporadaNavidad, preciosDeTemporadaVigentes, NAVIDAD } from "./Navidad";
 
-/** Precio de referencia para ordenar por precio: el más bajo entre todas las variantes que el perfume ofrezca. */
+// El catálogo muestra solo frascos completos y la sección Decants solo decants:
+// las dos listas salen de los mismos perfumes, pero nunca se mezclan en pantalla.
+const frascosDe = (p: Perfume) => variantesOfrecidas(p).filter((v) => !v.esDecant);
+const decantsDe = (p: Perfume) => variantesOfrecidas(p).filter((v) => v.esDecant);
+const sinStock = (variantes: Variante[]) => variantes.every((v) => v.info.stock <= 0);
+/** Perfumes que se venden únicamente en decant: no van en el catálogo de frascos. */
+const esSoloDecant = (p: Perfume) => frascosDe(p).length === 0 && decantsDe(p).length > 0;
+
+/** Precio de referencia para ordenar por precio: el del frasco completo más barato. */
 function precioReferencia(p: Perfume): number {
-  const variantes = variantesOfrecidas(p);
+  const variantes = frascosDe(p);
   if (variantes.length === 0) return Number.POSITIVE_INFINITY;
   const precios = variantes.map((v) => parsePrecioCOP(v.info.precio)).filter((n) => n > 0);
   return precios.length > 0 ? Math.min(...precios) : Number.POSITIVE_INFINITY;
@@ -72,73 +80,6 @@ const CONTACT = {
 function linkWhatsApp(mensaje = "Hola Fraganti, quiero asesoría para elegir un perfume.") {
   const numero = CONTACT.whatsappNumber.replace(/[^\d]/g, "");
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
-}
-
-/**
- * Guía de regalos de temporada, después del catálogo: una cinta cobre con su
- * moño y tres ideas para regalar. Solo sale en temporada. La cuenta regresiva
- * vive en la portada (ver CuentaRegresivaEspecial en Navidad.tsx).
- */
-function FranjaRegalos({ preciosDeTemporada, onPrecios }: { preciosDeTemporada: boolean; onPrecios: () => void }) {
-  const ideas: { titulo: string; texto: string; accion: React.ReactNode; dibujo: React.ReactNode }[] = [
-    {
-      titulo: "¿No sabes cuál regalar?",
-      dibujo: <IlustracionRegalos className="w-full h-full" />,
-      texto: "Cuéntanos cómo es la persona, qué le gusta y tu presupuesto. Te proponemos dos o tres opciones.",
-      accion: (
-        <a href={linkWhatsApp("Hola Fraganti, quiero regalar un perfume y me gustaría que me ayudaran a elegir.")} target="_blank" rel="noopener noreferrer" className="fr-link text-sm">
-          Pedir una recomendación
-        </a>
-      ),
-    },
-    {
-      titulo: "Un detalle para descubrir",
-      dibujo: <IlustracionDecant className="w-full h-full" />,
-      texto: "Un decant de 5 o 10 ml del frasco sellado: perfecto para el amigo secreto o para acompañar otro regalo.",
-      accion: <a href="#decants" className="fr-link text-sm">Ver decants</a>,
-    },
-    preciosDeTemporada
-      ? {
-          titulo: "Precios de temporada",
-          dibujo: <IlustracionFrasco className="w-full h-full" />,
-          texto: "Perfumes seleccionados con precio especial hasta el 6 de enero. Después vuelven a su precio normal.",
-          accion: <button type="button" onClick={onPrecios} className="fr-link text-sm">Ver los de precio especial</button>,
-        }
-      : {
-          titulo: "Llega a tiempo",
-          dibujo: <IlustracionRegalos className="w-full h-full" />,
-          texto: "Envíos a toda Colombia en 24 a 48 horas, o ven a olerlos a la tienda en Caucasia.",
-          accion: <a href="#coleccion" className="fr-link text-sm">Ver catálogo</a>,
-        },
-  ];
-  return (
-    <div className="relative z-[1] border-t border-[#2F2E2B] bg-[#161614]">
-      <LucesNavidad destellos={4} />
-      {/* La cinta cobre de lado a lado, con el moño en el centro */}
-      <div aria-hidden="true" className="absolute left-0 right-0 top-0 -translate-y-1/2">
-        <div className="h-[9px] border-y" style={{ borderColor: NAVIDAD.cobre, background: "#8E6440" }} />
-        <MonoRegalo size={92} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[45%]" />
-      </div>
-      <div className="max-w-[1240px] mx-auto px-6 lg:px-12 relative pt-16 pb-12 md:pt-20 md:pb-14">
-        <p className="fr-label text-center mb-2">Guía de regalos</p>
-        <h2 className="text-center text-[#ECE6DA] text-[22px] md:text-[26px]" style={{ fontStretch: "112%", fontWeight: 600 }}>
-          Ideas para regalar esta Navidad
-        </h2>
-        <ul className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#2F2E2B] border border-[#2F2E2B] rounded-[2px] overflow-hidden">
-          {ideas.map((idea) => (
-            <li key={idea.titulo} className="bg-[#161614]/95 p-6 md:p-7 flex flex-col gap-2">
-              <div className="h-[112px] md:h-[128px] -mx-2 mb-3 rounded-[2px] bg-[#1D1C1A] flex items-end justify-center px-4 pt-3">
-                <div className="h-full aspect-[16/11]">{idea.dibujo}</div>
-              </div>
-              <h3 className="text-[16px] text-[#ECE6DA]" style={{ fontStretch: "112%", fontWeight: 600 }}>{idea.titulo}</h3>
-              <p className="text-[14.5px] text-[#8B867C] leading-relaxed flex-1">{idea.texto}</p>
-              <div className="mt-2">{idea.accion}</div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
 }
 
 function FacebookIcon({ size = 18 }: { size?: number }) {
@@ -223,22 +164,21 @@ function ProductCard({
   product: Perfume;
   delay: number;
   onQuickView: () => void;
-  /** Si está activo, esta tarjeta solo muestra y permite elegir decants — sin precios ni opción de frasco completo. */
+  /** true en la sección Decants (solo decants); false en el catálogo (solo frascos completos). */
   soloDecants: boolean;
   /** Se llama al hacer clic en "Inspirado en X" — filtra la colección por esa inspiración. */
   onInspiradoClick: (inspirado: string) => void;
 }) {
-  const todasVariantes = variantesOfrecidas(product);
-  const variantesVisibles = soloDecants ? todasVariantes.filter((v) => v.esDecant) : todasVariantes;
-  const agotado = perfumeAgotado(product);
-  const enOferta = perfumeEnOferta(product);
+  const variantesVisibles = soloDecants ? decantsDe(product) : frascosDe(product);
+  const agotado = sinStock(variantesVisibles);
+  const enOferta = variantesVisibles.some((v) => formatoEnOferta(v.info));
   const { addToCart } = useCart();
   const [agregado, setAgregado] = useState(false);
   const [selected, setSelected] = useState<Variante | null>(
     () => variantesVisibles.find((v) => v.info.stock > 0) ?? variantesVisibles[0] ?? null
   );
 
-  // Si cambia el modo "Solo Decants" (o el producto), y la variante elegida
+  // Si cambia el producto, y la variante elegida
   // ya no está entre las visibles, se reelige automáticamente una válida.
   useEffect(() => {
     setSelected((actual) => {
@@ -333,7 +273,7 @@ function ProductCard({
           )}
           <p className="text-[#8B867C] text-[13px] sm:text-[15px] mb-3 sm:mb-4 flex-grow line-clamp-2">{product.notasCorta || product.familias.slice(0, 2).join(", ").toLowerCase()}</p>
 
-          {/* Selector de variante: solo se muestran las que el negocio ofrece (y, en modo Solo Decants, solo decants) */}
+          {/* Selector de variante: solo frascos en el catálogo, solo decants en la sección Decants */}
           {variantesVisibles.length > 0 && (
             <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-3 sm:mb-4">
               {variantesVisibles.map((variante) => {
@@ -415,7 +355,7 @@ export function Landing() {
   const [filtroConcentraciones, setFiltroConcentraciones] = useState<string[]>([]);
   const [filtroAromas, setFiltroAromas] = useState<string[]>([]);
   const [filtroInspirados, setFiltroInspirados] = useState<string[]>([]);
-  const [soloDecants, setSoloDecants] = useState(false);
+  const [mostrarTodosLosDecants, setMostrarTodosLosDecants] = useState(false);
   const [soloOfertas, setSoloOfertas] = useState(false);
   // Temporada navideña: se enciende y se apaga sola según la fecha (ver Navidad.tsx).
   const navidad = React.useMemo(() => esTemporadaNavidad(), []);
@@ -432,6 +372,8 @@ export function Landing() {
   // para que cada perfume tenga un link propio que se puede compartir.
   const [quickViewId, setQuickViewId] = useState<number | null>(() => idPerfumeDesdeUbicacion(window.location));
   const [PRODUCTS, setPRODUCTS] = useState<Perfume[]>([]);
+  // Si se abrió desde la sección Decants, el detalle llega con el decant ya elegido.
+  const [detalleEnDecant, setDetalleEnDecant] = useState(false);
   const quickViewProduct = PRODUCTS.find(p => p.id === quickViewId) ?? null;
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { cantidadTotal, sincronizarConCatalogo } = useCart();
@@ -459,7 +401,8 @@ export function Landing() {
   // ---------------------------------------------------------------------------
   const abrioDesdeLaTienda = useRef(false);
 
-  const abrirPerfume = (id: number) => {
+  const abrirPerfume = (id: number, enDecant = false) => {
+    setDetalleEnDecant(enDecant);
     const perfume = PRODUCTS.find((p) => p.id === id);
     if (perfume) {
       const ruta = rutaPerfume(perfume);
@@ -572,7 +515,7 @@ export function Landing() {
   const toggleEnLista = <T,>(lista: T[], valor: T): T[] =>
     lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor];
 
-  const hayFiltrosActivos = filtroFamilias.length > 0 || filtroGeneros.length > 0 || filtroConcentraciones.length > 0 || filtroAromas.length > 0 || filtroInspirados.length > 0 || soloDecants || soloOfertas || searchTerm.trim() !== "";
+  const hayFiltrosActivos = filtroFamilias.length > 0 || filtroGeneros.length > 0 || filtroConcentraciones.length > 0 || filtroAromas.length > 0 || filtroInspirados.length > 0 || soloOfertas || searchTerm.trim() !== "";
 
   // Resumen de todos los filtros activos, como etiquetas individuales que se pueden quitar una por una.
   const chipsActivos = React.useMemo(() => {
@@ -583,10 +526,9 @@ export function Landing() {
     filtroConcentraciones.forEach((c) => chips.push({ key: `concentracion-${c}`, label: c, onQuitar: () => setFiltroConcentraciones((prev) => prev.filter((x) => x !== c)) }));
     filtroAromas.forEach((a) => chips.push({ key: `aroma-${a}`, label: a, onQuitar: () => setFiltroAromas((prev) => prev.filter((x) => x !== a)) }));
     filtroInspirados.forEach((i) => chips.push({ key: `inspirado-${i}`, label: `Inspirado en ${i}`, onQuitar: () => setFiltroInspirados((prev) => prev.filter((x) => x !== i)) }));
-    if (soloDecants) chips.push({ key: "decants", label: "Solo Decants", onQuitar: () => setSoloDecants(false) });
     if (soloOfertas) chips.push({ key: "ofertas", label: preciosDeTemporada ? "Precios de temporada" : "En Oferta", onQuitar: () => setSoloOfertas(false) });
     return chips;
-  }, [searchTerm, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloDecants, soloOfertas]);
+  }, [searchTerm, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloOfertas]);
 
   const limpiarFiltros = () => {
     setSearchTerm("");
@@ -595,7 +537,6 @@ export function Landing() {
     setFiltroConcentraciones([]);
     setFiltroAromas([]);
     setFiltroInspirados([]);
-    setSoloDecants(false);
     setSoloOfertas(false);
     setOrden("relevancia");
   };
@@ -605,7 +546,7 @@ export function Landing() {
   // notas parecidas. El resultado trae su propio orden (lo más parecido primero).
   const resultadoBusqueda = React.useMemo(() => buscarPerfumes(searchTerm, PRODUCTS), [searchTerm, PRODUCTS]);
 
-  const filteredProducts = React.useMemo(() => {
+  const resultados = React.useMemo(() => {
     let lista = PRODUCTS;
     const buscando = resultadoBusqueda.tipo !== "vacia";
     const posicionEnBusqueda = new Map(resultadoBusqueda.perfumes.map((p, i) => [p.id, i]));
@@ -644,12 +585,8 @@ export function Landing() {
       lista = lista.filter((p) => filtroInspirados.includes((p.inspiradoEn || "").trim()));
     }
 
-    if (soloDecants) {
-      lista = lista.filter((p) => p.formatos.decant5.disponible || p.formatos.decant10.disponible);
-    }
-
     if (soloOfertas) {
-      lista = lista.filter((p) => perfumeEnOferta(p));
+      lista = lista.filter((p) => frascosDe(p).some((v) => formatoEnOferta(v.info)));
     }
 
     const ordenada = [...lista];
@@ -684,10 +621,16 @@ export function Landing() {
 
     // Sin importar el orden elegido: los agotados nunca se muestran de primeros.
     // A medida que un perfume se agota, va bajando solo hasta el final de la lista.
-    ordenada.sort((a, b) => (perfumeAgotado(a) ? 1 : 0) - (perfumeAgotado(b) ? 1 : 0));
+    ordenada.sort((a, b) => Number(sinStock(frascosDe(a))) - Number(sinStock(frascosDe(b))));
 
     return ordenada;
-  }, [PRODUCTS, resultadoBusqueda, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloDecants, soloOfertas, orden, ordenAleatorioIndex]);
+  }, [PRODUCTS, resultadoBusqueda, filtroFamilias, filtroGeneros, filtroConcentraciones, filtroAromas, filtroInspirados, soloOfertas, orden, ordenAleatorioIndex]);
+
+  // El catálogo es solo de frascos completos.
+  const filteredProducts = React.useMemo(() => resultados.filter((p) => !esSoloDecant(p)), [resultados]);
+  // Si lo que busca el cliente solo se vende en decant, se le avisa con un link
+  // en vez de decirle que no existe.
+  const encontradosSoloEnDecant = hayFiltrosActivos ? resultados.filter(esSoloDecant) : [];
 
   // De entrada solo se muestra un adelanto del catálogo (más liviano de cargar).
   // Apenas hay una búsqueda o un filtro activo, o el cliente pide ver todo, se muestran todos los resultados.
@@ -698,7 +641,9 @@ export function Landing() {
 
   // Perfumes que sí se venden en decant (5ml o 10ml) — para la sección de Decants.
   const productosConDecants = React.useMemo(
-    () => PRODUCTS.filter((p) => p.formatos.decant5.disponible || p.formatos.decant10.disponible),
+    () => PRODUCTS
+      .filter((p) => decantsDe(p).length > 0)
+      .sort((a, b) => Number(sinStock(decantsDe(a))) - Number(sinStock(decantsDe(b)))),
     [PRODUCTS]
   );
 
@@ -762,14 +707,6 @@ export function Landing() {
     return () => window.removeEventListener("hashchange", onHash);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [PRODUCTS.length > 0]);
-
-  const irADecants = () => {
-    limpiarFiltros();
-    setSoloDecants(true);
-    setTimeout(() => {
-      document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" });
-    }, 50);
-  };
 
   // Al hacer clic en "Inspirado en X" (tarjeta o vista rápida), filtra la colección por esa inspiración.
   const filtrarPorInspirado = (inspirado: string) => {
@@ -1139,7 +1076,7 @@ export function Landing() {
             </div>
           </FadeIn>
 
-          <AsesorChat productos={PRODUCTS} onAbrir={abrirPerfume} />
+          <AsesorChat productos={PRODUCTS} onAbrir={(id) => abrirPerfume(id)} />
         </div>
       </section>
 
@@ -1198,23 +1135,23 @@ export function Landing() {
               </div>
             )}
 
-            {/* Un solo botón de entrada a todos los filtros — familia, género, presentación y notas */}
+            {/* Un solo botón de entrada a todos los filtros — familia, género, precio y notas */}
             <button
               onClick={() => setPanelFiltrosAbierto((v) => !v)}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-[2px] text-sm border transition-colors duration-200 ${
-                panelFiltrosAbierto || filtroFamilias.length > 0 || filtroGeneros.length > 0 || filtroConcentraciones.length > 0 || filtroAromas.length > 0 || filtroInspirados.length > 0 || soloDecants || soloOfertas
+                panelFiltrosAbierto || filtroFamilias.length > 0 || filtroGeneros.length > 0 || filtroConcentraciones.length > 0 || filtroAromas.length > 0 || filtroInspirados.length > 0 || soloOfertas
                 ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
                 : "bg-transparent text-[#8B867C] border-[#2F2E2B] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
               }`}
             >
               <SlidersHorizontal size={14} />
               Filtros
-              {(filtroFamilias.length + filtroGeneros.length + filtroConcentraciones.length + filtroAromas.length + filtroInspirados.length + Number(soloDecants) + Number(soloOfertas)) > 0 &&
-                ` (${filtroFamilias.length + filtroGeneros.length + filtroConcentraciones.length + filtroAromas.length + filtroInspirados.length + Number(soloDecants) + Number(soloOfertas)})`}
+              {(filtroFamilias.length + filtroGeneros.length + filtroConcentraciones.length + filtroAromas.length + filtroInspirados.length + Number(soloOfertas)) > 0 &&
+                ` (${filtroFamilias.length + filtroGeneros.length + filtroConcentraciones.length + filtroAromas.length + filtroInspirados.length + Number(soloOfertas)})`}
               <ChevronRight size={14} className={`transition-transform duration-200 ${panelFiltrosAbierto ? "rotate-90" : ""}`} />
             </button>
 
-            {/* Panel de filtros: familia, género, presentación y notas — agrupados y rotulados, no palabras sueltas */}
+            {/* Panel de filtros: familia, género, precio y notas — agrupados y rotulados, no palabras sueltas */}
             {panelFiltrosAbierto && (
               <div className="w-full max-w-3xl bg-[#1D1C1A] border border-[#2F2E2B] rounded-[2px] p-6 md:p-8 mt-4 text-left">
                 <p className="text-[11px] text-[#8B867C] mb-5 -mt-1">
@@ -1281,18 +1218,8 @@ export function Landing() {
                   </div>
 
                   <div>
-                    <span className="fr-label block !text-[#9AA684] mb-2.5">Presentación</span>
+                    <span className="fr-label block !text-[#9AA684] mb-2.5">Precio</span>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => setSoloDecants((v) => !v)}
-                        className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors flex items-center gap-1.5 ${
-                          soloDecants
-                          ? "bg-[#ECE6DA] text-[#121211] border-[#ECE6DA]"
-                          : "border-[#2F2E2B] text-[#8B867C] hover:border-[#ECE6DA] hover:text-[#ECE6DA]"
-                        }`}
-                      >
-                        <Droplets size={12} /> Solo Decants
-                      </button>
                       <button
                         onClick={() => setSoloOfertas((v) => !v)}
                         className={`px-4 py-1.5 rounded-[2px] text-xs border transition-colors flex items-center gap-1.5 ${
@@ -1401,6 +1328,20 @@ export function Landing() {
           </p>
         )}
 
+        {encontradosSoloEnDecant.length > 0 && (
+          <p className="mb-8 -mt-4 max-w-2xl border-l-2 border-[#9AA684] pl-4 text-[15px] text-[#D9D1C3]">
+            Solo en decant:{" "}
+            {encontradosSoloEnDecant.map((p, i) => (
+              <React.Fragment key={p.id}>
+                {i > 0 && ", "}
+                <button type="button" onClick={() => abrirPerfume(p.id, true)} className="text-[#ECE6DA] underline decoration-[#9AA684] underline-offset-4 hover:text-[#9AA684]">
+                  {p.name.trim()}
+                </button>
+              </React.Fragment>
+            ))}
+          </p>
+        )}
+
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-10 sm:gap-y-14">
           {productosAMostrar.map((product, index) => (
             <ProductCard
@@ -1410,7 +1351,7 @@ export function Landing() {
               // y los últimos perfumes tardaban varios segundos en aparecer.
               delay={(index % 6) * 70}
               onQuickView={() => abrirPerfume(product.id)}
-              soloDecants={soloDecants}
+              soloDecants={false}
               onInspiradoClick={filtrarPorInspirado}
             />
           ))}
@@ -1441,7 +1382,7 @@ export function Landing() {
           </div>
         )}
 
-        {filteredProducts.length === 0 && (
+        {filteredProducts.length === 0 && encontradosSoloEnDecant.length === 0 && (
           <div className="text-center py-20 text-[#8B867C]">
             {soloOfertas && !searchTerm.trim() ? (
               <p>En este momento no hay perfumes en oferta. Vuelve pronto.</p>
@@ -1457,10 +1398,8 @@ export function Landing() {
         )}
       </section>
 
-      {/* GUÍA DE REGALOS (temporada) Y POR QUÉ NOS ELIGEN — después del catálogo, para que el catálogo quede arriba */}
+      {/* POR QUÉ NOS ELIGEN — después del catálogo, para que el catálogo quede arriba */}
       <section className="relative overflow-hidden bg-[#121211]">
-        {navidad && <FranjaRegalos preciosDeTemporada={preciosDeTemporada} onPrecios={irATemporada} />}
-
         {/* Por qué nos eligen — tres razones, sin adornos */}
         <div className="relative bg-[#0A0A09] border-t border-[#2F2E2B]">
           <ul className="max-w-[1240px] mx-auto px-6 lg:px-12 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-14">
@@ -1505,38 +1444,26 @@ export function Landing() {
 
           {/* Vitrina real de perfumes disponibles en decant */}
           {productosConDecants.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8 md:gap-x-6 mb-12">
-              {productosConDecants.slice(0, 8).map((p, index) => {
-                const key = (["decant5", "decant10"] as const).find((k) => p.formatos[k].disponible)!;
-                const info = p.formatos[key];
-                return (
-                  <FadeIn key={p.id} delay={index * 40}>
-                    <button onClick={() => abrirPerfume(p.id)} className="group fr-zoom w-full text-left">
-                      <div className="relative aspect-[4/5] rounded-[2px] overflow-hidden bg-[#1D1C1A] mb-3">
-                        <img
-                          src={resolverImagen(p.imagenAbierta || p.image)}
-                          alt={p.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="fr-label absolute top-2.5 left-2.5 bg-[#121211]/85 !text-[#ECE6DA] px-2 py-0.5 rounded-[2px]">
-                          {key === "decant5" ? "5 ml" : "10 ml"}
-                        </span>
-                      </div>
-                      <p className="text-[#ECE6DA] text-[15px] truncate group-hover:text-[#9AA684] transition-colors duration-200">{p.name}</p>
-                      <p className="fr-price text-[#8B867C] text-sm">{info.precio}</p>
-                    </button>
-                  </FadeIn>
-                );
-              })}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-10 mb-12">
+              {(mostrarTodosLosDecants ? productosConDecants : productosConDecants.slice(0, 8)).map((p, index) => (
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  delay={(index % 8) * 40}
+                  onQuickView={() => abrirPerfume(p.id, true)}
+                  soloDecants
+                  onInspiradoClick={filtrarPorInspirado}
+                />
+              ))}
             </div>
           ) : (
             <p className="text-[#8B867C] text-[15px] mb-12">Muy pronto verás aquí los decants disponibles.</p>
           )}
 
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-            <button onClick={irADecants} className="btn-primary">Ver todos los decants</button>
+            {!mostrarTodosLosDecants && productosConDecants.length > 8 && (
+              <button onClick={() => setMostrarTodosLosDecants(true)} className="btn-primary">Ver todos los decants ({productosConDecants.length})</button>
+            )}
             <p className="text-[#8B867C] text-sm flex items-center gap-2">
               Comparte tu decant y etiquétanos
               <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-[#ECE6DA] hover:text-[#9AA684] transition-colors duration-200"><Instagram size={14} /></a>
@@ -1893,7 +1820,7 @@ export function Landing() {
       </a>
 
       {/* QUICK VIEW MODAL — pirámide olfativa de Fragantica */}
-      <QuickViewModal product={quickViewProduct} catalogo={PRODUCTS} onAbrirPerfume={abrirPerfume} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
+      <QuickViewModal product={quickViewProduct} preferirDecant={detalleEnDecant} catalogo={PRODUCTS} onAbrirPerfume={abrirPerfume} onClose={cerrarPerfume} onInspiradoClick={filtrarPorInspirado} />
 
       {/* CARRITO */}
       <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} whatsappNumber={CONTACT.whatsappNumber} />
