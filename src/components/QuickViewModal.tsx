@@ -20,6 +20,8 @@ import { PiramideOlfativa } from "./PiramideOlfativa";
 
 interface QuickViewModalProps {
   product: Perfume | null;
+  /** Se abrió desde la sección Decants: llega con el decant elegido en vez del frasco. */
+  preferirDecant?: boolean;
   /** Todo el catálogo, para sugerir perfumes parecidos. */
   catalogo: Perfume[];
   /** Abre otro perfume (al tocar uno de los parecidos). */
@@ -65,7 +67,7 @@ function precioDesde(p: Perfume): string {
   return precios.length ? formatearCOP(Math.min(...precios)) : "";
 }
 
-export function QuickViewModal({ product, catalogo, onAbrirPerfume, onClose, onInspiradoClick }: QuickViewModalProps) {
+export function QuickViewModal({ product, preferirDecant = false, catalogo, onAbrirPerfume, onClose, onInspiradoClick }: QuickViewModalProps) {
   const [selected, setSelected] = useState<Variante | null>(null);
   const { addToCart } = useCart();
   const [agregado, setAgregado] = useState(false);
@@ -79,7 +81,10 @@ export function QuickViewModal({ product, catalogo, onAbrirPerfume, onClose, onI
 
   // Cada vez que se abre un producto distinto, preselecciona su primera variante con stock.
   useEffect(() => {
-    if (product) setSelected(primeraVarianteDisponible(product));
+    if (product) {
+      const decant = preferirDecant ? variantesOfrecidas(product).find((v) => v.esDecant && v.info.stock > 0) : undefined;
+      setSelected(decant ?? primeraVarianteDisponible(product));
+    }
     // Al pasar a un perfume parecido, el detalle vuelve arriba.
     panelRef.current?.scrollTo({ top: 0 });
     setAgregado(false);
