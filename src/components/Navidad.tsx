@@ -656,6 +656,34 @@ function HojaCalendario({ numero, unidad }: { numero: string; unidad: string }) 
 }
 
 /**
+ * Cada letra un poquito torcida, para que se vea temblorosa y hecha a mano.
+ * Las letras van agrupadas por palabra: el renglón solo puede saltar en los
+ * espacios, nunca en la mitad de una palabra.
+ */
+function LetrasTemblorosas({ texto }: { texto: string }) {
+  let i = 0;
+  return (
+    <>
+      {texto.split(" ").map((palabra, p) => (
+        <React.Fragment key={p}>
+          {p > 0 && " "}
+          <span className="fr-cal-palabra">
+            {Array.from(palabra).map((letra, l) => {
+              const n = i++;
+              return (
+                <span key={l} style={{ transform: `rotate(${[-3, 2, -1, 3, -2, 1][n % 6]}deg) translateY(${[0, -1, 1, 0, -2, 1][n % 6]}px)` }}>
+                  {letra}
+                </span>
+              );
+            })}
+          </span>
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
+
+/**
  * Cuenta regresiva especial: una hoja de calendario con el número de días y
  * la frase en letras caprichosas y temblorosas, sobre un fondo de noche con
  * nieve. Todo es dibujo propio, en los colores de la marca.
@@ -676,7 +704,9 @@ export function CuentaRegresivaEspecial({ dias, className = "" }: { dias: number
         .fr-cal-copo { animation: fr-cal-caer linear infinite; }
         .fr-cal-hoja { transform-origin: 50% 0; animation: fr-cal-mecer 6s ease-in-out infinite; }
         .fr-cal-letra { font-family: "Mountains of Christmas", "Archivo", serif; font-weight: 700; }
-        .fr-cal-tiembla > span { display: inline-block; }
+        .fr-cal-tiembla { text-wrap: balance; }
+        .fr-cal-palabra { display: inline-block; white-space: nowrap; }
+        .fr-cal-palabra > span { display: inline-block; }
         @media (prefers-reduced-motion: reduce) { .fr-cal-copo, .fr-cal-hoja { animation: none; } }
       `}</style>
       <Nieve />
@@ -685,12 +715,7 @@ export function CuentaRegresivaEspecial({ dias, className = "" }: { dias: number
         <div className="min-w-0">
           {f.numero && <p className="fr-cal-letra text-[22px] md:text-[28px] leading-none" style={{ color: NAVIDAD.miel }}>Cuenta regresiva</p>}
           <p className="fr-cal-letra fr-cal-tiembla text-[28px] md:text-[38px] leading-[1.05] text-[#ECE6DA] mt-1">
-            {/* Cada letra un poquito torcida, para que se vea temblorosa y hecha a mano */}
-            {Array.from(f.despues).map((letra, i) => (
-              <span key={i} style={{ transform: `rotate(${[-3, 2, -1, 3, -2, 1][i % 6]}deg) translateY(${[0, -1, 1, 0, -2, 1][i % 6]}px)` }}>
-                {letra === " " ? "\u00A0" : letra}
-              </span>
-            ))}
+            <LetrasTemblorosas texto={f.despues} />
           </p>
           <Rizo className="mt-2 w-[150px] md:w-[190px] h-auto" />
         </div>
