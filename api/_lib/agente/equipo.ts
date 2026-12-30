@@ -23,6 +23,7 @@ interface Orden {
   periodo: Periodo;
   precio: number;
   pregunta: string;
+  inventarioCompleto: boolean;
 }
 
 const ESQUEMA = {
@@ -48,8 +49,9 @@ const ESQUEMA = {
     periodo: { type: "string", enum: ["hoy", "ayer", "semana", "mes"] },
     precio: { type: "integer" },
     pregunta: { type: "string" },
+    inventarioCompleto: { type: "boolean" },
   },
-  required: ["accion", "lineas", "medioPago", "periodo", "precio", "pregunta"],
+  required: ["accion", "lineas", "medioPago", "periodo", "precio", "pregunta", "inventarioCompleto"],
   additionalProperties: false,
 };
 
@@ -89,6 +91,8 @@ Reglas:
 - Si dio un solo total por varios perfumes ("todo en 200"), usa "preguntar" y pide a cuánto quedó cada uno. Si es un total por varias unidades del mismo perfume ("2 Hawas en 400"), pon el valor de cada una (200000).
 - "medioPago": Nequi, Bre-B, Efectivo, u otro que diga. Si no lo dijo, "".
 - Si hay un registro pendiente y el mensaje lo cambia ("eran dos", "fue a 170", "también un Asad"), usa "registrar" y devuelve la lista COMPLETA ya corregida. Eso no es "corregir_precio".
+- "inventarioCompleto": true solo si manda el conteo de TODO lo que hay en la tienda ("inventario de perfumes…", "esto es todo lo que hay"), aunque sea al responder una duda sobre esa lista. Registra solo lo que venga en la lista; el sistema pregunta por lo que falte. En los demás casos, false.
+- Si tu último mensaje preguntó cuáles ya no tiene, los que nombre como vendidos o agotados son ajuste con cantidad 0. Si dice que todos, son todos los de esa lista. Si dice que sí los tiene, usa "ignorar".
 - Campos que no apliquen: lineas [], medioPago "", periodo "hoy", precio 0, pregunta "".
 
 Ahora: ${fechaHora(ahora)}.
@@ -186,7 +190,7 @@ export async function atenderEquipo(m: Mundo, contacto: string): Promise<string>
   let orden: Orden;
   try {
     orden = directa
-    ? { accion: directa, lineas: [], medioPago: "", periodo: "hoy", precio: 0, pregunta: "" }
+    ? { accion: directa, lineas: [], medioPago: "", periodo: "hoy", precio: 0, pregunta: "", inventarioCompleto: false }
     : await ia.generar<Orden>(
         instrucciones(perfumes, vigente, m.ahora()),
         [...historial.slice(0, corte).map((x) => ({ role: x.autor === "contacto" ? "user" as const : "assistant" as const, content: x.texto })), { role: "user" as const, content: texto }],
@@ -203,7 +207,12 @@ export async function atenderEquipo(m: Mundo, contacto: string): Promise<string>
       if (!vigente) return "No tengo nada pendiente por guardar. Cuéntame otra vez qué se vendió.";
       await db.registrar(vigente, contacto);
       await db.actualizarChat(contacto, { propuesta: null });
-      return "Listo, guardado. La página ya quedó actualizada.";
+      return [
+        "Listo, guardado. La página ya quedó actualizada.",
+        ...(vigente.faltan?.length
+          ? ["", "Estos no venían en tu lista y siguen apareciendo disponibles:", ...vigente.faltan.map((n) => `• ${n}`), "¿Cuáles ya no tienes?"]
+          : []),
+      ].join("\n");
     }
     case "cancelar":
       await db.actualizarChat(contacto, { propuesta: null });
@@ -221,6 +230,11 @@ export async function atenderEquipo(m: Mundo, contacto: string): Promise<string>
       }
       if (!lineas.length) return "No estoy seguro de haber entendido. ¿Me repites el perfume, el tamaño y cuántos?";
       const propuesta: Propuesta = { lote: randomUUID(), medio: orden.medioPago.trim().slice(0, 40), lineas, creada: m.ahora().toISOString() };
+      if (orden.inventarioCompleto) {
+        propuesta.faltan = perfumes.flatMap((p) => variantesOfrecidas(p)
+          .filter((v) => !v.esDecant && v.info.stock > 0 && !lineas.some((l) => l.perfumeId === p.id && l.formato === v.id))
+          .map((v) => `${p.name.trim()} ${v.label}`));
+      }
       await db.actualizarChat(contacto, { propuesta });
       return textoPropuesta(propuesta, perfumes);
     }
