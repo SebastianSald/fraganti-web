@@ -346,6 +346,10 @@ test("sin frasco: ofrece el decant y primero el que se inspira en el mismo perfu
   ];
   assert.deepEqual(reemplazos(ps[0], ps).map((r) => r.perfume.id), [2, 3]);
   assert.deepEqual(reemplazos(ps[4], ps).map((r) => r.perfume.id), [3], "por notas no se cruza al otro género");
+  const linea = [p(6, "Lattafa Khamrah", "Unisex", "", 0, ["Vainilla"]), p(7, "Armaf Otro", "Unisex", "", 1, ["Vainilla"]), p(8, "Lattafa Khamrah Qahwa", "Unisex", "", 1, ["Café"]), p(9, "Lattafa Khamrah Waha", "Unisex", "", 1, ["Yuzu"])];
+  const [primero, segundo] = reemplazos(linea[0], linea);
+  assert.match(primero.motivo, /^otra versión del mismo perfume, comparte/);
+  assert.equal(segundo.perfume.id, 7, "la segunda opción no es otra versión más");
   const t = sinFrasco(ps);
   assert.match(t, /Aqua Dubai: queda en Decant 5ml \$32\.000\. Reemplazos: Marwa 100ml \$200\.000 \(también se inspira en Louis Vuitton Imagination\); Gold 100ml \$300\.000 \(comparte /);
   assert.match(t, /Agotado Igual: no queda nada, ni en decant/);
