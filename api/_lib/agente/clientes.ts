@@ -83,25 +83,34 @@ const frascosCon = (p: Perfume) => variantesOfrecidas(p).filter((v) => !v.esDeca
 
 /**
  * Qué ofrecer en lugar de un perfume sin frasco: primero los que se inspiran en el
- * mismo perfume (sin mirar el género) y después los de notas parecidas.
+ * mismo perfume (sin mirar el género), luego otra versión del mismo (Khamrah → Khamrah
+ * Qahwa) y después los de notas parecidas.
  */
 export function reemplazos(p: Perfume, perfumes: Perfume[], cuantos = 2): { perfume: Perfume; motivo: string }[] {
   const inspiracion = claveNota(p.inspiradoEn || "").trim();
   const notas = (x: Perfume) => [...x.notas.salida, ...x.notas.corazon, ...x.notas.fondo];
   const suyas = new Set(notas(p).map(claveNota));
-  return perfumes
+  const nombre = (x: Perfume) => normal(x.name).replace(/ (tester|armaf)(?= )/g, "");
+  const orden = perfumes
     .filter((x) => x.id !== p.id && frascosCon(x).length > 0)
     .map((x) => {
       const mismo = !!inspiracion && claveNota(x.inspiradoEn || "").trim() === inspiracion;
       const comunes = [...new Set(notas(x).filter((n) => suyas.has(claveNota(n))).map((n) => n.toLowerCase()))].slice(0, 4);
-      return { perfume: x, mismo, comunes, parecido: similitudEntrePerfumes(p, x, perfumes) };
+      const version = nombre(x).includes(nombre(p));
+      return { perfume: x, mismo, version, comunes, parecido: similitudEntrePerfumes(p, x, perfumes) };
     })
-    .filter((x) => x.mismo || (x.comunes.length >= 2 && generoPermitido(x.perfume, p.genero)))
-    .sort((a, b) => Number(b.mismo) - Number(a.mismo) || b.parecido - a.parecido)
+    .filter((x) => x.mismo || ((x.version || x.comunes.length >= 2) && generoPermitido(x.perfume, p.genero)))
+    .sort((a, b) => Number(b.mismo) - Number(a.mismo) || Number(b.version) - Number(a.version) || b.parecido - a.parecido);
+  // Una sola versión del mismo, para que la segunda opción sea distinta.
+  const primera = orden.find((x) => x.version && !x.mismo);
+  return orden
+    .filter((x) => x.mismo || !x.version || x === primera)
     .slice(0, cuantos)
-    .map(({ perfume, mismo, comunes }) => ({
+    .map(({ perfume, mismo, version, comunes }) => ({
       perfume,
-      motivo: mismo ? `también se inspira en ${p.inspiradoEn!.trim()}` : `comparte ${comunes.join(", ")}`,
+      motivo: mismo
+        ? `también se inspira en ${p.inspiradoEn!.trim()}`
+        : [version ? "otra versión del mismo perfume" : "", comunes.length ? `comparte ${comunes.join(", ")}` : ""].filter(Boolean).join(", "),
     }));
 }
 
